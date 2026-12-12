@@ -19,6 +19,12 @@ name: Therapist report
 - assertVisible: "Last session:.*"
 - tapOn: "All"
 - scrollUntilVisible:
+    element: "Journal excerpts"
+    direction: DOWN
+- tapOn: "Journal excerpts"
+- assertNotVisible: "Pick entries.*"
+- tapOn: "Journal excerpts"
+- scrollUntilVisible:
     element: "Pick entries"
     direction: DOWN
 - tapOn: "Pick entries"
