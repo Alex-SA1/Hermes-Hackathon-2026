@@ -1,0 +1,6 @@
+appId: com.example.android_client
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Hey, I'm Clem."
+- assertVisible: "One step at a time. No shame, no scores."

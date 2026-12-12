@@ -33,6 +33,14 @@ This is not blind vibe coding. Everyone on the team has to be able to explain wh
 
 Backend packages: `backend/src/main/java/system/backend/<feature>/{api,application,domain,persistence/entity,persistence/repository}`. Controllers don't touch persistence, services don't embed SQL, API responses are DTOs, never JPA entities. Flyway owns the schema.
 
+## Android UI testing (Maestro)
+
+One-time setup: Java 17+ (Android Studio's bundled JBR works) and `curl -fsSL "https://get.maestro.mobile.dev" | bash`. Start an emulator from Android Studio and install the app (`./gradlew installDebug` in `android-client/`).
+
+- **Claude drives the app:** `.mcp.json` registers Maestro's MCP server, so Claude Code can look at the screen, tap and check the UI on the running emulator. Approve the `maestro` server the first time Claude Code asks.
+- **Repeatable flows:** UI tests live in `android-client/.maestro/*.yaml`. Run them with `maestro test android-client/.maestro/`. Add a flow for each feature's main path, and keep flows readable: they double as a description of what the screen does.
+- **Debugging a flow:** `maestro studio` opens a browser UI to inspect elements and record steps.
+
 ## Claude Code setup
 
 `.claude/` holds a trimmed set of agents, commands, skills and rules from Everything Claude Code. See [.claude/README.md](.claude/README.md).

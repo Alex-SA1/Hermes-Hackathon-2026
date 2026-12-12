@@ -8,7 +8,8 @@ A trimmed pick from [Everything Claude Code](https://github.com/affaan-m/everyth
 | Commands | `/plan`, `/feature-dev`, `/build-fix`, `/gradle-build`, `/kotlin-review` | Type them in Claude Code |
 | Skills | `springboot-patterns`, `springboot-tdd`, `springboot-security`, `jpa-patterns`, `android-clean-architecture`, `kotlin-coroutines-flows`, `kotlin-testing`, `react-patterns` | Loaded automatically when relevant |
 | Rules | `common/` (always on), `java/`, `kotlin/`, `typescript/`, `react/` | Language rules load only when Claude touches matching files |
+| MCP | `maestro` (from `.mcp.json` at the repo root) | Drives the Android emulator; see CLAUDE.md |
 
-Left out on purpose: ECC hooks and scripts, MCP configs, and anything outside Java/Spring, Kotlin/Android and TypeScript/React.
+Left out on purpose: ECC hooks and scripts, ECC's MCP configs, and anything outside Java/Spring, Kotlin/Android and TypeScript/React.
 
 Personal settings go in `.claude/settings.local.json` (gitignored).
