@@ -2,7 +2,7 @@
 
 @master-prompt.md
 
-`master-prompt.md` is the team's shared product context. Repo docs: [ARCHITECTURE.md](ARCHITECTURE.md), [TECHNOLOGY-STACK.md](TECHNOLOGY-STACK.md), [DATA-MODEL.md](DATA-MODEL.md), [DESIGN-GUIDELINES.md](DESIGN-GUIDELINES.md).
+`master-prompt.md` is the team's shared product context. Repo docs: [ARCHITECTURE.md](ARCHITECTURE.md), [TECHNOLOGY-STACK.md](TECHNOLOGY-STACK.md), [DATA-MODEL.md](DATA-MODEL.md), [DESIGN-GUIDELINES.md](DESIGN-GUIDELINES.md), [DETECTION.md](DETECTION.md).
 
 ## How we build
 
