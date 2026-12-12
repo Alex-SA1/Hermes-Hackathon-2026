@@ -32,6 +32,8 @@ Within `backend/src/main/java/system/backend/<feature>`, code is grouped by resp
 
 The device feature follows the same feature-first package structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Authentication links each new session to a device; removing a device revokes its sessions. Android provides the management UI. The extension has no sign-in yet, but the backend accepts its platform and device type when that client flow is added. See [DEVICES.md](DEVICES.md).
 
+The remaining foundation schema is in Flyway V3. It adds user-scoped apps and classifications, pattern events with related apps, check-ins, journal entries, and user settings. Each has a JPA mapping in its own feature package (`apps`, `patterns`, `reflection`, or `settings`). Cross-account references are rejected by composite foreign keys. These are storage foundations; feature APIs and sync behavior are still planned. See [DATA-MODEL.md](DATA-MODEL.md).
+
 ## Android app
 
 The Android app uses Compose for its UI, ViewModels for screen state, and repositories backed by Room for local data. UsageStatsManager collects device usage when the user has granted usage access. Local rules can detect behavior and show interventions without a network connection when Android allows background execution.
