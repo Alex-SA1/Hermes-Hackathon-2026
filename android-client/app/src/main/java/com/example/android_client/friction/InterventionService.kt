@@ -41,6 +41,7 @@ class InterventionService : Service() {
     private lateinit var overlay: InterventionOverlay
     private var intervention: Intervention? = null
     private var store: InterventionStore? = null
+    private var preferences: FrictionPreferences? = null
     private val seenIds = mutableSetOf<String>()
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -53,7 +54,10 @@ class InterventionService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!Settings.canDrawOverlays(this)) return START_NOT_STICKY
         val userId = SecureSessionStore(this).readUser()?.id ?: return START_NOT_STICKY
-        if (store != null) return START_STICKY
+        if (store != null) {
+            preferences?.let { overlay.setPersonalization(it.personalization()) }
+            return START_STICKY
+        }
         createChannels()
         try {
             val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
@@ -63,6 +67,9 @@ class InterventionService : Service() {
             return START_NOT_STICKY
         }
         store = InterventionStore(this, userId)
+        preferences = FrictionPreferences(this, userId).also {
+            overlay.setPersonalization(it.personalization())
+        }
         intervention = store?.load()
         val container = (application as ClementineApplication).container
         val data = container.accountData(userId)
@@ -143,7 +150,18 @@ class InterventionService : Service() {
     }
 
     private fun stay(minutes: Int) {
-        intervention = intervention?.dismiss(Instant.now(), minutes)
+        val now = Instant.now()
+        intervention = when (intervention?.stage) {
+            Intervention.Stage.INTENTION -> if (intervention?.isReminder == true)
+                intervention?.dismiss(now, minutes)
+            else intervention?.beginWaiting(now, minutes,
+                preferences?.upcomingOpening() ?: 1, preferences?.nextChallenge() ?: 0)
+            Intervention.Stage.WAITING -> intervention?.continueAfterWait(now)
+            Intervention.Stage.CHALLENGE -> intervention?.completeChallenge(now).also {
+                preferences?.recordUnlock()
+            }
+            else -> intervention?.dismiss(now, minutes)
+        }
         changed()
     }
 

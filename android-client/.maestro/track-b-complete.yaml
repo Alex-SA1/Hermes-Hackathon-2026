@@ -1,0 +1,34 @@
+appId: com.example.android_client
+name: Track B breathing, challenge, and pause settings
+---
+# On a signed-in emulator with "Pause over apps" allowed. Keep the existing account and data.
+- launchApp
+- tapOn: "Settings"
+- tapOn: "Pause screen"
+- assertVisible: "Choose a photo"
+- tapOn: "Message to future you"
+- inputText: "Remember your guitar goal"
+- hideKeyboard
+- tapOn: "Save message"
+- assertVisible: "Saved on this phone"
+- tapOn: "Back"
+- tapOn: "Demo mode"
+- runFlow:
+    when:
+      notVisible: "Trigger a pattern"
+    commands:
+      - tapOn: "Show sample data"
+- tapOn: "Instagram loop"
+- assertVisible: "A moment to choose"
+- tapOn: "Open for 5 min"
+- assertVisible: "Take a breathing pause"
+- extendedWaitUntil:
+    visible: "00:00"
+    timeout: 60000
+- tapOn: "Continue to a quick challenge"
+- assertVisible: "A quick challenge"
+- tapOn: "Type the sentence"
+- inputText: "I can choose what matters now."
+- hideKeyboard
+- tapOn: "Continue"
+- assertNotVisible: "A quick challenge"

@@ -44,4 +44,28 @@ class InterventionTest {
         assertEquals(true, reminder?.visible)
         assertEquals(true, reminder?.isReminder)
     }
+
+    @Test
+    fun breathingWaitAndChallengePreservePlannedTime() {
+        val gate = Intervention.start("one", "ANDROID:instagram", "Instagram")
+        val waiting = gate.beginWaiting(now, minutes = 10, openingNumber = 3, challenge = 4)
+        assertEquals(Intervention.Stage.WAITING, waiting.stage)
+        assertEquals(now.plusSeconds(90), waiting.deadline)
+        assertEquals(waiting, waiting.onPattern("two", gate.appId, gate.appName, now))
+        val challenge = waiting.continueAfterWait(now.plusSeconds(90))
+        assertEquals(Intervention.Stage.CHALLENGE, challenge.stage)
+        assertEquals(ChallengeKind.PATTERN_MEMORY, ChallengeKind.at(challenge.challengeIndex))
+        val completed = challenge.completeChallenge(now.plusSeconds(100))
+        assertEquals(false, completed.visible)
+        assertEquals(now.plusSeconds(700), completed.deadline)
+        assertEquals(Intervention.Stage.FIRST_WARNING,
+            completed.onPattern("two", gate.appId, gate.appName, now.plusSeconds(101)).stage)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun cannotSkipBreathingTimer() {
+        Intervention.start("one", "app", "App")
+            .beginWaiting(now, minutes = 5, openingNumber = 1, challenge = 0)
+            .continueAfterWait(now.plusSeconds(29))
+    }
 }

@@ -43,6 +43,7 @@ import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
+import com.example.android_client.friction.PauseScreenSettings
 import com.example.android_client.reflection.JournalScreen
 import com.example.android_client.settings.ScheduleScreen
 import com.example.android_client.settings.ScheduleViewModel
@@ -58,6 +59,7 @@ private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
 private const val OVERLAY_PERMISSION = "overlay-permission"
+private const val PAUSE_SCREEN = "pause-screen"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
 @Composable
@@ -128,6 +130,7 @@ fun MainNavigation(
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
                     onOpenOverlayPermission = { navController.openOnce(OVERLAY_PERMISSION) },
+                    onOpenPauseScreen = { navController.openOnce(PAUSE_SCREEN) },
                 )
             }
             composable(SCHEDULE) {
@@ -138,6 +141,7 @@ fun MainNavigation(
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
+            composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
             composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,

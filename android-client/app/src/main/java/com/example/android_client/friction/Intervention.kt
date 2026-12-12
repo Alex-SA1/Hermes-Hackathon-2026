@@ -12,12 +12,15 @@ data class Intervention(
     val visible: Boolean = true,
     val deadline: Instant? = null,
     val isReminder: Boolean = false,
+    val intendedMinutes: Int = 5,
+    val challengeIndex: Int = 0,
 ) {
-    enum class Stage { INTENTION, FIRST_WARNING, FINAL_WARNING, PAUSE }
+    enum class Stage { INTENTION, WAITING, CHALLENGE, FIRST_WARNING, FINAL_WARNING, PAUSE }
 
     fun onPattern(eventId: String, appId: String, appName: String, now: Instant): Intervention {
         // A batch of detector rules must never skip the user's chance to read and dismiss a step.
-        if (eventId == lastEventId || visible || stage == Stage.PAUSE || stage == Stage.FINAL_WARNING) return this
+        if (eventId == lastEventId || visible || stage == Stage.PAUSE || stage == Stage.FINAL_WARNING ||
+            stage == Stage.WAITING || stage == Stage.CHALLENGE) return this
         if (appId != this.appId) return start(eventId, appId, appName)
         return when (stage) {
             Stage.INTENTION -> copy(stage = Stage.FIRST_WARNING, lastEventId = eventId,
@@ -28,6 +31,24 @@ data class Intervention(
             )
             else -> this
         }
+    }
+
+    fun beginWaiting(now: Instant, minutes: Int, openingNumber: Int, challenge: Int): Intervention {
+        require(stage == Stage.INTENTION && !isReminder)
+        require(minutes in listOf(5, 10, 15) && openingNumber > 0)
+        return copy(stage = Stage.WAITING, deadline = now.plusSeconds(30L * openingNumber),
+            intendedMinutes = minutes, challengeIndex = challenge)
+    }
+
+    fun continueAfterWait(now: Instant): Intervention {
+        require(stage == Stage.WAITING && deadline != null && !now.isBefore(deadline))
+        return copy(stage = Stage.CHALLENGE, deadline = null)
+    }
+
+    fun completeChallenge(now: Instant): Intervention {
+        require(stage == Stage.CHALLENGE)
+        return copy(stage = Stage.INTENTION, isReminder = true, visible = false,
+            deadline = now.plus(Duration.ofMinutes(intendedMinutes.toLong())))
     }
 
     /** A final warning becomes a pause only while the same app is still in front. */

@@ -1,6 +1,7 @@
 package com.example.android_client.friction
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.WindowManager
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -30,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,8 +64,13 @@ class InterventionOverlay(
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val owner = OverlayOwner()
     private val state = mutableStateOf<Intervention?>(null)
+    private val personalization = mutableStateOf(FrictionPreferences.PausePersonalization("", null))
     private var view: ComposeView? = null
     private val appContext = context
+
+    fun setPersonalization(value: FrictionPreferences.PausePersonalization) {
+        personalization.value = value
+    }
 
     fun render(intervention: Intervention?) {
         state.value = intervention
@@ -77,7 +86,7 @@ class InterventionOverlay(
         composeView.setViewTreeSavedStateRegistryOwner(owner)
         composeView.setContent {
             ClemTheme {
-                state.value?.let { InterventionContent(it, onStay, onLeave, onEmergencyExit) }
+                state.value?.let { InterventionContent(it, personalization.value, onStay, onLeave, onEmergencyExit) }
             }
         }
         val params = WindowManager.LayoutParams(
@@ -128,6 +137,7 @@ private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelS
 @Composable
 private fun InterventionContent(
     intervention: Intervention,
+    personalization: FrictionPreferences.PausePersonalization,
     onStay: (Int) -> Unit,
     onLeave: () -> Unit,
     onEmergencyExit: () -> Unit,
@@ -145,16 +155,34 @@ private fun InterventionContent(
     val pause = intervention.stage == Intervention.Stage.PAUSE
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (pause) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background,
+        color = if (pause) Color(0xFF3F2B20) else MaterialTheme.colorScheme.background,
         contentColor = if (pause) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
+            if (intervention.stage == Intervention.Stage.CHALLENGE) {
+                ChallengeContent(intervention.challengeIndex, intervention.appName,
+                    onComplete = { onStay(intervention.intendedMinutes) }, onLeave = onLeave)
+                return@Column
+            }
+            if (pause && personalization.photoPath != null) {
+                val bitmap = remember(personalization.photoPath, personalization.revision) {
+                    BitmapFactory.decodeFile(personalization.photoPath,
+                        BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap()
+                }
+                if (bitmap != null) {
+                    Image(bitmap, contentDescription = "Your pause photo", contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(220.dp))
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
             Text(
                 when (intervention.stage) {
                     Intervention.Stage.INTENTION -> "A moment to choose"
+                    Intervention.Stage.WAITING -> "Take a breathing pause"
+                    Intervention.Stage.CHALLENGE -> "A quick challenge"
                     Intervention.Stage.FIRST_WARNING -> "A heads-up"
                     Intervention.Stage.FINAL_WARNING -> "One last heads-up"
                     Intervention.Stage.PAUSE -> "Just a pause, not a punishment"
@@ -168,6 +196,9 @@ private fun InterventionContent(
                     Intervention.Stage.INTENTION -> if (intervention.isReminder)
                         "Your planned time in ${intervention.appName} is up. Would you like to leave?"
                     else "Why are you opening ${intervention.appName}?"
+                    Intervention.Stage.WAITING ->
+                        "Breathe in slowly, then breathe out. You can continue when the timer ends."
+                    Intervention.Stage.CHALLENGE -> "One short task before continuing."
                     Intervention.Stage.FIRST_WARNING ->
                         "A pattern is building in ${intervention.appName}. You can leave it here."
                     Intervention.Stage.FINAL_WARNING ->
@@ -177,6 +208,10 @@ private fun InterventionContent(
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
+            if (pause && personalization.note.isNotBlank()) {
+                Spacer(Modifier.height(16.dp))
+                Text(personalization.note, style = MaterialTheme.typography.titleLarge)
+            }
             if (intervention.stage == Intervention.Stage.FINAL_WARNING) {
                 Spacer(Modifier.height(20.dp))
                 val remaining = intervention.deadline?.let {
@@ -247,10 +282,17 @@ private fun InterventionContent(
                     Text(if (pause) "Leave ${intervention.appName}" else "Close ${intervention.appName}")
                 }
                 if (!pause) {
-                    OutlinedButton(onClick = { onStay(minutes) }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = {
+                        onStay(if (intervention.stage == Intervention.Stage.WAITING)
+                            intervention.intendedMinutes else minutes)
+                    }, enabled = intervention.stage != Intervention.Stage.WAITING ||
+                        intervention.deadline?.let { !now.isBefore(it) } == true,
+                        modifier = Modifier.fillMaxWidth()) {
                         Text(when (intervention.stage) {
                             Intervention.Stage.INTENTION -> if (intervention.isReminder)
                                 "Continue for $minutes min" else "Open for $minutes min"
+                            Intervention.Stage.WAITING -> "Continue to a quick challenge"
+                            Intervention.Stage.CHALLENGE -> "Continue"
                             Intervention.Stage.FIRST_WARNING -> "Got it"
                             Intervention.Stage.FINAL_WARNING -> "Keep going"
                             else -> ""

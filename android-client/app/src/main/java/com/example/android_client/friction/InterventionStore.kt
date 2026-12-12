@@ -21,6 +21,8 @@ class InterventionStore(context: Context, userId: String) {
             visible = preferences.getBoolean("visible", true),
             deadline = deadline,
             isReminder = preferences.getBoolean("isReminder", false),
+            intendedMinutes = preferences.getInt("intendedMinutes", 5),
+            challengeIndex = preferences.getInt("challengeIndex", 0),
         )
     }
 
@@ -34,6 +36,8 @@ class InterventionStore(context: Context, userId: String) {
             .putBoolean("visible", value.visible)
             .putLong("deadline", value.deadline?.toEpochMilli() ?: -1L)
             .putBoolean("isReminder", value.isReminder)
+            .putInt("intendedMinutes", value.intendedMinutes)
+            .putInt("challengeIndex", value.challengeIndex)
             .apply()
     }
 }
