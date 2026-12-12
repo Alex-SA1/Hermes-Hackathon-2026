@@ -35,6 +35,7 @@ import com.example.android_client.apps.AppClassesViewModel
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
 import com.example.android_client.badges.BadgesScreen
+import com.example.android_client.badges.WeeklyRecapScreen
 import com.example.android_client.coach.CoachDemoScreen
 import com.example.android_client.demo.DemoModeScreen
 import com.example.android_client.detection.UsageAccess
@@ -65,6 +66,7 @@ private const val USAGE_ACCESS = "usage-access"
 private const val OVERLAY_PERMISSION = "overlay-permission"
 private const val PAUSE_SCREEN = "pause-screen"
 private const val THERAPIST_REPORT = "therapist-report"
+private const val WEEKLY_RECAP = "weekly-recap"
 private const val COACH_DEMO = "coach-demo"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
@@ -127,7 +129,18 @@ fun MainNavigation(
                 }
             }
             composable(TopLevelDestination.BADGES.route) {
-                BadgesScreen(dashboardState) { badge -> navController.openOnce("badge/${badge.name}") }
+                BadgesScreen(dashboardState,
+                    onOpenBadge = { badge -> navController.openOnce("badge/${badge.name}") },
+                    onOpenRecap = { navController.openOnce(WEEKLY_RECAP) })
+            }
+            composable(WEEKLY_RECAP) {
+                val summary = dashboardState.summary
+                if (summary != null) {
+                    visibleData?.let { data ->
+                        WeeklyRecapScreen(summary, dashboardState.settings.goalActivity, data.journal,
+                            onBack = navController::navigateUp)
+                    }
+                }
             }
             composable(BADGE_DETAIL) { detail ->
                 val badge = runCatching { BadgeId.valueOf(detail.arguments?.getString("id").orEmpty()) }.getOrNull()

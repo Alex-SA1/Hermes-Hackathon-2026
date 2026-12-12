@@ -60,6 +60,7 @@ data class DashboardSummary(
     val trickyHoursSummary: String? = null,
     val appsToWatch: List<WatchedAppInsight> = emptyList(),
     val tonightSwaps: List<SwapSuggestion> = emptyList(),
+    val calmNightStreak: Int = 0,
 )
 
 enum class BadgeKind { BOUNCE, REFLECTION }
@@ -177,8 +178,24 @@ fun summarizeDashboard(
         trickyHoursSummary = trickyHoursSummary,
         appsToWatch = appsToWatch,
         tonightSwaps = tonightSwaps,
+        calmNightStreak = calmNightStreak(recentEvents, today, zone),
     )
 }
+
+/** Consecutive nights (most recent first, capped to the tracked window) with no late-night pattern. */
+private fun calmNightStreak(recentEvents: List<PatternEvent>, today: LocalDate, zone: ZoneId): Int {
+    val lateNightDates = recentEvents.filter { it.patternCode == PatternCodes.LATE_NIGHT }
+        .map { it.occurredAt.atZone(zone).toLocalDate() }.toSet()
+    var streak = 0
+    var day = today
+    while (day !in lateNightDates && streak < TRACKED_WINDOW_DAYS) {
+        streak++
+        day = day.minusDays(1)
+    }
+    return streak
+}
+
+private const val TRACKED_WINDOW_DAYS = 14
 
 private fun buildHeatmap(events: List<PatternEvent>, zone: ZoneId): List<List<Int>> {
     val grid = Array(7) { IntArray(8) }
