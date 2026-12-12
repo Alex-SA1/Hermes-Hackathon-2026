@@ -38,6 +38,15 @@ public class AuthService {
 
     @Transactional
     public AuthResponse registerWithGoogle(String idToken, String nonce) {
+        return authenticateWithGoogle(idToken, nonce, true);
+    }
+
+    @Transactional
+    public AuthResponse loginWithGoogle(String idToken, String nonce) {
+        return authenticateWithGoogle(idToken, nonce, false);
+    }
+
+    private AuthResponse authenticateWithGoogle(String idToken, String nonce, boolean createIfMissing) {
         GoogleIdentity google = googleVerifier.verify(idToken, nonce);
         int consumed = jdbc.update("""
                 UPDATE auth_challenges SET consumed_at = now()
@@ -57,6 +66,10 @@ public class AuthService {
                 """, (rs, row) -> rs.getObject("user_id", UUID.class), google.subject());
 
         boolean newUser = existing.isEmpty();
+        if (newUser && !createIfMissing) {
+            log.warn("Google login rejected reason=identity_not_registered");
+            throw new InvalidGoogleTokenException();
+        }
         UUID userId;
         if (newUser) {
             userId = UUID.randomUUID();
@@ -82,7 +95,8 @@ public class AuthService {
         Instant expiresAt = Instant.now().plus(SESSION_LIFETIME);
         jdbc.update("INSERT INTO auth_sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)",
                 UUID.randomUUID(), userId, TokenDigests.sha256(accessToken), java.sql.Timestamp.from(expiresAt));
-        log.info("Google sign-in completed newUser={} sessionExpiresAt={}", newUser, expiresAt);
+        log.info("Google authentication completed flow={} newUser={} sessionExpiresAt={}",
+                createIfMissing ? "register" : "login", newUser, expiresAt);
         return new AuthResponse(accessToken, "Bearer", expiresAt, user(userId), newUser);
     }
 

@@ -20,8 +20,16 @@ class AuthApi(private val baseUrl: String = BuildConfig.API_BASE_URL) {
         request("POST", "/api/v1/auth/google/challenges", requestId = requestId).getString("nonce")
 
     suspend fun register(idToken: String, nonce: String, requestId: String): RegisteredSession {
+        return exchangeGoogleToken("/api/v1/auth/google", idToken, nonce, requestId)
+    }
+
+    suspend fun login(idToken: String, nonce: String, requestId: String): RegisteredSession {
+        return exchangeGoogleToken("/api/v1/auth/google/login", idToken, nonce, requestId)
+    }
+
+    private suspend fun exchangeGoogleToken(path: String, idToken: String, nonce: String, requestId: String): RegisteredSession {
         val body = JSONObject().put("idToken", idToken).put("nonce", nonce)
-        val response = request("POST", "/api/v1/auth/google", body = body, requestId = requestId)
+        val response = request("POST", path, body = body, requestId = requestId)
         return RegisteredSession(response.getString("accessToken"), response.getJSONObject("user").toUser())
     }
 

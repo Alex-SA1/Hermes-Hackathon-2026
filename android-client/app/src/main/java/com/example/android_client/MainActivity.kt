@@ -85,7 +85,9 @@ class MainActivity : ComponentActivity() {
                     RegistrationContent(
                         state = screen,
                         configured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank(),
-                        onGoogle = ::register,
+                        onRegister = { authenticate(GoogleAuthMode.REGISTER) },
+                        onLogin = { authenticate(GoogleAuthMode.LOGIN) },
+                        onRetryAuth = ::authenticate,
                         onRetry = ::restore,
                         onSignOut = ::signOut,
                         modifier = Modifier.padding(padding),
@@ -128,20 +130,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun register() {
+    private fun authenticate(mode: GoogleAuthMode) {
         if (screen == RegistrationState.Loading || BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()) return
         if (requestLocalNetworkPermissionIfNeeded(
-                onGranted = ::register,
-                onDenied = { screen = RegistrationState.Error("Allow Nearby devices access to connect to the local development server.") },
+                onGranted = { authenticate(mode) },
+                onDenied = { screen = RegistrationState.Error("Allow Nearby devices access to connect to the local development server.", retryMode = mode) },
             )) return
         screen = RegistrationState.Loading
         lifecycleScope.launch {
             val requestId = UUID.randomUUID().toString()
             var stage = "challenge"
-            Log.i("ClemRegistration", "requestId=$requestId registration started")
+            Log.i("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} started")
             try {
                 val nonce = api.challenge(requestId)
-                Log.i("ClemRegistration", "requestId=$requestId challenge received")
+                Log.i("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} challenge received")
                 stage = "google-credential"
                 val option = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID)
                     .setNonce(nonce)
@@ -154,35 +156,40 @@ class MainActivity : ComponentActivity() {
                 val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
                 Log.i("ClemRegistration", "requestId=$requestId Google credential received")
                 stage = "server-exchange"
-                val session = api.register(idToken, nonce, requestId)
+                val session = when (mode) {
+                    GoogleAuthMode.REGISTER -> api.register(idToken, nonce, requestId)
+                    GoogleAuthMode.LOGIN -> api.login(idToken, nonce, requestId)
+                }
                 Log.i("ClemRegistration", "requestId=$requestId server session received")
                 stage = "session-storage"
                 sessionStore.save(session.accessToken)
                 screen = RegistrationState.SignedIn(session.user)
-                Log.i("ClemRegistration", "requestId=$requestId registration completed")
+                Log.i("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} completed")
             } catch (_: GetCredentialCancellationException) {
                 Log.i("ClemRegistration", "requestId=$requestId Google chooser cancelled")
                 screen = RegistrationState.SignedOut
             } catch (ex: GetCredentialException) {
                 Log.e("ClemRegistration", "requestId=$requestId Google credential failed type=${ex.javaClass.simpleName} providerType=${ex.type}")
-                screen = RegistrationState.Error("Google sign-in did not complete. Please try again.")
+                screen = RegistrationState.Error("Google sign-in did not complete. Please try again.", retryMode = mode)
             } catch (ex: ApiException) {
-                Log.e("ClemRegistration", "requestId=$requestId API failed stage=$stage httpStatus=${ex.status}")
+                Log.e("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} API failed stage=$stage httpStatus=${ex.status}")
                 screen = RegistrationState.Error(
                     when (ex.status) {
-                        401 -> "Google sign-in expired. Please try again."
+                        401 -> if (mode == GoogleAuthMode.LOGIN) "No account found for this Google sign-in, or sign-in expired. Try again or create an account."
+                            else "Google sign-in expired. Please try again."
                         503 -> "Google sign-in is not configured on the server yet."
-                        else -> "Could not create your account. Please try again."
-                    }
+                        else -> if (mode == GoogleAuthMode.LOGIN) "Could not sign in. Please try again."
+                            else "Could not create your account. Please try again."
+                    }, retryMode = mode
                 )
             } catch (ex: Exception) {
-                Log.e("ClemRegistration", "requestId=$requestId registration failed stage=$stage type=${ex.javaClass.simpleName}")
+                Log.e("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} failed stage=$stage type=${ex.javaClass.simpleName}")
                 screen = RegistrationState.Error(when (stage) {
                     "challenge" -> "Can't connect right now. Check your connection and try again."
                     "google-credential" -> "Google sign-in isn't available right now. Please try again."
                     "server-exchange" -> "Could not finish account setup with the server. Please try again."
                     else -> "Could not save your session on this device. Please try again."
-                })
+                }, retryMode = mode)
             }
         }
     }
@@ -224,18 +231,23 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class GoogleAuthMode { REGISTER, LOGIN }
+
 private sealed interface RegistrationState {
     data object Loading : RegistrationState
     data object SignedOut : RegistrationState
     data class SignedIn(val user: RegisteredUser, val error: String? = null) : RegistrationState
-    data class Error(val message: String, val retryRestore: Boolean = false) : RegistrationState
+    data class Error(val message: String, val retryRestore: Boolean = false,
+                     val retryMode: GoogleAuthMode = GoogleAuthMode.REGISTER) : RegistrationState
 }
 
 @Composable
 private fun RegistrationContent(
     state: RegistrationState,
     configured: Boolean,
-    onGoogle: () -> Unit,
+    onRegister: () -> Unit,
+    onLogin: () -> Unit,
+    onRetryAuth: (GoogleAuthMode) -> Unit,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -266,8 +278,12 @@ private fun RegistrationContent(
                         textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(16.dp))
                 }
-                Button(onClick = onGoogle, enabled = configured, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Text("Continue with Google")
+                Button(onClick = onRegister, enabled = configured, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text("Create account with Google")
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(onClick = onLogin, enabled = configured, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text("Sign in with Google")
                 }
                 Spacer(Modifier.height(12.dp))
                 Text("One step at a time. No shame, no scores.",
@@ -287,7 +303,7 @@ private fun RegistrationContent(
             is RegistrationState.Error -> {
                 Text(state.message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = if (state.retryRestore) onRetry else onGoogle,
+                Button(onClick = { if (state.retryRestore) onRetry() else onRetryAuth(state.retryMode) },
                     enabled = state.retryRestore || configured,
                     modifier = Modifier.fillMaxWidth()) { Text("Try again") }
             }

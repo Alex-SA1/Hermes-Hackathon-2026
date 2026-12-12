@@ -41,7 +41,7 @@ class RegistrationDatabaseTests {
                 () -> auth.registerWithGoogle("test-token", firstChallenge.nonce()));
 
         var secondChallenge = auth.createChallenge();
-        var second = auth.registerWithGoogle("test-token", secondChallenge.nonce());
+        var second = auth.loginWithGoogle("test-token", secondChallenge.nonce());
         assertFalse(second.newUser());
         assertEquals(first.user().id(), second.user().id());
         assertEquals(1, jdbc.queryForObject("""
@@ -51,5 +51,21 @@ class RegistrationDatabaseTests {
 
         auth.revokeSession(second.accessToken());
         assertNull(auth.userForSession(second.accessToken()));
+    }
+
+    @Test
+    @Transactional
+    void loginDoesNotCreateAnUnknownIdentity() {
+        String subject = "unknown-login-" + UUID.randomUUID();
+        when(googleVerifier.verify(anyString(), anyString())).thenReturn(
+                new GoogleIdentity(subject, "person@example.com", true, "Alex", null));
+
+        var challenge = auth.createChallenge();
+        assertThrows(InvalidGoogleTokenException.class,
+                () -> auth.loginWithGoogle("test-token", challenge.nonce()));
+        assertEquals(0, jdbc.queryForObject("""
+                SELECT count(*) FROM external_identities
+                WHERE provider = 'google' AND provider_subject = ?
+                """, Integer.class, subject));
     }
 }

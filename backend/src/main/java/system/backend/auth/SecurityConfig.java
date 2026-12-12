@@ -32,7 +32,7 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(
                         (request, response, exception) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/challenges", "/api/v1/auth/google")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/challenges", "/api/v1/auth/google", "/api/v1/auth/google/login")
                         .permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new BearerSessionFilter(auth), UsernamePasswordAuthenticationFilter.class)

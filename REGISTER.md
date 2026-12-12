@@ -2,6 +2,8 @@
 
 Android registration uses Credential Manager to obtain a Google ID token. The backend verifies its signature, issuer, expiration, audience, and a one-time nonce before creating an internal user and a separate Google identity. A returning Google identity signs into the same user. Email is profile data, not an account key; accounts are never linked by matching email alone.
 
+The Android start screen offers **Create account with Google** and **Sign in with Google**. Login uses the same Google verification and one-time challenge but accepts only an existing Google identity. It creates a new session for that internal user without creating another user or identity. An unknown identity receives `401` and can use the registration action.
+
 ## Required Google configuration
 
 The repository root contains a **Web application** OAuth client JSON as well as two installed-app clients. The Web client ID is configured in `android-client/gradle.properties` and the local, ignored `backend/.env`. The same ID can be overridden with the `GOOGLE_WEB_CLIENT_ID` environment variable. The client ID is public configuration; the client secret and service account key are not used by the app or registration API.
@@ -26,6 +28,7 @@ The registration button is disabled if the Android Web client ID is missing. The
 |---|---|
 | `POST /api/v1/auth/google/challenges` | Returns `{ "nonce": "...", "expiresAt": "..." }`. The nonce expires after five minutes and can be consumed once. |
 | `POST /api/v1/auth/google` | Accepts `{ "idToken": "...", "nonce": "..." }`. Returns `201` for a new user or `200` for a returning identity, with `accessToken`, `tokenType`, `expiresAt`, `user`, and `newUser`. Invalid tokens or challenges return `401`. |
+| `POST /api/v1/auth/google/login` | Accepts the same Google token and nonce. Returns `200` and a new session for an existing identity; returns `401` for an unknown identity, invalid token, or challenge. |
 | `GET /api/v1/users/me` | Returns the current user for a valid `Authorization: Bearer <accessToken>` header. |
 | `DELETE /api/v1/auth/sessions/current` | Revokes the current bearer session and returns `204`. |
 

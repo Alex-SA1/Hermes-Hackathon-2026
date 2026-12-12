@@ -31,15 +31,26 @@ public class AuthController {
 
     @PostMapping("/auth/google")
     public ResponseEntity<AuthService.AuthResponse> google(@RequestBody GoogleRequest request) {
+        validateGoogleRequest(request);
+        var result = auth.registerWithGoogle(request.idToken(), request.nonce());
+        return ResponseEntity.status(result.newUser() ? HttpStatus.CREATED : HttpStatus.OK)
+                .cacheControl(CacheControl.noStore())
+                .body(result);
+    }
+
+    @PostMapping("/auth/google/login")
+    public ResponseEntity<AuthService.AuthResponse> googleLogin(@RequestBody GoogleRequest request) {
+        validateGoogleRequest(request);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(auth.loginWithGoogle(request.idToken(), request.nonce()));
+    }
+
+    private void validateGoogleRequest(GoogleRequest request) {
         if (request.idToken() == null || request.idToken().isBlank()
                 || request.nonce() == null || request.nonce().isBlank()
                 || request.idToken().length() > 10000 || request.nonce().length() > 200) {
             throw new InvalidGoogleTokenException();
         }
-        var result = auth.registerWithGoogle(request.idToken(), request.nonce());
-        return ResponseEntity.status(result.newUser() ? HttpStatus.CREATED : HttpStatus.OK)
-                .cacheControl(CacheControl.noStore())
-                .body(result);
     }
 
     @GetMapping("/users/me")
