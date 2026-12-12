@@ -1,5 +1,6 @@
 package com.example.android_client.today
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,35 +45,54 @@ import com.example.android_client.R
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.dashboard.HobbyLogDialog
 import com.example.android_client.ui.components.ClemScreen
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(
     state: DashboardUiState,
     onOpenSettings: () -> Unit,
     onOpenThisWeek: () -> Unit = {},
+    onSelectDate: (LocalDate) -> Unit = {},
     onSaveGoal: (String, Int) -> Unit,
     onSwap: (String, Int, String?) -> Unit,
     onClearError: () -> Unit,
 ) {
     var showGoalDialog by rememberSaveable { mutableStateOf(false) }
     var showHobbyDialog by rememberSaveable { mutableStateOf(false) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var timerActivity by rememberSaveable { mutableStateOf<String?>(null) }
     var timerMinutes by rememberSaveable { mutableIntStateOf(20) }
     var goalActivity by rememberSaveable { mutableStateOf("") }
     var goalMinutes by rememberSaveable { mutableStateOf("20") }
     val summary = state.summary
-    val todayLabel = remember {
-        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
+    val today = remember { LocalDate.now() }
+    val selectedDate = state.selectedDate
+    val isToday = selectedDate == today
+    val dateLabel = remember(selectedDate) {
+        selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
     }
-    val greeting = remember { timeGreeting(LocalTime.now().hour) }
+    val greeting = remember(isToday) {
+        if (isToday) timeGreeting(LocalTime.now().hour) else "Day overview"
+    }
+    val weekRangeLabel = remember(summary?.weekStart, summary?.weekEnd) {
+        val start = summary?.weekStart ?: return@remember null
+        val end = summary.weekEnd
+        val fmt = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+        "${start.format(fmt)} – ${end.format(fmt)}"
+    }
 
     ClemScreen(
         title = "Today",
         actions = {
+            IconButton(onClick = { showDatePicker = true }) {
+                Icon(Icons.Rounded.CalendarMonth, contentDescription = "Pick a day")
+            }
             IconButton(onClick = onOpenSettings) {
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
             }
@@ -83,8 +109,17 @@ fun TodayScreen(
             }
         },
     ) {
-        Text(todayLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(greeting, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(dateLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(greeting, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            }
+            if (!isToday) {
+                TextButton(onClick = { onSelectDate(today) }) {
+                    Text("Back to today")
+                }
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         if (state.loading || summary == null) {
@@ -93,7 +128,7 @@ fun TodayScreen(
             val goal = state.settings.goalActivity
             val sessionMinutes = state.settings.goalSessionMinutes ?: 20
 
-            // Clicking the reclaimed-time hero card opens the "This week" insights screen.
+            // Clicking the reclaimed-time hero card opens the "This week" overview for the selected day's week.
             Surface(
                 onClick = onOpenThisWeek,
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -102,11 +137,16 @@ fun TodayScreen(
             ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Time reclaimed this week",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text("Time reclaimed this week", style = MaterialTheme.typography.titleMedium)
+                            if (weekRangeLabel != null) {
+                                Text(
+                                    weekRangeLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         Text(
                             "This week ›",
                             style = MaterialTheme.typography.labelLarge,
@@ -198,7 +238,11 @@ fun TodayScreen(
             }
 
             Spacer(Modifier.height(16.dp))
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.large,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -269,8 +313,71 @@ fun TodayScreen(
                     }
                 }
             }
+
+            Spacer(Modifier.height(20.dp))
+            Text("Your records", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            if (summary.records.isEmpty()) {
+                Text(
+                    "Your first recorded moment will appear here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                summary.records.forEach { record ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(record.label, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    record.whenLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                record.value.toString(),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
             // Keep the bottom card clear of the floating Log a hobby button.
             Spacer(Modifier.height(88.dp))
+        }
+    }
+
+    if (showDatePicker) {
+        val initialMillis = remember(selectedDate) {
+            selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                            onSelectDate(picked)
+                        }
+                        showDatePicker = false
+                    },
+                ) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+            },
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 

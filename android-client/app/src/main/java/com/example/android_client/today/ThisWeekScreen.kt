@@ -1,5 +1,6 @@
 package com.example.android_client.today
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,11 +40,13 @@ import com.example.android_client.dashboard.WatchRiskBadge
 import com.example.android_client.dashboard.WatchedAppInsight
 import com.example.android_client.ui.components.ClemScreen
 import com.example.android_client.ui.theme.ClemTheme
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val WEEK_DAYS = listOf("M", "T", "W", "T", "F", "S", "S")
 private val BUCKET_HOURS = listOf("00", "03", "06", "09", "12", "15", "18", "21")
 
-/** Weekly insights page opened from Today's "Time reclaimed this week" hero card. */
+/** Weekly insights page for the Monday–Sunday week containing the selected day on Today. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThisWeekScreen(
@@ -52,6 +57,12 @@ fun ThisWeekScreen(
     var timerActivity by rememberSaveable { mutableStateOf<String?>(null) }
     var timerMinutes by rememberSaveable { mutableIntStateOf(15) }
     val summary = state.summary
+    val weekRange = remember(summary?.weekStart, summary?.weekEnd) {
+        val start = summary?.weekStart ?: return@remember null
+        val end = summary.weekEnd
+        val fmt = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
+        "${start.format(fmt)} – ${end.format(fmt)}"
+    }
 
     ClemScreen(title = "This week", onBack = onBack) {
         if (state.loading || summary == null) {
@@ -59,73 +70,90 @@ fun ThisWeekScreen(
             return@ClemScreen
         }
 
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("Your tricky hours", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
+        if (weekRange != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = RoundedCornerShape(16.dp),
+            ) {
                 Text(
-                    summary.trickyHoursSummary ?: "No patterns recorded yet.",
+                    text = weekRange,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
+        // Section 1: Tricky hours heatmap
+        WeekSectionCard(
+            eyebrow = "PATTERNS BY HOUR",
+            title = "Your tricky hours",
+            subtitle = summary.trickyHoursSummary ?: "No patterns recorded in this week.",
+        ) {
+            TrickyHoursHeatmap(summary.trickyHeatmap)
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        // Section 2: Apps to keep an eye on
+        WeekSectionCard(
+            eyebrow = "WATCHLIST",
+            title = "Apps to keep an eye on",
+            subtitle = "Apps with noticed patterns during this week.",
+        ) {
+            if (summary.appsToWatch.isEmpty()) {
+                Text(
+                    "No apps triggered patterns in this week.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(12.dp))
-                TrickyHoursHeatmap(summary.trickyHeatmap)
+            } else {
+                summary.appsToWatch.forEachIndexed { idx, insight ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 10.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                    }
+                    WatchedAppRow(insight)
+                }
             }
         }
 
         Spacer(Modifier.height(20.dp))
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Text("Apps to keep an eye on", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(10.dp))
-                if (summary.appsToWatch.isEmpty()) {
-                    Text(
-                        "Apps with noticed patterns will appear here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    summary.appsToWatch.forEachIndexed { idx, insight ->
-                        if (idx > 0) Spacer(Modifier.height(10.dp))
-                        WatchedAppRow(insight)
+
+        // Section 3: Try tonight instead
+        WeekSectionCard(
+            eyebrow = "SWAP IDEAS",
+            title = "Try tonight instead",
+            subtitle = "Tap an idea to start a focused timer right now.",
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                summary.tonightSwaps.forEach { suggestion ->
+                    TonightSwapChip(suggestion) {
+                        timerActivity = suggestion.title
+                        timerMinutes = suggestion.minutes
                     }
                 }
             }
         }
 
         Spacer(Modifier.height(20.dp))
-        Text("Try tonight instead", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Tap one to start a focused timer right now.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            summary.tonightSwaps.forEach { suggestion ->
-                TonightSwapChip(suggestion) {
-                    timerActivity = suggestion.title
-                    timerMinutes = suggestion.minutes
-                }
-            }
-        }
 
-        Spacer(Modifier.height(24.dp))
-        Text("Last two weeks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Detected patterns, day by day",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        val maxCount = (summary.trend.maxOfOrNull { it.patterns } ?: 0).coerceAtLeast(1)
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+        // Section 4: Last two weeks trend
+        WeekSectionCard(
+            eyebrow = "TREND",
+            title = "Last two weeks",
+            subtitle = "This week: ${summary.currentWeekPatterns} noticed · Last week: ${summary.previousWeekPatterns} noticed",
+        ) {
+            val maxCount = (summary.trend.maxOfOrNull { it.patterns } ?: 0).coerceAtLeast(1)
             Row(
-                Modifier.fillMaxWidth().padding(16.dp),
+                Modifier.fillMaxWidth().padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -147,40 +175,18 @@ fun ThisWeekScreen(
                     }
                 }
             }
-        }
-        Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(summary.trend.first().date.toString(), style = MaterialTheme.typography.labelSmall)
-            Text(summary.trend.last().date.toString(), style = MaterialTheme.typography.labelSmall)
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "This week: ${summary.currentWeekPatterns} noticed · Last week: ${summary.previousWeekPatterns} noticed",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-
-        if (summary.records.isNotEmpty()) {
-            Spacer(Modifier.height(24.dp))
-            Text("Your records", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            summary.records.forEach { record ->
-                Spacer(Modifier.height(8.dp))
-                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(record.label, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                record.whenLabel,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            record.value.toString(),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    summary.trend.first().date.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    summary.trend.last().date.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -196,6 +202,43 @@ fun ThisWeekScreen(
                 timerActivity = null
             },
         )
+    }
+}
+
+@Composable
+private fun WeekSectionCard(
+    eyebrow: String,
+    title: String,
+    subtitle: String,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Text(
+                text = eyebrow,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(14.dp))
+            content()
+        }
     }
 }
 
@@ -305,8 +348,8 @@ private fun WatchedAppRow(insight: WatchedAppInsight) {
 private fun TonightSwapChip(suggestion: SwapSuggestion, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shape = RoundedCornerShape(16.dp),
     ) {
         Row(
@@ -315,11 +358,7 @@ private fun TonightSwapChip(suggestion: SwapSuggestion, onClick: () -> Unit) {
         ) {
             Text(suggestion.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(6.dp))
-            Text(
-                "${suggestion.minutes} min",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("${suggestion.minutes} min", style = MaterialTheme.typography.labelMedium)
         }
     }
 }

@@ -120,6 +120,7 @@ fun MainNavigation(
                     state = dashboardState,
                     onOpenSettings = { navController.openOnce(SETTINGS) },
                     onOpenThisWeek = { navController.openOnce(THIS_WEEK) },
+                    onSelectDate = dashboard::selectDate,
                     onSaveGoal = dashboard::saveGoal,
                     onSwap = dashboard::recordSwap,
                     onClearError = dashboard::clearError,

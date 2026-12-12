@@ -39,10 +39,11 @@ class DashboardSummaryTest {
         val history = demoHistory(today, zone)
         val result = summarizeDashboard(history.events, history.actions, history.checkIns,
             history.settings, today, zone)
-        assertEquals(60, result.reclaimedMinutes)
-        assertEquals(3, result.goalEquivalent)
-        assertEquals(2, result.urgesResisted) // the seventh day ago is outside the rolling seven days
-        assertEquals(3, result.swaps)
+        // today = Sat 2026-12-12 -> calendar week is Mon 7 Dec .. Sun 13 Dec; daysAgo=6 (Sun 6 Dec) is in the prior week.
+        assertEquals(40, result.reclaimedMinutes)
+        assertEquals(2, result.goalEquivalent)
+        assertEquals(1, result.urgesResisted)
+        assertEquals(2, result.swaps)
         assertEquals(14, result.trend.size)
         assertEquals(24, result.trend.sumOf { it.patterns } + history.events.count {
             it.occurredAt.atZone(zone).toLocalDate() == today.minusDays(14)
@@ -116,5 +117,42 @@ class DashboardSummaryTest {
         assertEquals(3, result.tonightSwaps.size)
         assertEquals("Guitar practice", result.tonightSwaps[0].title)
         assertEquals(25, result.tonightSwaps[0].minutes)
+    }
+
+    @Test
+    fun `selecting a day computes Monday-to-Sunday week statistics containing that day`() {
+        val selected = LocalDate.of(2026, 12, 10) // Thursday -> week is Mon 7 Dec .. Sun 13 Dec
+        val outsidePriorWeek = ProgressAction(
+            type = ProgressActionType.HABIT_SWAP,
+            occurredAt = LocalDate.of(2026, 12, 6).atTime(18, 0).atZone(zone).toInstant(),
+            activity = "Reading",
+            minutes = 30,
+        )
+        val inSelectedWeekMonday = ProgressAction(
+            type = ProgressActionType.HABIT_SWAP,
+            occurredAt = LocalDate.of(2026, 12, 7).atTime(19, 0).atZone(zone).toInstant(),
+            activity = "Guitar",
+            minutes = 20,
+        )
+        val inSelectedWeekSunday = ProgressAction(
+            type = ProgressActionType.HABIT_SWAP,
+            occurredAt = LocalDate.of(2026, 12, 13).atTime(10, 0).atZone(zone).toInstant(),
+            activity = "Walk",
+            minutes = 15,
+        )
+
+        val result = summarizeDashboard(
+            events = emptyList(),
+            actions = listOf(outsidePriorWeek, inSelectedWeekMonday, inSelectedWeekSunday),
+            checkIns = emptyList(),
+            settings = UserSettings(),
+            today = selected,
+            zone = zone,
+        )
+
+        assertEquals(LocalDate.of(2026, 12, 7), result.weekStart)
+        assertEquals(LocalDate.of(2026, 12, 13), result.weekEnd)
+        assertEquals(35, result.reclaimedMinutes)
+        assertEquals(2, result.swaps)
     }
 }
