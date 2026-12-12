@@ -29,12 +29,13 @@ The app currently shows the generated Compose greeting screen. Navigation, ViewM
 
 | Area | Current project |
 |---|---|
-| Language and build | TypeScript 5.9.3, WXT 0.21.3, npm with `package-lock.json` |
-| UI | React and React DOM 19.2.4, WXT React module, plain CSS |
+| Language and package management | TypeScript 5.9.3, npm with `package-lock.json` |
+| Extension framework and build | WXT 0.21.3 manages extension entry points, generates the browser manifest, and provides the development, build, and zip commands |
+| UI | React and React DOM 19.2.4 through `@wxt-dev/module-react`, plain CSS |
 | Entry points | WXT popup, background script, and example content script |
 | Browser tooling | `web-ext` 10.5.0; WXT scripts for Chrome and Firefox builds |
 
-The extension is still the WXT React starter. Its background script logs a message, the example content script matches Google pages, and the popup shows the starter counter. Tailwind CSS, activity monitoring, local storage, API calls, and WebSocket/STOMP support have not been added. Browser permissions and behavior are currently determined by the WXT starter entry points; no custom Manifest V3 configuration is present.
+The extension is still the WXT React starter. `wxt.config.ts` enables the React module, and the files under `entrypoints/` define the popup, background script, and content script. The background script logs a message, the example content script matches Google pages, and the popup shows the starter counter. Tailwind CSS, activity monitoring, local storage, API calls, and WebSocket/STOMP support have not been added. No custom manifest configuration is present.
 
 ## Local database and configuration
 
