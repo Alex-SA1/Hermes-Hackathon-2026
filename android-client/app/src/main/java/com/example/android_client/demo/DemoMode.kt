@@ -2,9 +2,11 @@ package com.example.android_client.demo
 
 import android.content.Context
 import com.example.android_client.core.AccountData
+import com.example.android_client.core.AccountPreferences
 import com.example.android_client.core.database.ClementineDatabase
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
+import com.example.android_client.report.LAST_SESSION
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,12 +23,16 @@ enum class DemoTrigger(val label: String, val code: String, val app: DemoApp, va
     LATE_NIGHT("Late night YouTube", PatternCodes.LATE_NIGHT, DemoApp.YOUTUBE, 2, """{"minutes":25}"""),
 }
 
+/** A session a week ago, so the report compares the calm week with the rough one. */
+private const val DAYS_SINCE_DEMO_SESSION = 6L
+
 /** Sample data for showing the app. It has its own database file, so the user's real data is never touched. */
 class DemoMode(context: Context, private val database: ClementineDatabase) {
     private val preferences = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
     private val _enabled = MutableStateFlow(preferences.getBoolean("enabled", false))
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
     val data = AccountData(database)
+    val accountPreferences = AccountPreferences(context, "demo")
 
     /** Starts over with a fresh two weeks ending yesterday. */
     suspend fun turnOn(today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()) {
@@ -42,6 +48,8 @@ class DemoMode(context: Context, private val database: ClementineDatabase) {
         history.checkIns.forEach { data.checkIns.save(it) }
         history.journal.forEach { data.journal.save(it) }
         data.settings.save(history.settings)
+        accountPreferences.clear()
+        accountPreferences.setDate(LAST_SESSION, today.minusDays(DAYS_SINCE_DEMO_SESSION))
         setEnabled(true)
     }
 

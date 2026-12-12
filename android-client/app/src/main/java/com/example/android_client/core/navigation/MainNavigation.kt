@@ -35,6 +35,7 @@ import com.example.android_client.apps.AppClassesViewModel
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
 import com.example.android_client.badges.BadgesScreen
+import com.example.android_client.coach.CoachDemoScreen
 import com.example.android_client.demo.DemoModeScreen
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.UsageAccessScreen
@@ -44,11 +45,14 @@ import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.reflection.JournalScreen
+import com.example.android_client.report.ReportScreen
+import com.example.android_client.report.ReportViewModel
 import com.example.android_client.settings.ScheduleScreen
 import com.example.android_client.settings.ScheduleViewModel
 import com.example.android_client.settings.SettingsScreen
 import com.example.android_client.swaps.SwapsScreen
 import com.example.android_client.today.TodayScreen
+import java.io.File
 
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
@@ -58,6 +62,8 @@ private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
 private const val OVERLAY_PERMISSION = "overlay-permission"
+private const val THERAPIST_REPORT = "therapist-report"
+private const val COACH_DEMO = "coach-demo"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
 @Composable
@@ -79,6 +85,7 @@ fun MainNavigation(
     val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
     val source = remember(container, userId) { container.visibleData(userId) }
     val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
+    val demoEnabled by container.demoMode.enabled.collectAsStateWithLifecycle()
 
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
@@ -128,6 +135,8 @@ fun MainNavigation(
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
                     onOpenOverlayPermission = { navController.openOnce(OVERLAY_PERMISSION) },
+                    onOpenReport = { navController.openOnce(THERAPIST_REPORT) },
+                    onOpenCoachDemo = if (demoEnabled) ({ navController.openOnce(COACH_DEMO) }) else null,
                 )
             }
             composable(SCHEDULE) {
@@ -139,6 +148,15 @@ fun MainNavigation(
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
             composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
+            composable(COACH_DEMO) {
+                CoachDemoScreen(onBack = navController::navigateUp)
+            }
+            composable(THERAPIST_REPORT) {
+                ReportScreen(
+                    viewModel { ReportViewModel(container, userId, File(context.cacheDir, "reports")) },
+                    onBack = navController::navigateUp,
+                )
+            }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
                     onSignOut, onRefreshDevices, onRemoveDevice)
