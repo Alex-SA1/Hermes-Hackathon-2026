@@ -63,7 +63,7 @@ import com.example.android_client.sync.SyncSocket
 import com.example.android_client.sync.SyncStore
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
-import com.example.android_client.ui.theme.AndroidclientTheme
+import com.example.android_client.ui.theme.ClemTheme
 import com.example.android_client.ui.theme.Clementine
 import com.example.android_client.ui.theme.Peach
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AndroidclientTheme {
+            ClemTheme {
                 Scaffold { padding ->
                     RegistrationContent(
                         state = screen,
