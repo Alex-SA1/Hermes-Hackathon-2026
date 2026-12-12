@@ -1,6 +1,6 @@
 # Application architecture
 
-Clementine is **local-first**. The user's data is stored and processed on their own devices. The Android phone is the source of truth: it collects usage, runs detection, shows interventions, and builds the dashboard, badges, journal, and therapist report. The Spring Boot backend only signs users in, keeps the device list, and relays end-to-end encrypted messages between the user's devices. It cannot read what it relays.
+ClemenTime is **local-first**. The user's data is stored and processed on their own devices. The Android phone is the source of truth: it collects usage, runs detection, shows interventions, and builds the dashboard, badges, journal, and therapist report. The Spring Boot backend only signs users in, keeps the device list, and relays end-to-end encrypted messages between the user's devices. It cannot read what it relays.
 
 ```mermaid
 flowchart LR
