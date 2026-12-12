@@ -1,0 +1,53 @@
+# Application architecture
+
+This is the proposed architecture for the digital wellbeing app. Android and Chrome monitor activity and apply local rules. A Spring Boot backend stores shared data and synchronizes the clients through PostgreSQL.
+
+```mermaid
+flowchart LR
+  A[Android app] <-->|REST and STOMP/WebSocket| B[Spring Boot backend]
+  C[Chrome extension] <-->|REST and STOMP/WebSocket| B
+  B --> D[(PostgreSQL)]
+  B --> E[Firebase Cloud Messaging]
+  E -->|Push signal| A
+```
+
+## Backend
+
+The backend is one Spring Boot application and one deployment. It exposes REST endpoints, authenticates requests with JWT, stores shared records in PostgreSQL, and sends change signals over STOMP or FCM. Flyway manages database changes.
+
+Organize backend code by feature. The main responsibilities are:
+
+| Feature | Responsibility |
+|---|---|
+| Identity and devices | Users, authentication, registered devices, push tokens |
+| Monitoring and behavior | Accept usage events, correlate activity across devices, evaluate shared rules |
+| Interventions and habits | Nudges, cooldowns, check-ins, goals, and completions |
+| Reflection and analytics | Permitted history, usage summaries, and dashboards |
+| Gamification | Points and achievements |
+| Sync and notifications | Change history, cursors, WebSocket signals, and FCM delivery |
+
+Each feature owns its API, application logic, and persistence code. Controllers call application services; API responses use DTOs rather than JPA entities. Features interact through their application APIs or events. A user-controlled therapist export is a possible later feature.
+
+## Android app
+
+The Android app uses Compose for its UI, ViewModels for screen state, and repositories backed by Room for local data. UsageStatsManager collects device usage when the user has granted usage access. Local rules can detect behavior and show interventions without a network connection when Android allows background execution.
+
+The app sends permitted changes to the backend and receives changes through REST, WebSocket signals, and FCM. WorkManager retries pending work. DataStore holds small settings; Room holds structured local data. Monitoring latency and background behavior need testing on actual devices.
+
+## Chrome extension
+
+The extension uses React and TypeScript for its popup UI, Tailwind CSS for styling, and Vite to build it. The Manifest V3 service worker observes tab, navigation, focus, and idle events through Chrome APIs. Local rules evaluate that activity. The popup provides settings and status. IndexedDB stores structured local data, pending changes, and the sync cursor; `chrome.storage` holds small extension settings.
+
+The service worker may be suspended, so the extension persists its state and reconnects when it wakes. It fetches missed changes through REST after reconnecting. It does not collect page content unless a feature explicitly requires it.
+
+## Synchronization and data flow
+
+REST is used to write data and fetch missed changes. STOMP/WebSocket and FCM signal that new changes are available; clients use their saved cursor to fetch those changes. The backend is authoritative for synchronized records, while private local data stays on the device.
+
+1. A client records activity locally and applies its local rules.
+2. The client sends permitted events to the backend with a unique event ID so retries do not duplicate them.
+3. The backend stores the event and its sync change in one database transaction.
+4. The backend signals other clients through WebSocket or FCM.
+5. Each client fetches changes after its saved cursor, applies them locally, and advances the cursor.
+
+If a client is offline or misses a signal, it retries pending writes and fetches changes when it reconnects.
