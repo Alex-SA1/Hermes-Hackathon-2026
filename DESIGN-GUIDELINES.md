@@ -1,8 +1,8 @@
-# Clementine (Clem) — UI/UX Design Guidelines
+# ClemenTime (Clem) — UI/UX Design Guidelines
 
 ## 1. Purpose and implementation contract
 
-Clementine helps users recognize compulsive digital habits and reclaim time for personally meaningful activities. It is a supportive companion, not a punitive app blocker. These guidelines translate the supplied Android mockups into implementation context for Codex.
+ClemenTime helps users recognize compulsive digital habits and reclaim time for personally meaningful activities. It is a supportive companion, not a punitive app blocker. These guidelines translate the supplied Android mockups into implementation context for Codex.
 
 - Follow Material Design 3 (M3), using the visual language below rather than default purple Material styling.
 - Preserve the screen hierarchy, interaction patterns, terminology and tone of the mockups.
