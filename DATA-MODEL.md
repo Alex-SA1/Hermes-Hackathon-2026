@@ -1,0 +1,19 @@
+# Wellbeing foundation data model
+
+Flyway migrations own the PostgreSQL schema. V1 defines internal users, external login identities, challenges, and sessions. V2 defines registered devices. V3 adds the remaining foundation records below. Spring Data JPA maps these tables, and Hibernate validates mappings without creating or changing tables. This work defines storage only; detection, sync, settings, journal, check-in, and reporting APIs are separate features.
+
+| Record | Purpose and ownership |
+|---|---|
+| `user_apps` | A user-scoped application or site identity. `platform` distinguishes Android packages from Chrome site identifiers. `(user_id, platform, external_app_id)` prevents duplicate app records for that user. Site identifiers should be normalized origins or domains, without URL paths, queries, or page content. Archiving preserves historical event references. |
+| `app_classes` | One classification per user app. `risk_level` is `HIGH`, `MEDIUM`, or `SAFE`; `category_code` is a separate extensible label such as `WORK` or `MONEY`. `source` records whether the classification is a default or a user's choice. A user override does not change anyone else's classification. |
+| `pattern_events` | Immutable detected events with a client-generated UUID for retry deduplication, primary app, device, pattern code, occurrence time, internal severity 1–3, rule version, and structured evidence. Evidence is for minimal explanatory facts such as counts and durations; it must not contain page content or private journal text. The severity is internal and must not be presented as a percentage. |
+| `pattern_event_apps` | Optional additional apps and their roles (`RELATED`, `SOURCE`, `TARGET`) for app switching and substitution patterns. The primary app remains on `pattern_events`. |
+| `check_ins` | Answers to intention, context, or mood prompts. A check-in may link to a pattern event, and can exist independently for periodic wellbeing prompts. Private by default. A deletion tombstone can clear answer fields while retaining its ID for a later sync change. |
+| `journal_entries` | User-dated reflections, private by default. Multiple entries per day are allowed. A deletion tombstone clears title and body, preserving the ID for a later sync change. Private entries must be excluded from therapist reports. |
+| `user_settings` | One row per user for an IANA time zone, optional bedtime, and optional fixed work hours plus selected weekdays. `work_days_mask` uses Monday bit 1 through Sunday bit 64; the work fields are either all set or all absent. The time zone is needed to interpret local times and journal dates. |
+
+All feature records refer to stable internal user UUIDs, never Google subjects or email addresses. Composite foreign keys on `(user_id, referenced_id)` prevent a pattern event, related app, check-in, or journal entry from pointing at another user's device, app, or event. Database constraints protect these ownership relationships even if a future API has a bug. Future controllers must still scope reads and writes to the authenticated user.
+
+The schema keeps app risk separate from event severity. A high-risk app alone does not mean use was compulsive; the detector must evaluate context and personal baseline. Pattern codes and category codes are strings so new evidence-backed rules can be added without changing a PostgreSQL enum. Rule versions preserve the meaning of historical events when detection logic changes.
+
+These records do not implement event upload, change cursors, WebSocket/FCM signals, usage-duration aggregation, or the UI. Those features should add their own migrations and use these user, device, app, and event IDs. Private text is currently stored in PostgreSQL for future user-controlled sync; it is not end-to-end encrypted. Do not claim on-device-only storage or include private entries in exports without an explicit user decision.

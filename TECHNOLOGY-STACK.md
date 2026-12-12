@@ -13,7 +13,7 @@ This document records the stack in the projects currently created in this reposi
 | Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter token verification and PostgreSQL integration tests |
 | Other dependency | Lombok annotation processor |
 
-The backend has Google registration and login, device-bound sessions, a current-user endpoint, and device management APIs. Flyway manages the user, identity, session, and registered-device tables; the identity tables are separate from internal users. Other product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.
+The backend has Google registration and login, device-bound sessions, a current-user endpoint, and device management APIs. Flyway V1–V3 and Spring Data JPA define users, identities, sessions, devices, user apps and classifications, pattern events, check-ins, journals, and settings. The new wellbeing records are storage foundations; their product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.
 
 ## Android app (`android-client/`)
 
