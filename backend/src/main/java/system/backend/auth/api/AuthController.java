@@ -1,4 +1,8 @@
-package system.backend.auth;
+package system.backend.auth.api;
+
+import system.backend.auth.application.AuthService;
+import system.backend.auth.application.AuthUnavailableException;
+import system.backend.auth.application.InvalidGoogleTokenException;
 
 import java.util.Map;
 import java.util.UUID;

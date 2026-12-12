@@ -9,8 +9,8 @@ This document records the stack in the projects currently created in this reposi
 | Language and build | Java 21, Maven Wrapper 3.10.3 |
 | Application | Spring Boot 4.2.0 with Spring Web MVC and Spring Security starters |
 | Google registration | Spring Security OAuth2 JOSE for Google ID token verification; opaque bearer sessions |
-| Database | PostgreSQL JDBC, Spring JDBC, Spring Boot Flyway starter, and Flyway PostgreSQL support |
-| Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter context-load test |
+| Database | PostgreSQL, Spring Data JPA with Hibernate, Spring Boot Flyway starter, and Flyway PostgreSQL support |
+| Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter token verification and PostgreSQL integration tests |
 | Other dependency | Lombok annotation processor |
 
 The backend now has Google registration endpoints, a session-protected current-user endpoint, and the first Flyway migration. The identity tables are separate from internal users. Other product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.

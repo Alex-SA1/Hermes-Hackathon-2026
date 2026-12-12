@@ -1,4 +1,4 @@
-package system.backend.auth;
+package system.backend.auth.api;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

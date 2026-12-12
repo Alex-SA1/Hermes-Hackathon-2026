@@ -1,4 +1,6 @@
-package system.backend.auth;
+package system.backend.auth.application;
+
+import system.backend.auth.persistence.repository.ExternalIdentityRepository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -14,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @EnabledIfSystemProperty(named = "integration", matches = "true")
 class RegistrationDatabaseTests {
     @Autowired AuthService auth;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired ExternalIdentityRepository identities;
     @MockitoBean GoogleTokenVerifier googleVerifier;
 
     @Test
@@ -44,10 +45,7 @@ class RegistrationDatabaseTests {
         var second = auth.loginWithGoogle("test-token", secondChallenge.nonce());
         assertFalse(second.newUser());
         assertEquals(first.user().id(), second.user().id());
-        assertEquals(1, jdbc.queryForObject("""
-                SELECT count(*) FROM external_identities
-                WHERE provider = 'google' AND provider_subject = ?
-                """, Integer.class, subject));
+        assertEquals(1, identities.countByProviderAndProviderSubject("google", subject));
 
         auth.revokeSession(second.accessToken());
         assertNull(auth.userForSession(second.accessToken()));
@@ -63,9 +61,6 @@ class RegistrationDatabaseTests {
         var challenge = auth.createChallenge();
         assertThrows(InvalidGoogleTokenException.class,
                 () -> auth.loginWithGoogle("test-token", challenge.nonce()));
-        assertEquals(0, jdbc.queryForObject("""
-                SELECT count(*) FROM external_identities
-                WHERE provider = 'google' AND provider_subject = ?
-                """, Integer.class, subject));
+        assertEquals(0, identities.countByProviderAndProviderSubject("google", subject));
     }
 }

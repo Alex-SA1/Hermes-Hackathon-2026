@@ -1,4 +1,4 @@
-package system.backend.auth;
+package system.backend.auth.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

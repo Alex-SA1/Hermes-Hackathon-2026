@@ -1,4 +1,4 @@
-package system.backend.auth;
+package system.backend.auth.application;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

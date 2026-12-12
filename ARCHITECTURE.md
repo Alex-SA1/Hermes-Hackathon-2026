@@ -26,7 +26,9 @@ Organize backend code by feature. The main responsibilities are:
 | Gamification | Points and achievements |
 | Sync and notifications | Change history, cursors, WebSocket signals, and FCM delivery |
 
-Each feature owns its API, application logic, and persistence code. Controllers call application services; API responses use DTOs rather than JPA entities. Features interact through their application APIs or events. A user-controlled therapist export is a possible later feature.
+Each feature owns its API, application logic, and persistence code. Controllers call application services; services coordinate transactions and use Spring Data JPA repositories for persistence. Flyway owns the schema, and Hibernate validates entity mappings without creating tables. API responses use DTOs rather than JPA entities. Features interact through their application APIs or events. A user-controlled therapist export is a possible later feature.
+
+Within `backend/src/main/java/system/backend/auth`, code is grouped into `api`, `application`, `security`, and `persistence`. Persistence separates `entity` mappings from `repository` interfaces. New features should use the same structure when they grow beyond a few classes.
 
 ## Android app
 

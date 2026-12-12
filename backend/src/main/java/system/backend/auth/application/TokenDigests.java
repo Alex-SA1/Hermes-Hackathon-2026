@@ -1,4 +1,4 @@
-package system.backend.auth;
+package system.backend.auth.application;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
