@@ -8,11 +8,12 @@ This document records the stack in the projects currently created in this reposi
 |---|---|
 | Language and build | Java 21, Maven Wrapper 3.10.3 |
 | Application | Spring Boot 4.2.0 with Spring Web MVC and Spring Security starters |
-| Database | PostgreSQL JDBC driver, Spring Boot Flyway starter, and Flyway PostgreSQL support |
+| Google registration | Spring Security OAuth2 JOSE for Google ID token verification; opaque bearer sessions |
+| Database | PostgreSQL JDBC, Spring JDBC, Spring Boot Flyway starter, and Flyway PostgreSQL support |
 | Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter context-load test |
 | Other dependency | Lombok annotation processor |
 
-The application currently contains only its Spring Boot entry point and configuration. It has no controllers, authentication flow, entities, or Flyway migrations yet. `application.yaml` reads database settings from environment variables and optionally imports a local `.env` file.
+The backend now has Google registration endpoints, a session-protected current-user endpoint, and the first Flyway migration. The identity tables are separate from internal users. Other product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.
 
 ## Android app (`android-client/`)
 
@@ -20,10 +21,11 @@ The application currently contains only its Spring Boot entry point and configur
 |---|---|
 | Language and build | Kotlin 2.2.10, Gradle Wrapper 9.6.0, Android Gradle Plugin 9.5.3 |
 | Android SDK | `compileSdk` 37, `targetSdk` 37, `minSdk` 24; Java 11 source and target compatibility |
-| UI | Jetpack Compose, Material 3, Activity Compose, AndroidX Core KTX, Lifecycle Runtime KTX; Compose BoM 2026.02.01 |
+| UI | Jetpack Compose, Material 3, Activity Compose, Roboto Flex, AndroidX Core KTX, Lifecycle Runtime KTX; Compose BoM 2026.02.01 |
+| Google registration | Credential Manager 1.6.0 and Google ID SDK 1.1.1; Android Keystore for local session token storage |
 | Tests | JUnit 4, AndroidX JUnit, Espresso, Compose UI test dependencies |
 
-The app currently shows the generated Compose greeting screen. Navigation, ViewModels, Room, DataStore, WorkManager, Hilt, networking, usage monitoring, and Firebase Messaging have not been added.
+The app now shows a Clementine welcome and Google registration screen. It exchanges the Google ID token with the backend, restores its session on launch, and supports sign-out. Navigation, ViewModels, Room, DataStore, WorkManager, Hilt, usage monitoring, and Firebase Messaging have not been added.
 
 ## Browser extension (`chrome-extension/`)
 
@@ -39,4 +41,4 @@ The extension is still the WXT React starter. `wxt.config.ts` enables the React 
 
 ## Local database and configuration
 
-[`compose.yaml`](compose.yaml) defines a PostgreSQL 17 container with a persistent volume and health check. It binds container port 5432 to `127.0.0.1:${POSTGRES_PORT:-5433}`. The root and backend `.env.example` files use database `wellbeing` and host port 5433. The backend reads the same database variables. No shared REST or WebSocket endpoints, JWT setup, or Firebase configuration exist yet.
+[`compose.yaml`](compose.yaml) defines a PostgreSQL 17 container with a persistent volume and health check. It binds container port 5432 to `127.0.0.1:${POSTGRES_PORT:-5433}`. The root and backend `.env.example` files use database `wellbeing` and host port 5433. The registration setup is documented in [REGISTER.md](REGISTER.md). Shared behavior APIs, WebSocket endpoints, and Firebase configuration do not exist yet.

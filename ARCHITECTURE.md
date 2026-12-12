@@ -13,7 +13,7 @@ flowchart LR
 
 ## Backend
 
-The backend is one Spring Boot application and one deployment. It exposes REST endpoints, authenticates requests with JWT, stores shared records in PostgreSQL, and sends change signals over STOMP or FCM. Flyway manages database changes.
+The backend is one Spring Boot application and one deployment. Google registration verifies an ID token and issues a revocable opaque bearer session. Internal users and external login identities are separate records so other identity providers can be added without changing user IDs. The remaining REST endpoints, shared records, and STOMP or FCM change signals are proposed. Flyway manages database changes.
 
 Organize backend code by feature. The main responsibilities are:
 

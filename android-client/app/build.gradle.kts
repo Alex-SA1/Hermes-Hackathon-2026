@@ -3,6 +3,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val googleWebClientId = providers.environmentVariable("GOOGLE_WEB_CLIENT_ID")
+    .orElse(providers.gradleProperty("googleWebClientId"))
+    .getOrElse("")
+val apiBaseUrl = providers.gradleProperty("apiBaseUrl")
+    .getOrElse("http://10.0.2.2:8080")
+val releaseApiBaseUrl = providers.gradleProperty("releaseApiBaseUrl")
+    .getOrElse("https://api.example.invalid")
+require(releaseApiBaseUrl.startsWith("https://")) { "releaseApiBaseUrl must use HTTPS" }
+
 android {
     namespace = "com.example.android_client"
     compileSdk {
@@ -17,10 +26,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
         release {
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -33,6 +45,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -45,6 +58,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

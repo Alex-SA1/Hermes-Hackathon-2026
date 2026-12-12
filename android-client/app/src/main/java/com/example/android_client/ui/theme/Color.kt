@@ -2,10 +2,10 @@ package com.example.android_client.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val Clementine = Color(0xFFA04100)
+val WarmBackground = Color(0xFFFDF6F2)
+val Peach = Color(0xFFFDEFE8)
+val PeachSelected = Color(0xFFFFD8C9)
+val BrownText = Color(0xFF241A14)
+val BrownSecondary = Color(0xFF59463C)
+val WarmOutline = Color(0xFFA58F84)
