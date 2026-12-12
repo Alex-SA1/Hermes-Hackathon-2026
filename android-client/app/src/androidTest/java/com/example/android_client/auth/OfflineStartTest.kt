@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
@@ -40,7 +41,10 @@ class OfflineStartTest {
         sessionStore.saveUser(RegisteredUser("11111111-1111-1111-1111-111111111111", "Ana", null))
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.onNodeWithText("Nothing to show yet").assertIsDisplayed()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("Time reclaimed this week").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Time reclaimed this week").assertIsDisplayed()
 
             compose.onNodeWithContentDescription("Settings").performClick()
             compose.onNodeWithText("Account and devices").performClick()
