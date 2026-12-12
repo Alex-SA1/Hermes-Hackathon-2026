@@ -62,7 +62,7 @@ private val HOUR_BUCKETS = listOf("00", "03", "06", "09", "12", "15", "18", "21"
 @Composable
 fun TodayScreen(
     state: DashboardUiState, onOpenSettings: () -> Unit, onSaveGoal: (String, Int) -> Unit,
-    onResisted: () -> Unit, onSwap: (String, Int) -> Unit, onClearError: () -> Unit,
+    onResisted: () -> Unit, onSwap: (String, Int, String?) -> Unit, onClearError: () -> Unit,
 ) {
     var showGoalDialog by rememberSaveable { mutableStateOf(false) }
     var showHobbyDialog by rememberSaveable { mutableStateOf(false) }
@@ -411,9 +411,11 @@ fun TodayScreen(
         HobbyLogDialog(
             initialActivity = hobbyInitialActivity,
             initialMinutes = hobbyInitialMinutes,
+            availableApps = state.availableAppNames,
+            swapsLoggedCount = summary?.swaps ?: 0,
             onDismiss = { showHobbyDialog = false },
-            onSave = { activity, minutes ->
-                onSwap(activity, minutes)
+            onSave = { activity, minutes, replacedApp ->
+                onSwap(activity, minutes, replacedApp)
                 showHobbyDialog = false
             },
         )

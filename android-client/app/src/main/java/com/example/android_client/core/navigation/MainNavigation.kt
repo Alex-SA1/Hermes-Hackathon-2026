@@ -116,7 +116,15 @@ fun MainNavigation(
                     onSwap = dashboard::recordSwap, onClearError = dashboard::clearError)
             }
             composable(TopLevelDestination.SWAPS.route) {
-                visibleData?.let { data -> key(data) { SwapsScreen(data.swapCompletions, dashboardState) } }
+                visibleData?.let { data ->
+                    key(data) {
+                        SwapsScreen(
+                            completions = data.swapCompletions,
+                            state = dashboardState,
+                            onLogHobby = dashboard::recordSwap,
+                        )
+                    }
+                }
             }
             composable(TopLevelDestination.JOURNAL.route) {
                 visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
