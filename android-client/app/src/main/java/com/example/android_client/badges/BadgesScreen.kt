@@ -29,10 +29,31 @@ import com.example.android_client.ui.theme.ClemTheme
 import java.time.ZoneId
 
 @Composable
-fun BadgesScreen(state: DashboardUiState, onOpenBadge: (BadgeId) -> Unit) {
+fun BadgesScreen(state: DashboardUiState, onOpenBadge: (BadgeId) -> Unit, onOpenRecap: () -> Unit) {
     ClemScreen(title = "Badges") {
         val badges = state.summary?.badges.orEmpty()
         if (state.loading) { Text("Finding your badges…"); return@ClemScreen }
+        val streak = state.summary?.calmNightStreak ?: 0
+        if (streak > 0) {
+            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.large) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text("$streak calm ${if (streak == 1) "night" else "nights"} in a row",
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("No late-night loops.", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        Surface(onClick = onOpenRecap, color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("This week's recap", style = MaterialTheme.typography.titleMedium)
+                    Text("Time won back, urges skipped and your calmest day.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text("${badges.count { it.unlocked }} of ${badges.size} discovered",
