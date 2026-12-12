@@ -1,0 +1,27 @@
+appId: com.example.android_client
+name: Coach presentation demo
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- pressKey: Back
+- scrollUntilVisible:
+    element: "Coach demo"
+    direction: DOWN
+- tapOn: "Coach demo"
+- assertVisible: "Sample conversation for the presentation"
+- tapOn: "What did you notice?"
+- assertVisible: "In this sample week, three late-night scrolling sessions.*"
+- tapOn: "What could I try tonight?"
+- scrollUntilVisible:
+    element: "Apply to demo"
+    direction: DOWN
+- assertVisible: "11:30 PM"
+- assertVisible: "11:00 PM"
+- tapOn: "Apply to demo"
+- assertVisible: "Demo bedtime is now 11:00 PM."

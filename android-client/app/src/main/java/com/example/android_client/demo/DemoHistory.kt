@@ -42,6 +42,7 @@ data class DemoHistory(
 private class Moment(
     val daysAgo: Long, val time: String, val code: String, val app: DemoApp, val severity: Int,
     val evidence: String, val context: String? = null, val mood: String? = null, val answer: String? = null,
+    val isPrivate: Boolean = false,
 )
 
 private class Note(val daysAgo: Long, val body: String, val isPrivate: Boolean = true)
@@ -56,11 +57,11 @@ private val moments = listOf(
     Moment(14, "21:14", PatternCodes.CHECK_AND_CLOSE, DemoApp.INSTAGRAM, 2, """{"opens":8,"windowMinutes":27}""", "ALONE", "MEH", "Just bored"),
     Moment(14, "23:58", PatternCodes.LATE_NIGHT, DemoApp.TIKTOK, 2, """{"minutes":41}"""),
     Moment(13, "13:20", PatternCodes.LONG_SCROLL, DemoApp.TIKTOK, 1, """{"minutes":22}"""),
-    Moment(13, "21:40", PatternCodes.CHECK_AND_CLOSE, DemoApp.INSTAGRAM, 2, """{"opens":7,"windowMinutes":25}""", "ALONE", "AWFUL", "Avoiding an assignment"),
+    Moment(13, "21:40", PatternCodes.CHECK_AND_CLOSE, DemoApp.INSTAGRAM, 2, """{"opens":7,"windowMinutes":25}""", "ALONE", "AWFUL", "Avoiding an assignment", isPrivate = true),
     Moment(13, "23:47", PatternCodes.LATE_NIGHT, DemoApp.INSTAGRAM, 2, """{"minutes":36}"""),
     Moment(12, "20:05", PatternCodes.LONG_SCROLL, DemoApp.YOUTUBE, 2, """{"minutes":34}""", "ALONE", "MEH"),
     Moment(12, "21:30", PatternCodes.APP_SWITCHING, DemoApp.INSTAGRAM, 1, """{"switches":11,"windowMinutes":5}"""),
-    Moment(11, "02:10", PatternCodes.MONEY_APP, DemoApp.TRADING, 3, """{"opens":4}""", "ALONE", "AWFUL", "Could not stop checking the price"),
+    Moment(11, "02:10", PatternCodes.MONEY_APP, DemoApp.TRADING, 3, """{"opens":4}""", "ALONE", "AWFUL", "Could not stop checking the price", isPrivate = true),
     Moment(11, "08:01", PatternCodes.WAKE_UP_CHECK, DemoApp.INSTAGRAM, 1, """{"minutesAfterWaking":1}"""),
     Moment(11, "21:22", PatternCodes.CHECK_AND_CLOSE, DemoApp.INSTAGRAM, 2, """{"opens":9,"windowMinutes":29}"""),
     Moment(10, "20:15", PatternCodes.WORK_AFTER_HOURS, DemoApp.GMAIL, 1, """{"sessions":4,"spreadMinutes":80}""", "WORK", "MEH"),
@@ -132,6 +133,7 @@ fun demoHistory(today: LocalDate, zone: ZoneId): DemoHistory {
                 moodCode = moment.mood,
                 answerText = moment.answer,
                 occurredAt = event.occurredAt.plusSeconds(60),
+                isPrivate = moment.isPrivate,
             )
         },
         journal = notes.map { note ->

@@ -1,0 +1,36 @@
+appId: com.example.android_client
+name: Therapist report
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- pressKey: Back
+- scrollUntilVisible:
+    element: "Therapist report"
+    direction: DOWN
+- tapOn: "Therapist report"
+- tapOn: "Last session:.*"
+- tapOn: "OK"
+- assertVisible: "Last session:.*"
+- tapOn: "All"
+- scrollUntilVisible:
+    element: "Pick entries"
+    direction: DOWN
+- tapOn: "Pick entries"
+- assertNotVisible: ".*I keep opening Instagram.*"
+- tapOn: ".*Played guitar for half an hour.*"
+- tapOn: "Done"
+- assertVisible: 'Pick entries \(1 selected\)'
+- scrollUntilVisible:
+    element: "Preview PDF"
+    direction: DOWN
+- tapOn: "Preview PDF"
+- assertVisible: "PDF preview"
+- tapOn: "Share PDF"
+- pressKey: Back
+- assertVisible: "PDF preview"
