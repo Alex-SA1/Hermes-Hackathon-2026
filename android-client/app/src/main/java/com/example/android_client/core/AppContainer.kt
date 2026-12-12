@@ -2,6 +2,8 @@ package com.example.android_client.core
 
 import android.content.Context
 import androidx.room.Room
+import com.example.android_client.apps.AndroidDeviceAppCatalog
+import com.example.android_client.apps.DeviceAppCatalog
 import com.example.android_client.core.database.ClementineDatabase
 import com.example.android_client.demo.DemoMode
 import com.example.android_client.ui.theme.ThemePreferences
@@ -15,6 +17,7 @@ class AppContainer(private val context: Context) {
 
     val demoMode by lazy { DemoMode(context, openDatabase("clementine-demo.db")) }
     val themePreferences by lazy { ThemePreferences(context) }
+    val deviceApps: DeviceAppCatalog by lazy { AndroidDeviceAppCatalog(context) }
 
     /**
      * The user's real data. Anything that records real behavior writes here, even in demo mode.
