@@ -35,7 +35,7 @@ class MigrationTest {
         }
 
         // Opening runs the migration, and Room refuses a result that doesn't match the current tables.
-        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        val database = openDatabase()
         try {
             val data = AccountData(database)
             assertEquals(LocalTime.of(23, 30), data.settings.observe().first().bedtime)
@@ -55,7 +55,7 @@ class MigrationTest {
             it.execSQL("INSERT INTO user_settings (id, bedtime) VALUES (1, '23:30')")
         }
 
-        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        val database = openDatabase()
         try {
             val data = AccountData(database)
             assertEquals(1, data.appSessions.all().size)
@@ -73,7 +73,7 @@ class MigrationTest {
             it.execSQL("INSERT INTO app_sessions (appId, startedAt, endedAt) VALUES ('ANDROID:a', 1000, 2000)")
         }
 
-        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        val database = openDatabase()
         try {
             val data = AccountData(database)
             assertEquals(2_000L, data.appSessions.all().single().endedAt.toEpochMilli())
@@ -91,7 +91,7 @@ class MigrationTest {
             it.execSQL("INSERT INTO user_settings (id, bedtime) VALUES (1, '23:30')")
         }
 
-        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        val database = openDatabase()
         try {
             val data = AccountData(database)
             assertEquals(1, data.swapCompletions.observeCounts().first().single().completions)
@@ -101,6 +101,29 @@ class MigrationTest {
             database.close()
         }
     }
+
+    @Test
+    fun updatingFrom3WithExistingGoalColumnsKeepsTheGoal() = runBlocking {
+        createDatabase(version = 3).use {
+            it.execSQL("ALTER TABLE user_settings ADD COLUMN goalActivity TEXT")
+            it.execSQL("ALTER TABLE user_settings ADD COLUMN goalSessionMinutes INTEGER")
+            it.execSQL("DROP TABLE swap_completions")
+            it.execSQL("INSERT INTO user_settings (id, goalActivity, goalSessionMinutes) VALUES (1, 'guitar', 20)")
+        }
+
+        val database = openDatabase()
+        try {
+            val settings = AccountData(database).settings.observe().first()
+            assertEquals("guitar", settings.goalActivity)
+            assertEquals(20, settings.goalSessionMinutes)
+            assertTrue(AccountData(database).swapCompletions.observeCounts().first().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun openDatabase() = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME)
+        .addMigrations(DASHBOARD_MIGRATION_3_4).build()
 
     /** Builds the database as an older version of the app left it, from the schema file we committed. */
     private fun createDatabase(version: Int): SQLiteDatabase {

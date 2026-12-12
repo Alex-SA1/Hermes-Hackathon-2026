@@ -3,6 +3,7 @@ package com.example.android_client.core
 import android.content.Context
 import androidx.room.Room
 import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.DASHBOARD_MIGRATION_3_4
 import com.example.android_client.demo.DemoMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -35,5 +36,6 @@ class AppContainer(private val context: Context) {
         demoMode.enabled.map { demo -> if (demo) demoMode.accountPreferences else AccountPreferences(context, userId) }
 
     private fun openDatabase(name: String) =
-        Room.databaseBuilder(context, ClementineDatabase::class.java, name).build()
+        Room.databaseBuilder(context, ClementineDatabase::class.java, name)
+            .addMigrations(DASHBOARD_MIGRATION_3_4).build()
 }

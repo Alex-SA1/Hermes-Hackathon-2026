@@ -39,7 +39,7 @@ import com.example.android_client.sync.RelayInboxDao
     version = 5,
     // 2 adds app sessions; 3 adds swap completions; 4 adds progress actions and goals.
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
+        AutoMigration(from = 4, to = 5)],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
