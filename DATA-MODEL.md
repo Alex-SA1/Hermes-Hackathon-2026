@@ -28,15 +28,16 @@ Room is the source of truth. Each account has its own database file, `clementine
 |---|---|---|
 | `apps` | `apps` | The ID is `<platform>:<package or site>`, so the phone and the extension agree on it without asking each other. |
 | `app_classes` | `apps` | A user's choice is never overwritten by a default. |
-| `pattern_events` | `patterns` | No device ID. Events never change: recording the same ID twice keeps the first. Related apps (`pattern_event_apps`) come with the app-switching rule. |
+| `pattern_events` | `patterns` | No device ID. Events never change: recording the same ID twice keeps the first. Related apps are not stored: an app-switching event names the app opened most, and its evidence counts the apps. |
+| `app_sessions` | `detection` | Phone only. One row per visit to an app: which app, start and end. Kept for 15 days. See [DETECTION.md](DETECTION.md). |
 | `check_ins`, `journal_entries` | `reflection` | Private by default. Deleting removes the row; there are no tombstones. |
 | `user_settings` | `settings` | One row. No time zone: the phone knows its own. Work start, end and days are set together or not at all. |
 
-Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`), reached through `AppContainer`:
+Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`, `AppSessionRepository`), reached through `AppContainer`:
 
 - **Screens read** `visibleData(userId)`. It switches to the sample data while demo mode is on.
 - **Detection and anything else recording real behavior writes** to `accountData(userId)`, even in demo mode.
 
 Demo mode (Settings → Demo mode) keeps its made-up two weeks in its own file, `clementine-demo.db`, and refills it each time it is turned on. Its events have rule version `demo`.
 
-To change a table, raise the version in `ClementineDatabase`, write a migration, and commit the new file in `android-client/app/schemas/`. Never use a destructive migration: it would erase the user's history.
+To change a table, raise the version in `ClementineDatabase`, add a migration (Room can write it itself when a table or column is only added), and commit the new file in `android-client/app/schemas/`. Never use a destructive migration: it would erase the user's history.

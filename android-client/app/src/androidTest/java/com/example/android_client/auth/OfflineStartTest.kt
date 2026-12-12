@@ -11,6 +11,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.android_client.MainActivity
+import com.example.android_client.detection.UsageAccess
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -30,6 +31,10 @@ class OfflineStartTest {
         if (Build.VERSION.SDK_INT >= 37) instrumentation.uiAutomation.grantRuntimePermission(
             instrumentation.targetContext.packageName, Manifest.permission.ACCESS_LOCAL_NETWORK)
     }
+
+    /** The introduction to usage access would otherwise open on top of Today. */
+    @Before
+    fun skipIntroduction() = UsageAccess(instrumentation.targetContext).markIntroduced()
 
     @After
     fun forgetSession() = sessionStore.clear()

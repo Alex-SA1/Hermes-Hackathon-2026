@@ -1,12 +1,14 @@
 package com.example.android_client.core.database
 
-import androidx.room.Database
 import androidx.room.AutoMigration
+import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.example.android_client.apps.AppClass
 import com.example.android_client.apps.AppDao
 import com.example.android_client.apps.TrackedApp
+import com.example.android_client.detection.AppSession
+import com.example.android_client.detection.AppSessionDao
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.patterns.PatternEventDao
 import com.example.android_client.reflection.CheckIn
@@ -25,10 +27,10 @@ import com.example.android_client.swaps.SwapCompletionDao
 @Database(
     entities = [
         TrackedApp::class, AppClass::class, PatternEvent::class,
-        CheckIn::class, JournalEntry::class, UserSettings::class, SwapCompletion::class,
+        CheckIn::class, JournalEntry::class, UserSettings::class, AppSession::class, SwapCompletion::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
@@ -37,5 +39,6 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun journal(): JournalDao
     abstract fun settings(): SettingsDao
+    abstract fun appSessions(): AppSessionDao
     abstract fun swapCompletions(): SwapCompletionDao
 }

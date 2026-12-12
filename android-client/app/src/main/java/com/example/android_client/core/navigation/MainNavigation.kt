@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -16,21 +17,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.ClementineApplication
+import com.example.android_client.apps.AppClassesScreen
+import com.example.android_client.apps.AppClassesViewModel
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
 import com.example.android_client.badges.BadgesScreen
 import com.example.android_client.demo.DemoModeScreen
+import com.example.android_client.detection.UsageAccess
+import com.example.android_client.detection.UsageAccessScreen
+import com.example.android_client.detection.UsageCollectorService
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.reflection.JournalScreen
+import com.example.android_client.settings.ScheduleScreen
+import com.example.android_client.settings.ScheduleViewModel
 import com.example.android_client.settings.SettingsScreen
 import com.example.android_client.swaps.SwapsScreen
 import com.example.android_client.today.TodayScreen
@@ -38,6 +47,9 @@ import com.example.android_client.today.TodayScreen
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
 private const val DEMO_MODE = "demo-mode"
+private const val SCHEDULE = "schedule"
+private const val APP_CLASSES = "app-classes"
+private const val USAGE_ACCESS = "usage-access"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
 @Composable
@@ -50,10 +62,21 @@ fun MainNavigation(
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
+    val context = LocalContext.current
+    val container = (context.applicationContext as ClementineApplication).container
+    val userId = session.user.id
     val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
-    val app = LocalContext.current.applicationContext as ClementineApplication
-    val source = remember(app, session.user.id) { app.container.visibleData(session.user.id) }
+    val source = remember(container, userId) { container.visibleData(userId) }
     val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
+
+    LaunchedEffect(userId) {
+        UsageCollectorService.startIfReady(context)
+        val access = UsageAccess(context)
+        if (access.shouldIntroduce()) {
+            access.markIntroduced()
+            navController.openOnce(USAGE_ACCESS)
+        }
+    }
 
     Scaffold(
         // Each screen handles the status bar itself, through its own title bar.
@@ -78,10 +101,20 @@ fun MainNavigation(
             composable(SETTINGS) {
                 SettingsScreen(
                     onBack = navController::navigateUp,
+                    onOpenSchedule = { navController.openOnce(SCHEDULE) },
+                    onOpenApps = { navController.openOnce(APP_CLASSES) },
+                    onOpenUsageAccess = { navController.openOnce(USAGE_ACCESS) },
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
                 )
             }
+            composable(SCHEDULE) {
+                ScheduleScreen(viewModel { ScheduleViewModel(container, userId) }, onBack = navController::navigateUp)
+            }
+            composable(APP_CLASSES) {
+                AppClassesScreen(viewModel { AppClassesViewModel(container, userId) }, onBack = navController::navigateUp)
+            }
+            composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
