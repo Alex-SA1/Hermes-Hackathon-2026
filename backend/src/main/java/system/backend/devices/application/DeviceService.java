@@ -15,10 +15,13 @@ import system.backend.devices.persistence.repository.RegisteredDeviceRepository;
 public class DeviceService {
     private final RegisteredDeviceRepository devices;
     private final AuthSessionService sessions;
+    private final system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens;
 
-    public DeviceService(RegisteredDeviceRepository devices, AuthSessionService sessions) {
+    public DeviceService(RegisteredDeviceRepository devices, AuthSessionService sessions,
+                         system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens) {
         this.devices = devices;
         this.sessions = sessions;
+        this.pushTokens = pushTokens;
     }
 
     @Transactional
@@ -63,6 +66,7 @@ public class DeviceService {
     public void remove(UUID userId, UUID deviceId) {
         var device = devices.findByIdAndUserId(deviceId, userId).orElseThrow(DeviceNotFoundException::new);
         if (device.getRemovedAt() == null) device.remove();
+        pushTokens.deleteByUserIdAndDeviceId(userId, deviceId);
         sessions.revokeDevice(deviceId);
     }
 

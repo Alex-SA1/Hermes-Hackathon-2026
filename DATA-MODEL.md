@@ -1,6 +1,6 @@
 # Wellbeing foundation data model
 
-Flyway migrations own the PostgreSQL schema. V1 defines internal users, external login identities, challenges, and sessions. V2 defines registered devices. V3 adds the remaining foundation records below. Spring Data JPA maps these tables, and Hibernate validates mappings without creating or changing tables. This work defines storage only; detection, sync, settings, journal, check-in, and reporting APIs are separate features.
+Flyway migrations own the PostgreSQL schema. V1 defines internal users, external login identities, challenges, and sessions. V2 defines registered devices. V3 adds the wellbeing foundation records below. V4 adds sync streams, changes, and device push tokens. Spring Data JPA maps these tables, and Hibernate validates mappings without creating or changing tables. Event upload and sync are implemented; detection, settings, journal, check-in, and reporting APIs remain separate features.
 
 | Record | Purpose and ownership |
 |---|---|
@@ -16,4 +16,4 @@ All feature records refer to stable internal user UUIDs, never Google subjects o
 
 The schema keeps app risk separate from event severity. A high-risk app alone does not mean use was compulsive; the detector must evaluate context and personal baseline. Pattern codes and category codes are strings so new evidence-backed rules can be added without changing a PostgreSQL enum. Rule versions preserve the meaning of historical events when detection logic changes.
 
-These records do not implement event upload, change cursors, WebSocket/FCM signals, usage-duration aggregation, or the UI. Those features should add their own migrations and use these user, device, app, and event IDs. Private text is currently stored in PostgreSQL for future user-controlled sync; it is not end-to-end encrypted. Do not claim on-device-only storage or include private entries in exports without an explicit user decision.
+V4's `sync_streams` serializes each user's change sequence; `sync_changes` stores resource type, ID, operation, and sequence without copying resource content; `device_push_tokens` links one FCM token to an active Android device. Event upload, change cursors, and WebSocket/FCM signals use these records. Usage-duration aggregation and the wider UI remain planned. See [SYNC.md](SYNC.md). Private text is currently stored in PostgreSQL for future user-controlled sync; it is not end-to-end encrypted. Do not claim on-device-only storage or include private entries in exports without an explicit user decision.
