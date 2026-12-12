@@ -44,6 +44,7 @@ import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
+import com.example.android_client.friction.PauseScreenSettings
 import com.example.android_client.reflection.JournalScreen
 import com.example.android_client.report.ReportScreen
 import com.example.android_client.report.ReportViewModel
@@ -62,6 +63,7 @@ private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
 private const val OVERLAY_PERMISSION = "overlay-permission"
+private const val PAUSE_SCREEN = "pause-screen"
 private const val THERAPIST_REPORT = "therapist-report"
 private const val COACH_DEMO = "coach-demo"
 
@@ -135,6 +137,7 @@ fun MainNavigation(
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
                     onOpenOverlayPermission = { navController.openOnce(OVERLAY_PERMISSION) },
+                    onOpenPauseScreen = { navController.openOnce(PAUSE_SCREEN) },
                     onOpenReport = { navController.openOnce(THERAPIST_REPORT) },
                     onOpenCoachDemo = if (demoEnabled) ({ navController.openOnce(COACH_DEMO) }) else null,
                 )
@@ -147,6 +150,7 @@ fun MainNavigation(
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
+            composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
             composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
             composable(COACH_DEMO) {
                 CoachDemoScreen(onBack = navController::navigateUp)
