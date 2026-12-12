@@ -12,7 +12,7 @@ import org.json.JSONObject
 
 class SyncMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data["type"] == "sync") SyncScheduler.signal(applicationContext)
+        if (message.data["type"] == "relay") SyncScheduler.signal(applicationContext)
     }
     override fun onNewToken(token: String) {
         registerToken(token)

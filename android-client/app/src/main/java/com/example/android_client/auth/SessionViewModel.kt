@@ -20,11 +20,13 @@ import com.example.android_client.network.ApiClient
 import com.example.android_client.network.ApiException
 import com.example.android_client.sync.SyncScheduler
 import com.example.android_client.sync.SyncSocket
-import com.example.android_client.sync.SyncStore
+import com.example.android_client.sync.RelayKeys
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
 
@@ -33,9 +35,9 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     private val apiClient = ApiClient()
     private val api = AuthApi(apiClient)
     private val deviceApi = DeviceApi(apiClient)
+    private val relayKeys = RelayKeys(application)
     private val deviceIdentity = DeviceIdentityStore(application)
     private val sessionStore = SecureSessionStore(application)
-    private val syncStore = SyncStore(application)
     private val syncSocket = SyncSocket(application)
     private val credentials = CredentialManager.create(application)
 
@@ -68,7 +70,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         }
         try {
             val user = api.me(token)
-            deviceApi.registerCurrent(token, deviceIdentity.descriptor())
+            sessionStore.saveDeviceId(deviceApi.registerCurrent(token, deviceIdentity.descriptor()))
             if (sessionStore.read() != token) return // Signed out while we were asking.
             sessionStore.saveUser(user)
             state = SessionState.SignedIn(user)
@@ -127,6 +129,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
             Log.i(TAG, "requestId=$requestId server session received")
             stage = "session-storage"
             sessionStore.save(session.accessToken)
+            sessionStore.saveDeviceId(session.deviceId)
             sessionStore.saveUser(session.user)
             state = SessionState.SignedIn(session.user)
             startSync(session.user.id, session.accessToken)
@@ -195,7 +198,9 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
             try {
                 val registered = deviceApi.list(token)
                 val pending = deviceApi.pendingChromePairings(token)
-                devices = DeviceUiState(devices = registered, pairings = pending, loading = false)
+                val userId = (state as? SessionState.SignedIn)?.user?.id ?: return@launch
+                devices = DeviceUiState(devices = registered, pairings = pending,
+                    approvedKeys = relayKeys.approved(userId), loading = false)
             } catch (ex: ApiException) {
                 if (ex.status == 401) closeSession()
                 else devices = devices.copy(loading = false, error = "Could not load devices. Please try again.")
@@ -212,9 +217,18 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val token = sessionStore.read() ?: run { closeSession(); return@launch }
             try {
-                deviceApi.decideChromePairing(token, pairing.id, approve)
+                val userId = (state as? SessionState.SignedIn)?.user?.id ?: return@launch
+                val envelope = if (approve) withContext(Dispatchers.Default) {
+                    relayKeys.wrapFor(userId, pairing.id, pairing.browserPublicKey)
+                } else null
+                deviceApi.decideChromePairing(token, pairing.id, approve, envelope)
+                if (approve && envelope != null) withContext(Dispatchers.IO) {
+                    relayKeys.rememberApproved(userId, pairing.id, pairing.displayName, envelope)
+                }
                 devices = devices.copy(pairingActionId = null)
                 refreshDevices()
+            } catch (ex: CancellationException) {
+                throw ex
             } catch (ex: ApiException) {
                 if (ex.status == 401) closeSession()
                 else devices = devices.copy(pairingActionId = null,
@@ -273,7 +287,6 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun startSync(userId: String, token: String) {
-        syncStore.activate(userId)
         SyncScheduler.start(getApplication())
         syncSocket.start(token)
         if (FirebaseApp.getApps(getApplication()).isNotEmpty()) {
@@ -292,13 +305,11 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
 
     private fun stopSync() {
         syncSocket.stop()
-        syncStore.deactivate()
         SyncScheduler.stop(getApplication())
     }
 
     override fun onCleared() {
         syncSocket.stop()
-        syncStore.close()
     }
 
     private companion object {

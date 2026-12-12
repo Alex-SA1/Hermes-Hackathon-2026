@@ -28,7 +28,8 @@ public class ChromePairingController {
 
     @PostMapping("/auth/chrome/pairings")
     public ResponseEntity<ChromePairingService.PairingStarted> start(@RequestBody StartRequest request) {
-        var result = pairings.start(request.googleAccessToken(), request.installationId(), request.displayName());
+        var result = pairings.start(request.googleAccessToken(), request.installationId(),
+                request.displayName(), request.browserPublicKey());
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(result);
     }
 
@@ -49,15 +50,16 @@ public class ChromePairingController {
 
     @PostMapping("/devices/chrome-pairings/{id}/approve")
     public ResponseEntity<Void> approve(Authentication authentication,
-            @RequestHeader("Authorization") String authorization, @PathVariable UUID id) {
-        pairings.decide((UUID) authentication.getPrincipal(), authorization.substring(7), id, true);
+            @RequestHeader("Authorization") String authorization, @PathVariable UUID id,
+            @RequestBody ApproveRequest request) {
+        pairings.decide((UUID) authentication.getPrincipal(), authorization.substring(7), id, true, request.keyEnvelope());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/devices/chrome-pairings/{id}/deny")
     public ResponseEntity<Void> deny(Authentication authentication,
             @RequestHeader("Authorization") String authorization, @PathVariable UUID id) {
-        pairings.decide((UUID) authentication.getPrincipal(), authorization.substring(7), id, false);
+        pairings.decide((UUID) authentication.getPrincipal(), authorization.substring(7), id, false, null);
         return ResponseEntity.noContent().build();
     }
 
@@ -83,7 +85,8 @@ public class ChromePairingController {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", "Google sign-in is unavailable"));
     }
 
-    public record StartRequest(String googleAccessToken, UUID installationId, String displayName) { }
+    public record StartRequest(String googleAccessToken, UUID installationId, String displayName, String browserPublicKey) { }
     public record CompleteRequest(String requestToken) { }
+    public record ApproveRequest(String keyEnvelope) { }
     public record PendingList(List<ChromePairingService.PendingPairing> pairings) { }
 }

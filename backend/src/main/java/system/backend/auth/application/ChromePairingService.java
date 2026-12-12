@@ -1,6 +1,16 @@
 package system.backend.auth.application;
 
 import java.security.SecureRandom;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.AlgorithmParameters;
+import java.security.KeyFactory;
+import java.security.GeneralSecurityException;
+import java.security.interfaces.ECPublicKey;
+import java.security.spec.ECGenParameterSpec;
+import java.security.spec.ECParameterSpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.HexFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
@@ -41,10 +51,26 @@ public class ChromePairingService {
         this.auth = auth;
     }
 
-    public PairingStarted start(String googleAccessToken, UUID installationId, String displayName) {
+    public PairingStarted start(String googleAccessToken, UUID installationId, String displayName, String browserPublicKey) {
         if (installationId == null || displayName == null || displayName.strip().isEmpty()
-                || displayName.strip().length() > 100)
+                || displayName.strip().length() > 100 || browserPublicKey == null || browserPublicKey.length() > 300)
             throw new ChromePairingException(ChromePairingException.Reason.INVALID);
+        byte[] publicKey;
+        try { publicKey = Base64.getUrlDecoder().decode(browserPublicKey); }
+        catch (IllegalArgumentException ex) { throw new ChromePairingException(ChromePairingException.Reason.INVALID); }
+        if (publicKey.length < 65 || publicKey.length > 200)
+            throw new ChromePairingException(ChromePairingException.Reason.INVALID);
+        try {
+            var key = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(publicKey));
+            var parameters = AlgorithmParameters.getInstance("EC");
+            parameters.init(new ECGenParameterSpec("secp256r1"));
+            var expected = parameters.getParameterSpec(ECParameterSpec.class);
+            if (!(key instanceof ECPublicKey ec) || !ec.getParams().getOrder().equals(expected.getOrder())
+                    || !ec.getParams().getCurve().equals(expected.getCurve()))
+                throw new ChromePairingException(ChromePairingException.Reason.INVALID);
+        } catch (GeneralSecurityException ex) {
+            throw new ChromePairingException(ChromePairingException.Reason.INVALID);
+        }
         String subject = google.subject(googleAccessToken);
         var identity = identities.findByProviderAndProviderSubject("google", subject)
                 .orElseThrow(InvalidGoogleTokenException::new);
@@ -57,8 +83,8 @@ public class ChromePairingService {
         String requestToken = Base64.getUrlEncoder().withoutPadding().encodeToString(secretBytes);
         String code = String.format(java.util.Locale.ROOT, "%06d", random.nextInt(1_000_000));
         var pairing = pairings.save(new ChromePairing(userId, installationId,
-                displayName.strip(), TokenDigests.sha256(requestToken), code, Instant.now().plus(LIFETIME)));
-        return new PairingStarted(pairing.getId(), requestToken, code, pairing.getExpiresAt());
+                displayName.strip(), TokenDigests.sha256(requestToken), code, Instant.now().plus(LIFETIME), browserPublicKey));
+        return new PairingStarted(pairing.getId(), requestToken, code, fingerprint(publicKey), pairing.getExpiresAt());
     }
 
     @Transactional(readOnly = true)
@@ -67,11 +93,12 @@ public class ChromePairingService {
         return pairings.findTop20ByUserIdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(
                 userId, ChromePairing.Status.PENDING, Instant.now()).stream()
                 .map(p -> new PendingPairing(p.getId(), p.getDisplayName(),
-                        p.getVerificationCode(), p.getExpiresAt())).toList();
+                        p.getVerificationCode(), p.getBrowserPublicKey(), fingerprint(Base64.getUrlDecoder()
+                                .decode(p.getBrowserPublicKey())), p.getExpiresAt())).toList();
     }
 
     @Transactional
-    public void decide(UUID userId, String androidToken, UUID pairingId, boolean approve) {
+    public void decide(UUID userId, String androidToken, UUID pairingId, boolean approve, String keyEnvelope) {
         requireAndroid(userId, androidToken);
         var pairing = pairings.lockById(pairingId)
                 .orElseThrow(() -> new ChromePairingException(ChromePairingException.Reason.NOT_FOUND));
@@ -81,7 +108,11 @@ public class ChromePairingService {
             throw new ChromePairingException(ChromePairingException.Reason.EXPIRED);
         if (pairing.getStatus() != ChromePairing.Status.PENDING)
             throw new ChromePairingException(ChromePairingException.Reason.INVALID);
-        if (approve) pairing.approve(); else pairing.deny();
+        if (approve) {
+            if (keyEnvelope == null || keyEnvelope.length() < 40 || keyEnvelope.length() > 2048)
+                throw new ChromePairingException(ChromePairingException.Reason.INVALID);
+            pairing.approve(keyEnvelope);
+        } else pairing.deny();
     }
 
     @Transactional
@@ -96,7 +127,7 @@ public class ChromePairingService {
             throw new ChromePairingException(ChromePairingException.Reason.EXPIRED);
         if (pairing.getStatus() == ChromePairing.Status.DENIED)
             throw new ChromePairingException(ChromePairingException.Reason.DENIED);
-        if (pairing.getStatus() == ChromePairing.Status.PENDING) return new Completion("PENDING", null);
+        if (pairing.getStatus() == ChromePairing.Status.PENDING) return new Completion("PENDING", null, null);
         if (pairing.getConsumedAt() != null)
             throw new ChromePairingException(ChromePairingException.Reason.INVALID);
         UUID deviceId = devices.registerForSignIn(pairing.getUserId(), new DeviceRegistration(
@@ -104,7 +135,7 @@ public class ChromePairingService {
                 DeviceType.BROWSER_EXTENSION, pairing.getDisplayName()));
         var session = auth.issueDeviceSession(pairing.getUserId(), deviceId);
         pairing.consume();
-        return new Completion("ACTIVE", session);
+        return new Completion("ACTIVE", session, pairing.getKeyEnvelope());
     }
 
     private void requireAndroid(UUID userId, String accessToken) {
@@ -114,7 +145,14 @@ public class ChromePairingService {
             throw new ChromePairingException(ChromePairingException.Reason.FORBIDDEN);
     }
 
-    public record PairingStarted(UUID pairingId, String requestToken, String verificationCode, Instant expiresAt) { }
-    public record PendingPairing(UUID id, String displayName, String verificationCode, Instant expiresAt) { }
-    public record Completion(String status, AuthService.AuthResponse session) { }
+    private static String fingerprint(byte[] publicKey) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(publicKey)).substring(0, 12); }
+        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
+    }
+
+    public record PairingStarted(UUID pairingId, String requestToken, String verificationCode,
+                                 String keyFingerprint, Instant expiresAt) { }
+    public record PendingPairing(UUID id, String displayName, String verificationCode,
+                                 String browserPublicKey, String keyFingerprint, Instant expiresAt) { }
+    public record Completion(String status, AuthService.AuthResponse session, String keyEnvelope) { }
 }

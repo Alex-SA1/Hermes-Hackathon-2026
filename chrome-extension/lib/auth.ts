@@ -1,13 +1,18 @@
 import { apiRequest, object, stringField } from './api';
+import { makePairingKey, unwrapRelayKey } from './relay-crypto';
 
 const SESSION_KEY = 'clemSession';
 const PAIRING_KEY = 'clemPairing';
 const INSTALLATION_KEY = 'clemInstallationId';
+const RELAY_KEY = 'clemRelayKey';
+const CONFIRMATION_KEY = 'clemRelayConfirmation';
 
 export type Pairing = {
   pairingId: string;
   requestToken: string;
   verificationCode: string;
+  keyFingerprint: string;
+  privateKeyJwk: JsonWebKey;
   expiresAt: string;
 };
 
@@ -17,7 +22,8 @@ export type Session = {
   user: { id: string; displayName: string };
 };
 
-export type AuthState = { pairing: Pairing | null; session: Session | null };
+export type RelayConfirmation = { pairingId: string; phoneKeyFingerprint: string };
+export type AuthState = { pairing: Pairing | null; session: Session | null; confirmation?: RelayConfirmation | null };
 
 function parsePairing(value: unknown): Pairing {
   const row = object(value);
@@ -25,6 +31,8 @@ function parsePairing(value: unknown): Pairing {
     pairingId: stringField(row, 'pairingId'),
     requestToken: stringField(row, 'requestToken'),
     verificationCode: stringField(row, 'verificationCode'),
+    keyFingerprint: stringField(row, 'keyFingerprint'),
+    privateKeyJwk: object(row.privateKeyJwk) as JsonWebKey,
     expiresAt: stringField(row, 'expiresAt'),
   };
 }
@@ -40,10 +48,19 @@ function parseSession(value: unknown): Session {
 }
 
 export async function authState(): Promise<AuthState> {
-  const saved = await browser.storage.local.get([SESSION_KEY, PAIRING_KEY]);
+  const saved = await browser.storage.local.get([SESSION_KEY, PAIRING_KEY, RELAY_KEY, CONFIRMATION_KEY]);
+  if (saved[SESSION_KEY] && !saved[RELAY_KEY]) {
+    await browser.storage.local.remove([SESSION_KEY, CONFIRMATION_KEY]); // Older installations must pair again for E2EE.
+    saved[SESSION_KEY] = null;
+  }
+  const confirmation = saved[CONFIRMATION_KEY] ? object(saved[CONFIRMATION_KEY]) : null;
   return {
     pairing: saved[PAIRING_KEY] ? parsePairing(saved[PAIRING_KEY]) : null,
     session: saved[SESSION_KEY] ? parseSession(saved[SESSION_KEY]) : null,
+    confirmation: confirmation ? {
+      pairingId: stringField(confirmation, 'pairingId'),
+      phoneKeyFingerprint: stringField(confirmation, 'phoneKeyFingerprint'),
+    } : null,
   };
 }
 
@@ -56,6 +73,7 @@ async function installationId(): Promise<string> {
 }
 
 export async function startPairing(): Promise<Pairing> {
+  const pairingKey = await makePairingKey();
   const result = await browser.identity.getAuthToken({ interactive: true });
   const googleAccessToken = typeof result === 'string' ? result : result.token;
   if (!googleAccessToken) throw new Error('Google did not provide an access token');
@@ -63,8 +81,10 @@ export async function startPairing(): Promise<Pairing> {
     googleAccessToken,
     installationId: await installationId(),
     displayName: 'Chrome extension',
+    browserPublicKey: pairingKey.publicKey,
   });
-  const pairing = parsePairing(response);
+  const pairing = parsePairing({ ...object(response), privateKeyJwk: pairingKey.privateKey });
+  if (pairing.keyFingerprint !== pairingKey.fingerprint) throw new Error('Pairing key fingerprint mismatch');
   await browser.storage.local.set({ [PAIRING_KEY]: pairing });
   return pairing;
 }
@@ -75,10 +95,18 @@ export async function checkPairing(pairing: Pairing): Promise<AuthState> {
     'POST', { requestToken: pairing.requestToken }));
   if (response.status === 'PENDING') return { pairing, session: null };
   if (response.status !== 'ACTIVE') throw new Error('Invalid pairing response');
+  const { relayKey, phoneKeyFingerprint } = await unwrapRelayKey(pairing.pairingId, pairing.privateKeyJwk,
+    stringField(response, 'keyEnvelope'));
   const session = parseSession(response.session);
-  await browser.storage.local.set({ [SESSION_KEY]: session });
+  const confirmation = { pairingId: pairing.pairingId, phoneKeyFingerprint };
+  await browser.storage.local.set({ [SESSION_KEY]: session, [RELAY_KEY]: relayKey,
+    [CONFIRMATION_KEY]: confirmation });
   await browser.storage.local.remove(PAIRING_KEY);
-  return { pairing: null, session };
+  return { pairing: null, session, confirmation };
+}
+
+export async function confirmRelayKey(): Promise<void> {
+  await browser.storage.local.remove(CONFIRMATION_KEY);
 }
 
 export async function discardPairing(): Promise<void> {
@@ -92,6 +120,9 @@ export async function verifySession(session: Session): Promise<boolean> {
   } catch (error) {
     if (error instanceof Error && 'status' in error && error.status === 401) {
       await browser.storage.local.remove(SESSION_KEY);
+      await browser.storage.local.remove(RELAY_KEY);
+      await browser.storage.local.remove(CONFIRMATION_KEY);
+      await browser.storage.local.remove('clemRelayOutbox');
       return false;
     }
     return true; // Offline: keep the local device session and retry later.
@@ -101,5 +132,8 @@ export async function verifySession(session: Session): Promise<boolean> {
 export async function signOut(session: Session): Promise<void> {
   await apiRequest('/api/v1/auth/sessions/current', 'DELETE', undefined, session.accessToken);
   await browser.storage.local.remove(SESSION_KEY);
+  await browser.storage.local.remove(RELAY_KEY);
+  await browser.storage.local.remove(CONFIRMATION_KEY);
+  await browser.storage.local.remove('clemRelayOutbox');
   await browser.identity.clearAllCachedAuthTokens();
 }

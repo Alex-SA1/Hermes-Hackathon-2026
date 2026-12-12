@@ -43,7 +43,7 @@ Within `backend/src/main/java/system/backend/<feature>`, code is grouped by resp
 
 Devices follow the same structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Removing a device revokes its sessions and drops its queued envelopes. See [DEVICES.md](DEVICES.md).
 
-**Migration note.** Flyway V3 and V4 currently store apps, pattern events, check-ins, journal entries, settings, and a readable change stream in PostgreSQL. Under this architecture those records move to Room on the phone, and the server-side tables are replaced by an encrypted relay queue. See [DATA-MODEL.md](DATA-MODEL.md) and [SYNC.md](SYNC.md).
+Flyway V6 adds per-device encrypted relay queues; V7 removes the earlier readable wellbeing and change-stream tables. Android Room holds the readable records. See [DATA-MODEL.md](DATA-MODEL.md) and [SYNC.md](SYNC.md).
 
 ## Android app
 
@@ -56,13 +56,13 @@ Everything runs on the phone:
 - **Dashboard, badges, reflection.** All read local events and check-ins.
 - **Therapist report.** Generated and exported on the device. Private entries are filtered before export. Nothing is uploaded.
 
-The phone also holds the user's encryption keys in the Android Keystore. It encrypts outgoing envelopes, decrypts incoming ones from the Chrome extension, and merges them into Room. WorkManager retries pending envelopes. Monitoring latency and background behavior need testing on actual devices.
+The phone holds a random account relay key encrypted under Android Keystore. During Chrome approval it wraps that key for the extension's public key. WorkManager fetches encrypted envelopes, decrypts them, and commits them to a durable Room inbox before acknowledging. Feature-specific dispatch into pattern history is the next Chrome tracking step. Monitoring latency and background behavior need testing on actual devices.
 
 ## Chrome extension
 
-The extension uses React and TypeScript for its popup UI and WXT to build it. The Manifest V3 service worker observes tab, navigation, focus, and idle events through Chrome APIs and applies its own local rules for in-browser friction. It turns activity into events, encrypts them with a key received when the extension is paired from the phone, and sends them through the relay. The phone merges them into the user's history. The popup shows a small at-a-glance view from a summary the phone sends back, also encrypted.
+The extension uses React and TypeScript for its popup and settings UI and WXT to build it. It signs in with Google and waits for Android approval. Its public key is part of that pairing, and Android sends back an encrypted relay key. The WXT background worker has a durable encrypted outbox with retry. Tab, focus, and idle collection, local browser rules, Android event dispatch, and popup summaries are subsequent Chrome feature steps.
 
-IndexedDB stores pending envelopes and local state; `chrome.storage` holds small settings. The service worker may be suspended, so the extension persists its state and fetches missed envelopes when it wakes. It never collects page content.
+`chrome.storage.local` holds the session, relay key, and pending ciphertext. The service worker may be suspended, so it retries pending envelopes when it wakes. Browser event collection will use site identity only; it must never collect page content.
 
 ## Data flow
 

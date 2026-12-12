@@ -17,8 +17,10 @@ export default function App() {
 
   return <main className="popup">
     <div className="brand"><span className="fruit" aria-hidden="true">◒</span> ClemenTime</div>
-    <h1>{state?.session ? 'Your browser is connected' : state?.pairing ? 'Waiting for your phone' : 'Make room for what matters'}</h1>
-    <p>{state?.session
+    <h1>{state?.confirmation ? 'Verify your phone key' : state?.session ? 'Your browser is connected' : state?.pairing ? 'Waiting for your phone' : 'Make room for what matters'}</h1>
+    <p>{state?.confirmation
+      ? 'Compare the phone key fingerprint in the extension setup with Android before encrypted sync starts.'
+      : state?.session
       ? `Connected as ${state.session.user.displayName}. Your activity stays in this browser until encrypted sync is enabled.`
       : state?.pairing
         ? `Compare code ${state.pairing.verificationCode} on your phone before approving.`

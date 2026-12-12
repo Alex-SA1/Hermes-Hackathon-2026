@@ -19,6 +19,7 @@ import com.example.android_client.swaps.SwapCompletions
 
 /** Everything stored for one signed-in account. */
 class AccountData(database: ClementineDatabase) {
+    val relayInbox = database.relayInbox()
     val apps: AppRepository = RoomAppRepository(database.apps())
     val patternEvents: PatternEventRepository = RoomPatternEventRepository(database.patternEvents())
     val checkIns: CheckInRepository = RoomCheckInRepository(database.checkIns())

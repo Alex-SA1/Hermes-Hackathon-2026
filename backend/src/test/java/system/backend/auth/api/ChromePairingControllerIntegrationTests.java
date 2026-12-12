@@ -22,6 +22,7 @@ import system.backend.auth.application.GoogleTokenVerifier;
 import system.backend.devices.application.DeviceRegistration;
 import system.backend.devices.domain.DevicePlatform;
 import system.backend.devices.domain.DeviceType;
+import system.backend.auth.PairingTestKeys;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,8 +45,8 @@ class ChromePairingControllerIntegrationTests {
         String start = mvc.perform(post("/api/v1/auth/chrome/pairings")
                 .contentType("application/json")
                 .content("""
-                        {"googleAccessToken":"google-token","installationId":"%s","displayName":"Chrome"}
-                        """.formatted(UUID.randomUUID())))
+                        {"googleAccessToken":"google-token","installationId":"%s","displayName":"Chrome","browserPublicKey":"%s"}
+                        """.formatted(UUID.randomUUID(), PairingTestKeys.publicKey())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.verificationCode").isString())
                 .andReturn().getResponse().getContentAsString();
@@ -64,7 +65,8 @@ class ChromePairingControllerIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pairings[0].id").value(id));
         mvc.perform(post("/api/v1/devices/chrome-pairings/{id}/approve", id)
-                .header("Authorization", "Bearer " + phone.accessToken()))
+                .header("Authorization", "Bearer " + phone.accessToken())
+                .contentType("application/json").content("{\"keyEnvelope\":\"encrypted-key-envelope-placeholder-for-test\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(post("/api/v1/auth/chrome/pairings/{id}/complete", id)
                 .contentType("application/json").content("{\"requestToken\":\"" + secret + "\"}"))

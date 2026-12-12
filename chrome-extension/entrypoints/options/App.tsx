@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { authState, checkPairing, discardPairing, signOut, startPairing, verifySession, type AuthState } from '../../lib/auth';
+import { authState, checkPairing, confirmRelayKey, discardPairing, signOut, startPairing, verifySession, type AuthState } from '../../lib/auth';
 
 export default function App() {
   const [state, setState] = useState<AuthState | null>(null);
@@ -55,13 +55,25 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  async function confirmPhoneKey() {
+    await confirmRelayKey();
+    setState(current => current ? { ...current, confirmation: null } : current);
+  }
+
   return <main className="page">
     <div className="brand">◒ ClemenTime</div>
     <h1>Connect this browser</h1>
     <p>Sign in with the same Google account you use on Android. Your phone must approve this extension before it receives a ClemenTime session.</p>
     {error && <p role="alert" className="error">{error}</p>}
     {!state && !error && <p role="status">Loading connection…</p>}
-    {state?.session ? <section className="card">
+    {state?.session && state.confirmation ? <section className="card">
+      <h2>Verify your phone's key</h2>
+      <p>After approving on Android, compare this fingerprint with the one shown under Account and devices. Encrypted sync stays paused until you confirm.</p>
+      <div className="code" aria-label={`Phone key fingerprint ${state.confirmation.phoneKeyFingerprint}`}>
+        {state.confirmation.phoneKeyFingerprint}
+      </div>
+      <button type="button" onClick={() => { void confirmPhoneKey(); }}>Fingerprint matches my phone</button>
+    </section> : state?.session ? <section className="card">
       <h2>Connected</h2>
       <p>{state.session.user.displayName} · Chrome extension</p>
       <p>You can remove this device in Android under Account and devices.</p>
@@ -70,6 +82,7 @@ export default function App() {
       <h2>Approve on your phone</h2>
       <p>Open ClemenTime on Android → Settings → Account and devices → Refresh. Compare the code on both screens.</p>
       <div className="code" aria-label={`Pairing code ${state.pairing.verificationCode}`}>{state.pairing.verificationCode}</div>
+      <p>Key fingerprint: <strong>{state.pairing.keyFingerprint}</strong>. Approve only if both values match on Android.</p>
       <p>Expires {new Date(state.pairing.expiresAt).toLocaleTimeString()} · Checking for approval automatically.</p>
       <button type="button" className="secondary" onClick={() => { void reset(); }}>Start again</button>
     </section> : state && <section className="card">

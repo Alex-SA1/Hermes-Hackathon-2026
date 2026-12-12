@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import system.backend.auth.application.AuthSessionService;
 import system.backend.devices.domain.DevicePlatform;
@@ -16,12 +17,15 @@ public class DeviceService {
     private final RegisteredDeviceRepository devices;
     private final AuthSessionService sessions;
     private final system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens;
+    private final ApplicationEventPublisher events;
 
     public DeviceService(RegisteredDeviceRepository devices, AuthSessionService sessions,
-                         system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens) {
+                         system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens,
+                         ApplicationEventPublisher events) {
         this.devices = devices;
         this.sessions = sessions;
         this.pushTokens = pushTokens;
+        this.events = events;
     }
 
     @Transactional
@@ -70,6 +74,13 @@ public class DeviceService {
         if (device.getRemovedAt() == null) device.remove();
         pushTokens.deleteByUserIdAndDeviceId(userId, deviceId);
         sessions.revokeDevice(deviceId);
+        events.publishEvent(new DeviceRemoved(deviceId));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isActiveOwned(UUID userId, UUID deviceId) {
+        return deviceId != null && devices.findByIdAndUserId(deviceId, userId)
+                .filter(device -> device.getRemovedAt() == null).isPresent();
     }
 
     private String validate(DeviceRegistration request) {
@@ -96,4 +107,5 @@ public class DeviceService {
     public record DeviceResponse(UUID id, DevicePlatform platform, DeviceType deviceType,
                                  String displayName, Instant registeredAt, Instant lastSeenAt,
                                  boolean current) { }
+    public record DeviceRemoved(UUID deviceId) { }
 }

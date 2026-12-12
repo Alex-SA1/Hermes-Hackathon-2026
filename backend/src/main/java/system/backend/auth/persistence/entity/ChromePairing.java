@@ -29,11 +29,13 @@ public class ChromePairing {
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     @Column(name = "expires_at", nullable = false) private Instant expiresAt;
     @Column(name = "consumed_at") private Instant consumedAt;
+    @Column(name = "browser_public_key", columnDefinition = "text") private String browserPublicKey;
+    @Column(name = "key_envelope", columnDefinition = "text") private String keyEnvelope;
 
     protected ChromePairing() { }
 
     public ChromePairing(UUID userId, UUID installationId, String displayName,
-                         String requestTokenHash, String verificationCode, Instant expiresAt) {
+                         String requestTokenHash, String verificationCode, Instant expiresAt, String browserPublicKey) {
         this.id = UUID.randomUUID();
         this.userId = userId;
         this.installationId = installationId;
@@ -43,9 +45,10 @@ public class ChromePairing {
         this.status = Status.PENDING;
         this.createdAt = Instant.now();
         this.expiresAt = expiresAt;
+        this.browserPublicKey = browserPublicKey;
     }
 
-    public void approve() { status = Status.APPROVED; }
+    public void approve(String keyEnvelope) { this.keyEnvelope = keyEnvelope; status = Status.APPROVED; }
     public void deny() { status = Status.DENIED; }
     public void consume() { consumedAt = Instant.now(); }
     public UUID getId() { return id; }
@@ -58,4 +61,6 @@ public class ChromePairing {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getConsumedAt() { return consumedAt; }
+    public String getBrowserPublicKey() { return browserPublicKey; }
+    public String getKeyEnvelope() { return keyEnvelope; }
 }
