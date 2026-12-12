@@ -22,7 +22,6 @@ import androidx.navigation.compose.rememberNavController
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
 import com.example.android_client.badges.BadgesScreen
-import com.example.android_client.demo.DemoModeScreen
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.reflection.JournalScreen
@@ -32,7 +31,6 @@ import com.example.android_client.today.TodayScreen
 
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
-private const val DEMO_MODE = "demo-mode"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
 @Composable
@@ -64,13 +62,8 @@ fun MainNavigation(
             composable(TopLevelDestination.JOURNAL.route) { JournalScreen() }
             composable(TopLevelDestination.BADGES.route) { BadgesScreen() }
             composable(SETTINGS) {
-                SettingsScreen(
-                    onBack = navController::navigateUp,
-                    onOpenAccount = { navController.openOnce(ACCOUNT) },
-                    onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
-                )
+                SettingsScreen(onBack = navController::navigateUp, onOpenAccount = { navController.openOnce(ACCOUNT) })
             }
-            composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
                     onSignOut, onRefreshDevices, onRemoveDevice)

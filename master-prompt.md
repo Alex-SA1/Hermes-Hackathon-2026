@@ -100,7 +100,7 @@ Each feature lives on Android (Room, on-device logic); the backend is only auth 
 - [ ] Client-side encryption: per-user keys in Android Keystore, key exchange when pairing a device
 - [x] Android shell: navigation, M3 orange theme, Room, repositories
 - [x] Room schema = source of truth: AppClass, PatternEvent `{app, pattern, time, severity}`, CheckIn, JournalEntry, Settings
-- [x] ⭐ Demo mode: seeded 2-week fake history + "trigger pattern" button
+- [ ] ⭐ Demo mode: seeded 2-week fake history + "trigger pattern" button
 
 ### Wave 1: Detection (runs on the phone; everything reads its events)
 - [ ] Usage Access onboarding screen
