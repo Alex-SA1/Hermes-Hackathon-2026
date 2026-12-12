@@ -7,11 +7,13 @@ import { parseActionReceipt } from './actions/contract';
 import { confirmReflection, REFLECTION_CACHE } from './reflection/queue';
 import { parseReflectionReceipt, parseReflectionSnapshot, type ReflectionCache } from './reflection/contract';
 import { parseSettingsCache, parseSettingsSnapshot, type SettingsCache } from './settings/contract';
+import { parseSwapsCache, parseSwapsSnapshot, type SwapsCache } from './swaps/contract';
 
 const INBOX = 'clemRelayInbox';
 const CURSOR = 'clemRelayCursor';
 const DASHBOARD = 'clemDashboardSummary';
 const SETTINGS = 'clemSettingsCache';
+const SWAPS = 'clemSwapsCache';
 const KEY = 'clemRelayKey';
 const CONFIRMATION = 'clemRelayConfirmation';
 
@@ -110,7 +112,7 @@ async function dispatchInbox(accountId: string, deviceId: string, token: string,
     const row = payload as Record<string, unknown>;
     if (row.type !== 'DASHBOARD_SNAPSHOT' && row.type !== 'ACTION_APPLIED'
         && row.type !== 'REFLECTION_SNAPSHOT' && row.type !== 'REFLECTION_APPLIED'
-        && row.type !== 'SETTINGS_SNAPSHOT') continue;
+        && row.type !== 'SETTINGS_SNAPSHOT' && row.type !== 'SWAPS_SNAPSHOT') continue;
     if (row.type === 'DASHBOARD_SNAPSHOT' && androidIds.has(message.senderDeviceId)) {
       try {
         const parsed = parseDashboardSnapshot(payload);
@@ -168,6 +170,20 @@ async function dispatchInbox(accountId: string, deviceId: string, token: string,
         }
       } catch (error) {
         console.warn(`[ClemSettings] stage=validate type=${error instanceof Error ? error.name : 'Unknown'}`);
+      }
+    } else if (row.type === 'SWAPS_SNAPSHOT' && androidIds.has(message.senderDeviceId)) {
+      try {
+        const snapshot = parseSwapsSnapshot(payload);
+        const prior = parseSwapsCache((await browser.storage.local.get(SWAPS))[SWAPS], accountId);
+        if (!prior || message.sequence > prior.sequence) {
+          const currentSession = (await authState()).session;
+          if (currentSession?.user.id !== accountId || currentSession.deviceId !== deviceId) return;
+          await browser.storage.local.set({ [SWAPS]: { accountId,
+            senderDeviceId: message.senderDeviceId, sequence: message.sequence,
+            receivedAt: new Date().toISOString(), ...snapshot } satisfies SwapsCache });
+        }
+      } catch (error) {
+        console.warn(`[ClemSwaps] stage=validate type=${error instanceof Error ? error.name : 'Unknown'}`);
       }
     }
     const current = await savedInbox(accountId);

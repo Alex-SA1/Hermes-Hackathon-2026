@@ -43,6 +43,7 @@ export default function App() {
           ? 'Unclench your shoulders. Take one slow breath. Choose something that matters to you next.'
           : 'You can return with a purpose. If that changes, you can step away at any time.'}</p>
           <p className="status" role="status">{view.status}</p>
+          <a className="journal" href={browser.runtime.getURL('/swaps.html')}>Explore a small swap ↗</a><br />
           <a className="journal" href={browser.runtime.getURL('/journal.html')}>Write a thought in your journal ↗</a></>}
         {error && <p className="error" role="alert">{error}</p>}
         <p className="footnote">This is a gentle prompt. It does not block the site. Your choice syncs privately to Android.</p>

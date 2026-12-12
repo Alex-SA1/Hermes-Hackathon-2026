@@ -60,6 +60,8 @@ function Dashboard({ cache }: { cache: DashboardCache }) {
       {summary.recentSwaps.length ? <ul className="text-list">{summary.recentSwaps.map((swap, index) =>
         <li key={`${swap.date}-${index}`}><span>{swap.activity}</span><small>{duration(swap.minutes)} · {swap.date}</small></li>)}</ul>
         : <p className="supporting">Log a hobby or another meaningful activity on Android to see it here.</p>}
+      <a className="badge-link" href={browser.runtime.getURL('/swaps.html')} target="_blank" rel="noopener noreferrer">
+        See swap ideas and phone-confirmed history ↗</a>
     </section>
     <section className="card">
       <h2>Badge highlights</h2>

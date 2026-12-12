@@ -11,6 +11,7 @@ const ACTION_KEY = 'clemProgressActions';
 const REFLECTION_KEYS = ['clemReflectionQueue', 'clemReflectionCache'];
 const SETTINGS_KEY = 'clemSettingsCache';
 const NUDGE_KEY = 'clemNudgeState';
+const SWAPS_KEY = 'clemSwapsCache';
 
 async function clearNudgeNotifications(): Promise<void> {
   const active = await browser.notifications.getAll();
@@ -68,6 +69,7 @@ export async function authState(): Promise<AuthState> {
     await browser.storage.local.remove(REFLECTION_KEYS);
     await browser.storage.local.remove(SETTINGS_KEY);
     await browser.storage.local.remove(NUDGE_KEY);
+    await browser.storage.local.remove(SWAPS_KEY);
     await clearNudgeNotifications().catch(() => undefined);
     saved[SESSION_KEY] = null;
   }
@@ -147,6 +149,7 @@ export async function verifySession(session: Session): Promise<boolean> {
       await browser.storage.local.remove(REFLECTION_KEYS);
       await browser.storage.local.remove(SETTINGS_KEY);
       await browser.storage.local.remove(NUDGE_KEY);
+      await browser.storage.local.remove(SWAPS_KEY);
       await clearNudgeNotifications().catch(() => undefined);
       return false;
     }
@@ -166,6 +169,7 @@ export async function signOut(session: Session): Promise<void> {
   await browser.storage.local.remove(REFLECTION_KEYS);
   await browser.storage.local.remove(SETTINGS_KEY);
   await browser.storage.local.remove(NUDGE_KEY);
+  await browser.storage.local.remove(SWAPS_KEY);
   await clearNudgeNotifications().catch(() => undefined);
   await browser.identity.clearAllCachedAuthTokens();
 }

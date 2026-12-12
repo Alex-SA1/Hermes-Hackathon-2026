@@ -18,6 +18,7 @@ import com.example.android_client.dashboard.sync.ProgressActionInboxHandler
 import com.example.android_client.reflection.sync.ReflectionInboxHandler
 import com.example.android_client.reflection.sync.ReflectionRelayPublisher
 import com.example.android_client.settings.sync.SettingsRelayPublisher
+import com.example.android_client.swaps.sync.SwapsRelayPublisher
 import com.example.android_client.network.ApiException
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
@@ -59,6 +60,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 DashboardRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
                 ReflectionRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
                 SettingsRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
+                SwapsRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
             }
             Result.success()
         } catch (ex: CancellationException) {

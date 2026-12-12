@@ -16,24 +16,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-private val swaps = mapOf(
-    "STRETCH" to "Stretch",
-    "WATER" to "Drink water",
-    "WALK" to "Take a short walk",
-)
 
 @Composable
 fun SwapsScreen(completions: SwapCompletions, state: DashboardUiState) {
     val records by remember(completions) { completions.observeCounts() }.collectAsStateWithLifecycle(emptyList())
     val counts = records.associate { it.swapCode to it.completions }
-    val suggestion = swaps.keys.filter { it in counts }.maxByOrNull { counts.getValue(it) }
+    val suggestion = SwapCatalogue.suggestedCode(counts)
+    val labels = SwapCatalogue.ideas.associate { it.code to it.label }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -41,11 +39,11 @@ fun SwapsScreen(completions: SwapCompletions, state: DashboardUiState) {
     ClemScreen(title = "Swaps") {
         Text("Quick swaps", style = MaterialTheme.typography.titleLarge)
         if (suggestion != null) {
-            Text("Suggested swap: ${swaps.getValue(suggestion)}")
+            Text("Suggested swap: ${labels.getValue(suggestion)}")
         } else {
             Text("Try a small activity instead of scrolling. Your most-completed swap will appear here.")
         }
-        swaps.forEach { (code, label) ->
+        SwapCatalogue.ideas.forEach { (code, label) ->
             Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
             Text("${counts[code] ?: 0} completed")
             Button(enabled = !saving, onClick = {
@@ -54,6 +52,7 @@ fun SwapsScreen(completions: SwapCompletions, state: DashboardUiState) {
                 scope.launch {
                     try {
                         completions.complete(code)
+                        runCatching { SyncScheduler.signal(context) }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
