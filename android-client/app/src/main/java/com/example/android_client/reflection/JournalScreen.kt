@@ -38,7 +38,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 private val contexts = mapOf("ALONE" to "Alone", "FRIENDS" to "With friends", "WORK" to "At work", "HOBBY" to "Doing a hobby")
-private val moods = mapOf("AWFUL" to "Awful", "MEH" to "Meh", "OKAY" to "Okay", "GOOD" to "Good")
+private val moods = mapOf("AWFUL" to "Awful", "MEH" to "Meh", "OKAY" to "Okay", "GOOD" to "Good", "GREAT" to "Great")
 private val localDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 private val localDateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
 
