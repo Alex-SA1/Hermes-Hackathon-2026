@@ -21,7 +21,7 @@ export default function App() {
     <p>{state?.confirmation
       ? 'Compare the phone key fingerprint in the extension setup with Android before encrypted sync starts.'
       : state?.session
-      ? `Connected as ${state.session.user.displayName}. Your activity stays in this browser until encrypted sync is enabled.`
+      ? `Connected as ${state.session.user.displayName}. Browser patterns sync privately to your Android app.`
       : state?.pairing
         ? `Compare code ${state.pairing.verificationCode} on your phone before approving.`
         : 'Connect this extension from your Android app to keep your devices under your control.'}</p>

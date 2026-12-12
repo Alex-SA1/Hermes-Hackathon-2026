@@ -50,7 +50,8 @@ export function enqueueForAndroid(payload: unknown): Promise<number> {
       pending.push({ id, recipientDeviceId, ...encrypted });
     }
     await browser.storage.local.set({ [OUTBOX]: pending });
-    await flushInside();
+    // At this point the ciphertext is durable. A failed upload is retried by the background alarm.
+    try { await flushInside(); } catch { /* Retry later. */ }
     return recipients.length;
   });
 }

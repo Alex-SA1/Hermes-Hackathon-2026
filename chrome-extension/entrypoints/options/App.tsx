@@ -76,6 +76,7 @@ export default function App() {
     </section> : state?.session ? <section className="card">
       <h2>Connected</h2>
       <p>{state.session.user.displayName} · Chrome extension</p>
+      <p>Tab, focus, and idle activity can create browser pattern events. Only encrypted events leave this browser, and Android keeps your readable history.</p>
       <p>You can remove this device in Android under Account and devices.</p>
       <button type="button" disabled={busy} onClick={() => { void disconnect(); }}>Sign out of extension</button>
     </section> : state?.pairing ? <section className="card">

@@ -60,9 +60,9 @@ The phone holds a random account relay key encrypted under Android Keystore. Dur
 
 ## Chrome extension
 
-The extension uses React and TypeScript for its popup and settings UI and WXT to build it. It signs in with Google and waits for Android approval. Its public key is part of that pairing, and Android sends back an encrypted relay key. The WXT background worker has a durable encrypted outbox with retry. Tab, focus, and idle collection, local browser rules, Android event dispatch, and popup summaries are subsequent Chrome feature steps.
+The extension uses React and TypeScript for its popup and settings UI and WXT to build it. It signs in with Google and waits for Android approval. Its public key is part of that pairing, and Android sends back an encrypted relay key. The WXT background worker observes active tab hostnames, focus, and idle state, applies local browser rules, and queues PatternEvents in a durable encrypted outbox. Android imports these events into Room. Popup summaries are a subsequent Chrome feature step.
 
-`chrome.storage.local` holds the session, relay key, and pending ciphertext. The service worker may be suspended, so it retries pending envelopes when it wakes. Browser event collection will use site identity only; it must never collect page content.
+`chrome.storage.local` holds the session, relay key, tracking state, and pending ciphertext. The service worker may be suspended, so it retries pending envelopes and samples activity when it wakes. Browser event collection uses site hostnames only; it never collects page content, paths, queries, or titles.
 
 ## Data flow
 

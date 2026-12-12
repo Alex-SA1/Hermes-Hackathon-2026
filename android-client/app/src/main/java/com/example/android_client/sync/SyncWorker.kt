@@ -25,7 +25,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val deviceId = session.readDeviceId()
         return try {
             if (deviceId != null) {
-                val inbox = (applicationContext as ClementineApplication).container.accountData(userId).relayInbox
+                val account = (applicationContext as ClementineApplication).container.accountData(userId)
+                val inbox = account.relayInbox
                 val relay = RelayApi()
                 val keys = RelayKeys(applicationContext)
                 var cursor = inbox.cursor() ?: 0L
@@ -44,6 +45,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                         relay.acknowledge(token, cursor)
                     }
                 } while (page.hasMore)
+                PatternEventInboxHandler(inbox, account.apps, account.patternEvents).applyAvailable()
             }
             Result.success()
         } catch (ex: CancellationException) {

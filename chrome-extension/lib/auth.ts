@@ -51,6 +51,7 @@ export async function authState(): Promise<AuthState> {
   const saved = await browser.storage.local.get([SESSION_KEY, PAIRING_KEY, RELAY_KEY, CONFIRMATION_KEY]);
   if (saved[SESSION_KEY] && !saved[RELAY_KEY]) {
     await browser.storage.local.remove([SESSION_KEY, CONFIRMATION_KEY]); // Older installations must pair again for E2EE.
+    await browser.storage.local.remove(['clemTrackingState', 'clemTrackingPending']);
     saved[SESSION_KEY] = null;
   }
   const confirmation = saved[CONFIRMATION_KEY] ? object(saved[CONFIRMATION_KEY]) : null;
@@ -123,6 +124,7 @@ export async function verifySession(session: Session): Promise<boolean> {
       await browser.storage.local.remove(RELAY_KEY);
       await browser.storage.local.remove(CONFIRMATION_KEY);
       await browser.storage.local.remove('clemRelayOutbox');
+      await browser.storage.local.remove(['clemTrackingState', 'clemTrackingPending']);
       return false;
     }
     return true; // Offline: keep the local device session and retry later.
@@ -135,5 +137,6 @@ export async function signOut(session: Session): Promise<void> {
   await browser.storage.local.remove(RELAY_KEY);
   await browser.storage.local.remove(CONFIRMATION_KEY);
   await browser.storage.local.remove('clemRelayOutbox');
+  await browser.storage.local.remove(['clemTrackingState', 'clemTrackingPending']);
   await browser.identity.clearAllCachedAuthTokens();
 }

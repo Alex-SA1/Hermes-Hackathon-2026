@@ -27,6 +27,12 @@ interface RelayInboxDao {
     @Query("SELECT sequence FROM relay_cursor WHERE name = 'incoming'")
     suspend fun cursor(): Long?
 
+    @Query("SELECT * FROM relay_inbox WHERE sequence > :after ORDER BY sequence LIMIT :limit")
+    suspend fun pending(after: Long, limit: Int): List<RelayInbox>
+
+    @Query("DELETE FROM relay_inbox WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(message: RelayInbox)
 

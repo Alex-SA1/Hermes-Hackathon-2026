@@ -1,6 +1,6 @@
 # ClemenTime Chrome extension
 
-This WXT/React extension is being built feature by feature. It currently supports Google sign-in for an existing ClemenTime account, Android approval with a matching code and key fingerprint, a device-bound opaque session, encrypted relay-key handoff, and a durable ciphertext outbox with retry. The toolbar popup shows connection status. Browser activity capture, Android event dispatch, and dashboard cards are subsequent feature steps.
+This WXT/React extension connects an existing ClemenTime account through Google sign-in and Android approval. Android remains the control plane: it approves or removes the browser, holds readable history, and manages app classes. The extension records browser pattern events locally and sends only encrypted payloads through the server relay. The popup currently shows connection status; dashboard cards are the next feature step.
 
 ## Connect a browser
 
@@ -16,6 +16,12 @@ The extension cannot create a ClemenTime account. The server stores a hash of th
 
 `wxt.config.ts` contains the public Chrome OAuth client ID and extension public key. The backend checks that the Google access token was issued to this client. Override `GOOGLE_CHROME_CLIENT_ID` if the Chrome OAuth client changes. A different published extension ID may need a corresponding OAuth client registration.
 
-The default API base is `http://127.0.0.1:8080` for local development. Set `WXT_API_BASE_URL=https://your-api-host` for another environment. WXT uses that origin for the manifest host permission and the API client. Non-local HTTP URLs are rejected. The extension requests `identity`, `storage`, `alarms`, and the selected API origin.
+The default API base is `http://127.0.0.1:8080` for local development. Set `WXT_API_BASE_URL=https://your-api-host` for another environment. WXT uses that origin for the manifest host permission and the API client. Non-local HTTP URLs are rejected. The extension requests `identity`, `storage`, `alarms`, `tabs`, `idle`, and the selected API origin.
 
-Run `npm run compile` and `npm run build`. Backend pairing and relay integration tests run with `mvn -Dintegration=true test` when PostgreSQL is available. The live Google chooser and Android approval have not been tested by the automated suite.
+Run `npm run compile`, `npm test`, and `npm run build`. Backend pairing and relay integration tests run with `mvn -Dintegration=true test` when PostgreSQL is available. The live Google chooser, browser tracking, and Android approval have not been tested end to end on devices.
+
+## Browser detection and delivery
+
+After key confirmation, the background worker observes the active tab's hostname, window focus, and idle state. It never saves page paths, queries, titles, or content. Unknown sites start as safe. Known high-risk sites can produce `LONG_BROWSE` at 15 and 30 minutes. `BROWSER_SWITCHING` requires eight short switches across at least three risky sites in five minutes and a seven-day same-hour baseline. Idle time and unobserved gaps are excluded.
+
+Events are first saved locally, then encrypted into the durable outbox. Failed uploads retry when the worker wakes. Android decrypts and validates each event, maps the hostname to a browser app in Room, and inserts it by stable event ID. An Android user override to **Safe** suppresses events for that site. Android class overrides are not yet sent back to Chrome, so browser detection currently uses its built-in site classes. The server stores ciphertext and routing metadata only.
