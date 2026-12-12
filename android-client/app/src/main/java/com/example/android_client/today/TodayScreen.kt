@@ -62,6 +62,7 @@ fun TodayScreen(
     onSaveGoal: (String, Int) -> Unit,
     onSwap: (String, Int, String?) -> Unit,
     onClearError: () -> Unit,
+    dayReflectionSection: @Composable () -> Unit = {},
 ) {
     var showGoalDialog by rememberSaveable { mutableStateOf(false) }
     var showHobbyDialog by rememberSaveable { mutableStateOf(false) }
@@ -313,6 +314,9 @@ fun TodayScreen(
                     }
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
+            dayReflectionSection()
 
             Spacer(Modifier.height(20.dp))
             Text("Your records", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)

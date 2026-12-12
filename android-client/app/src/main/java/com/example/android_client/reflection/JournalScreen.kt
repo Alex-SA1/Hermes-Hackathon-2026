@@ -1,19 +1,24 @@
 package com.example.android_client.reflection
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.apps.AppRepository
@@ -41,6 +47,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -52,6 +59,158 @@ private const val EVENING_HOUR = 20
 private const val INSIGHT_MIN_COUNT = 3
 
 private fun moodOf(code: String?) = Mood.entries.find { it.code == code }
+
+/** Selected day's journal entry and check-ins, embedded directly inside the Today/Day screen. */
+@Composable
+fun DayReflectionSection(
+    selectedDate: LocalDate,
+    journal: JournalRepository,
+    checkIns: CheckInRepository,
+    patternEvents: PatternEventRepository,
+    apps: AppRepository,
+    onOpenSwaps: () -> Unit,
+) {
+    val notes by remember(journal) { journal.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
+    val answers by remember(checkIns) { checkIns.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val events by remember(patternEvents) { patternEvents.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE)) }
+        .collectAsStateWithLifecycle(emptyList())
+    val trackedApps by remember(apps) { apps.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val appNameByEventId = remember(events, trackedApps) {
+        val displayNames = trackedApps.associate { it.app.id to it.app.displayName }
+        events.associate { it.id to displayNames[it.appId] }
+    }
+    val zone = ZoneId.systemDefault()
+    val dayEntries = remember(notes, selectedDate) {
+        notes.orEmpty().filter { it.entryDate == selectedDate }.sortedByDescending { it.updatedAt }
+    }
+    val primaryEntry = dayEntries.firstOrNull()
+    val dayCheckIns = remember(answers, selectedDate) {
+        answers.filter { it.occurredAt.atZone(zone).toLocalDate() == selectedDate }
+            .sortedByDescending { it.occurredAt }
+    }
+    val scope = rememberCoroutineScope()
+    var editor by rememberSaveable(selectedDate.toString()) { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+
+    fun save(write: suspend () -> Unit) {
+        if (saving) return
+        saving = true
+        error = false
+        scope.launch {
+            try {
+                write()
+                editor = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = true
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(
+                text = "Journal & check-ins",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { error = false; editor = "check_in" }) {
+                    Text("Check in")
+                }
+                Button(
+                    onClick = { error = false; editor = "journal" },
+                    enabled = notes != null,
+                ) {
+                    Text(if (primaryEntry == null) "Write entry" else "Edit entry")
+                }
+            }
+
+            val insightText = remember(answers) { insight(answers) }
+            if (insightText != null && selectedDate == LocalDate.now()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                ) {
+                    Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(insightText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                            TextButton(onClick = onOpenSwaps, contentPadding = PaddingValues(0.dp)) {
+                                Text("Set it up")
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            if (dayEntries.isEmpty() && dayCheckIns.isEmpty()) {
+                Text(
+                    text = "No journal entry or check-ins for this day yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                var shownAny = false
+                dayEntries.forEach { entry ->
+                    if (shownAny) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    JournalRow(entry)
+                    shownAny = true
+                }
+                dayCheckIns.forEach { checkIn ->
+                    if (shownAny) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CheckInRow(checkIn, checkIn.patternEventId?.let(appNameByEventId::get))
+                    shownAny = true
+                }
+            }
+        }
+    }
+
+    val dismiss = { if (!saving) editor = null }
+    when (editor) {
+        "check_in" -> CheckInEditor(saving, error, dismiss) { context, mood ->
+            save {
+                val occurredAt = if (selectedDate == LocalDate.now()) Instant.now()
+                else selectedDate.atTime(LocalTime.now()).atZone(zone).toInstant()
+                checkIns.save(
+                    CheckIn(
+                        promptCode = "REFLECTION",
+                        contextCode = context,
+                        moodCode = mood,
+                        occurredAt = occurredAt,
+                    )
+                )
+            }
+        }
+        "journal" -> if (notes != null) JournalEditor(primaryEntry, saving, error, dismiss) { body, mood, private ->
+            save {
+                val now = Instant.now()
+                journal.save(
+                    primaryEntry?.copy(body = body, moodCode = mood, isPrivate = private, updatedAt = now)
+                        ?: JournalEntry(
+                            entryDate = selectedDate,
+                            body = body,
+                            moodCode = mood,
+                            isPrivate = private,
+                            createdAt = now,
+                            updatedAt = now,
+                        ),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun JournalScreen(

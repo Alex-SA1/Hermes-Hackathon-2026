@@ -47,7 +47,7 @@ import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.friction.PauseScreenSettings
 import com.example.android_client.reflection.DailyCheckInScheduler
-import com.example.android_client.reflection.JournalScreen
+import com.example.android_client.reflection.DayReflectionSection
 import com.example.android_client.report.ReportScreen
 import com.example.android_client.report.ReportViewModel
 import com.example.android_client.settings.ScheduleScreen
@@ -126,6 +126,20 @@ fun MainNavigation(
                     onSaveGoal = dashboard::saveGoal,
                     onSwap = dashboard::recordSwap,
                     onClearError = dashboard::clearError,
+                    dayReflectionSection = {
+                        visibleData?.let { data ->
+                            key(data, dashboardState.selectedDate) {
+                                DayReflectionSection(
+                                    selectedDate = dashboardState.selectedDate,
+                                    journal = data.journal,
+                                    checkIns = data.checkIns,
+                                    patternEvents = data.patternEvents,
+                                    apps = data.apps,
+                                    onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) },
+                                )
+                            }
+                        }
+                    },
                 )
             }
             composable(THIS_WEEK) {
@@ -143,14 +157,6 @@ fun MainNavigation(
                             state = dashboardState,
                             onLogHobby = dashboard::recordSwap,
                         )
-                    }
-                }
-            }
-            composable(TopLevelDestination.JOURNAL.route) {
-                visibleData?.let { data ->
-                    key(data) {
-                        JournalScreen(data.journal, data.checkIns, data.patternEvents, data.apps,
-                            onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) })
                     }
                 }
             }

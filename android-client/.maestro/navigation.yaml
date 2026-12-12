@@ -10,10 +10,7 @@ name: Main navigation
 # The app opens on Today, then each tab shows its own screen.
 - assertVisible: "Time reclaimed this week"
 - tapOn: "Swaps"
-- assertVisible: "Quick swaps"
-- assertVisible: "No timed activities yet."
-- tapOn: "Journal"
-- assertVisible: "Your journal is empty."
+- assertVisible: "What you made room for"
 - tapOn: "Badges"
 - assertVisible: "Choices worth celebrating"
 
