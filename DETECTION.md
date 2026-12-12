@@ -29,6 +29,10 @@ Opens under 2 seconds never count. "Risky" means high or medium. Sources are in 
 
 "Usual" is the median of the same clock hour on the last 7 days. `CHECK_AND_CLOSE` and `APP_SWITCHING` need that week first, so they stay quiet until then. Night runs from the user's bedtime to 06:00. Without a bedtime or work hours, the rules that need them do nothing.
 
+## Browser detection
+
+The Chrome extension observes the active tab's hostname, focused window, and idle state. It does not collect paths, queries, titles, page content, or keystrokes. Unknown sites start as safe. The browser has separate `LONG_BROWSE` (15 and 30 minutes on a known high-risk site) and `BROWSER_SWITCHING` (8 short switches across 3 risky sites in 5 minutes, at least 1.5 times the seven-day same-hour baseline) rules. Gaps longer than 90 seconds do not count as continuous browsing. Chrome encrypts each resulting `PATTERN_EVENT`; Android validates it and merges it into Room by stable event ID. A user-selected Android Safe class suppresses imported events for that hostname. See [chrome-extension/README.md](chrome-extension/README.md).
+
 ## Our own choices
 
 These have no study behind them. Say so if asked.

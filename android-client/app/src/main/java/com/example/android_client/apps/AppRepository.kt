@@ -5,6 +5,7 @@ import java.time.Instant
 
 interface AppRepository {
     fun observeAll(): Flow<List<ClassifiedApp>>
+    suspend fun findClass(appId: String): AppClass?
     suspend fun save(app: TrackedApp)
 
     /** Our own guess. Does nothing if the user already picked a class for this app. */
@@ -19,6 +20,7 @@ interface AppRepository {
 
 class RoomAppRepository(private val dao: AppDao) : AppRepository {
     override fun observeAll() = dao.observeAll()
+    override suspend fun findClass(appId: String) = dao.findClass(appId)
 
     override suspend fun save(app: TrackedApp) = dao.upsert(app)
 

@@ -1,69 +1,68 @@
-:root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  -webkit-text-size-adjust: 100%;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #535bf2;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
-}
+:root { font-family: Inter, system-ui, sans-serif; color: #241a14; background: #fdf6f2; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 340px; }
+.popup { width: 360px; max-height: 600px; overflow-y: auto; padding: 18px; }
+.brand { color: #a04100; font-size: 15px; font-weight: 750; }
+.fruit { font-size: 24px; vertical-align: middle; margin-right: 4px; }
+h1 { margin: 16px 0 14px; font-size: 23px; line-height: 1.18; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+p { color: #59463c; font-size: 13px; line-height: 1.45; }
+.eyebrow { color: #6f4a36; font-size: 11px; font-weight: 700; }
+.hero, .card, .mini-card { border-radius: 20px; padding: 15px; }
+.hero { background: #ffdac9; }
+.hero-number { display: block; font-size: 38px; line-height: 1.12; margin: 7px 0; }
+.hero p { margin: 0; color: #4f321f; }
+.stat-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 10px; }
+.mini-card { min-width: 0; background: #fdefe8; }
+.mini-card.mint { background: #adeddc; }
+.mini-card strong { display: block; font-size: 27px; line-height: 1.2; margin-top: 5px; }
+.mini-card small { color: #59463c; font-size: 11px; }
+.card { background: #fffaf7; margin-top: 10px; }
+.card.empty { background: #fdefe8; }
+.card p { margin: 0; }
+.supporting { color: #6c5a50; }
+.trend { display: flex; align-items: flex-end; gap: 4px; height: 50px; margin-top: 9px; }
+.trend-slot { flex: 1; display: flex; align-items: flex-end; height: 50px; }
+.trend-bar { display: block; width: 100%; background: #a04100; border-radius: 4px 4px 0 0; }
+.trend-labels { display: flex; justify-content: space-between; color: #6c5a50; font-size: 10px; margin-top: 3px; }
+.hour-list, .text-list, .badge-list { list-style: none; padding: 0; margin: 0; }
+.hour-list li { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+.hour-list li + li, .text-list li + li { border-top: 1px solid #edddd5; }
+.hour-list span { color: #59463c; }
+.text-list li { padding: 7px 0; display: flex; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; font-size: 13px; }
+.text-list small { flex: 0 0 auto; color: #6c5a50; font-size: 11px; }
+.badge-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.badge-list li { display: flex; align-items: center; gap: 4px; border-radius: 10px; background: #ffdac9; padding: 6px 8px; font-size: 11px; }
+.badge-list li span:first-child { font-size: 16px; }
+.badge-link { display: inline-block; margin-top: 12px; color: #a04100; font-size: 12px; font-weight: 700; text-decoration: none; }
+.badge-link:hover { text-decoration: underline; }
+.badge-link:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
+.sync-time { text-align: center; font-size: 11px; margin: 11px 0 0; }
+button { width: 100%; min-height: 44px; margin-top: 12px; padding: 10px 15px; border: 0; border-radius: 12px; background: #a04100; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #7e3300; }
+button:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
+.error { color: #ba1a1a; }
+.privacy { display: block; margin-top: 12px; text-align: center; color: #70645c; font-size: 11px; }
+.quick-actions { background: #fdefe8; }
+.quick-actions .supporting { margin: 0 0 8px; }
+.action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.action-buttons button { margin: 0; min-height: 48px; padding: 8px; font-size: 12px; }
+button.secondary { background: #ffdac9; color: #743208; }
+button.secondary:hover { background: #f5c5ae; }
+.swap-form { display: grid; gap: 6px; margin-top: 12px; }
+.swap-form label { font-size: 12px; font-weight: 700; }
+.swap-form input { width: 100%; padding: 9px 10px; border: 1px solid #a58f84; border-radius: 9px; background: white; font: inherit; font-size: 13px; }
+.swap-form input:focus-visible { outline: 3px solid #a04100; outline-offset: 1px; }
+.swap-form button { margin-top: 4px; }
+.action-status { list-style: none; padding: 0; margin: 10px 0 0; }
+.action-status li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 12px; }
+.action-status li + li { border-top: 1px solid #edddd5; }
+.action-status li span { overflow-wrap: anywhere; }
+.action-status small { flex: 0 0 auto; color: #59463c; text-align: right; }
+.quick-actions .action-note { margin: 9px 0 0; font-size: 11px; }
+.quick-check-in form { display: grid; gap: 9px; margin-top: 10px; }
+.quick-check-in label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
+.quick-check-in select { width: 100%; padding: 9px; border: 1px solid #a58f84; border-radius: 9px; background: white; font: inherit; }
+.quick-check-in button { margin-top: 2px; }
+.quick-check-in button:disabled { opacity: .5; cursor: default; }
+.quick-check-in .check-in-status { margin-top: 9px; font-size: 11px; }

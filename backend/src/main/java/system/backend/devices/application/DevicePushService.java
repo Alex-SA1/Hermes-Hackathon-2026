@@ -1,6 +1,7 @@
 package system.backend.devices.application;
 
 import java.util.UUID;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import system.backend.auth.application.AuthSessionService;
@@ -38,4 +39,12 @@ public class DevicePushService {
         UUID deviceId = sessions.deviceForToken(sessionToken);
         if (deviceId != null) tokens.deleteByUserIdAndDeviceId(userId, deviceId);
     }
+
+    @Transactional(readOnly = true)
+    public Optional<String> tokenForDevice(UUID deviceId) {
+        return tokens.findById(deviceId).map(DevicePushToken::getToken);
+    }
+
+    @Transactional
+    public void discardInvalid(UUID deviceId) { tokens.deleteById(deviceId); }
 }

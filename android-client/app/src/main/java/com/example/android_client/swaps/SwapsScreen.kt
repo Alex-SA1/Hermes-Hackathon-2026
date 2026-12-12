@@ -31,85 +31,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.dashboard.HobbyLogDialog
 import com.example.android_client.dashboard.badgeProgressCelebration
+import com.example.android_client.sync.SyncScheduler
 import com.example.android_client.ui.components.ClemScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-
-internal data class SwapIdea(
-    val code: String,
-    val title: String,
-    val symbol: String,
-    val minutes: Int,
-    val subtitle: String,
-)
-
-internal fun buildSwapCatalog(goalActivity: String?, topWatchedApp: String?): List<SwapIdea> = buildList {
-    if (!goalActivity.isNullOrBlank()) {
-        add(
-            SwapIdea(
-                code = "GOAL",
-                title = goalActivity.trim(),
-                symbol = "♪",
-                minutes = 15,
-                subtitle = "15 min · goal: ${goalActivity.trim()}",
-            )
-        )
-    } else {
-        add(
-            SwapIdea(
-                code = "GUITAR",
-                title = "Play guitar",
-                symbol = "♪",
-                minutes = 15,
-                subtitle = "15 min · creative break",
-            )
-        )
-    }
-    add(
-        SwapIdea(
-            code = "READ",
-            title = "Read 10 pages",
-            symbol = "▤",
-            minutes = 10,
-            subtitle = if (topWatchedApp != null) "10 min · instead of $topWatchedApp" else "10 min · quiet reset",
-        )
-    )
-    add(
-        SwapIdea(
-            code = "WALK",
-            title = "Walk around the block",
-            symbol = "✦",
-            minutes = 10,
-            subtitle = "10 min · get moving",
-        )
-    )
-    add(
-        SwapIdea(
-            code = "WATER",
-            title = "Drink water & stretch",
-            symbol = "✿",
-            minutes = 5,
-            subtitle = "5 min · quick reset",
-        )
-    )
-    add(
-        SwapIdea(
-            code = "CALL",
-            title = "Call someone",
-            symbol = "☎",
-            minutes = 10,
-            subtitle = "10 min · real connection",
-        )
-    )
-}
 
 internal fun rankSwapsForMe(catalog: List<SwapIdea>, stats: Map<String, SwapStat>): List<Pair<SwapIdea, SwapStat>> =
     catalog
@@ -139,6 +73,7 @@ fun SwapsScreen(
 ) {
     val statList by remember(completions) { completions.observeStats() }.collectAsStateWithLifecycle(emptyList())
     val statsByCode = remember(statList) { statList.associateBy { it.swapCode } }
+    val context = LocalContext.current
     val topWatchedApp = state.summary?.appsToWatch?.firstOrNull()?.app?.displayName
     val catalog = remember(state.settings.goalActivity, topWatchedApp) {
         buildSwapCatalog(state.settings.goalActivity, topWatchedApp)
@@ -160,6 +95,7 @@ fun SwapsScreen(
         scope.launch {
             try {
                 completions.complete(idea.code, helped = helped)
+                runCatching { SyncScheduler.signal(context) }
                 if (helped) {
                     onLogHobby(idea.title, idea.minutes, topWatchedApp)
                     snackbarHostState.showSnackbar(badgeProgressCelebration(totalSwapsCount, idea.title))

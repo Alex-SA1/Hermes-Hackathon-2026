@@ -13,6 +13,8 @@ internal fun wordingOf(patternCode: String): PatternWording = when (patternCode)
     PatternCodes.APP_SWITCHING -> PatternWording("Jumping between apps", "Moving quickly from app to app.")
     PatternCodes.WORK_AFTER_HOURS -> PatternWording("Work after hours", "Going back to work apps in free time.")
     PatternCodes.MONEY_APP -> PatternWording("Money app checks", "Checking a money app at night or again and again.")
+    PatternCodes.LONG_BROWSE -> PatternWording("Long browser visits", "Staying on a high-risk website while Chrome was active.")
+    PatternCodes.BROWSER_SWITCHING -> PatternWording("Jumping between websites", "Moving quickly among several high-risk or medium-risk sites.")
     else -> PatternWording(readable(patternCode), "")
 }
 

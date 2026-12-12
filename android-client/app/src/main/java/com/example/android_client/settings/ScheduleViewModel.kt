@@ -1,8 +1,10 @@
 package com.example.android_client.settings
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.core.AppContainer
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
@@ -12,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class ScheduleViewModel(container: AppContainer, userId: String) : ViewModel() {
+class ScheduleViewModel(container: AppContainer, userId: String, private val context: Context) : ViewModel() {
     private val visibleData = container.visibleData(userId)
     private val saving = Mutex()
 
@@ -27,6 +29,7 @@ class ScheduleViewModel(container: AppContainer, userId: String) : ViewModel() {
             saving.withLock {
                 val settings = visibleData.first().settings
                 settings.save(change(settings.observe().first()))
+                runCatching { SyncScheduler.signal(context) }
             }
         }
     }

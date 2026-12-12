@@ -43,6 +43,7 @@ import com.example.android_client.detection.UsageAccessScreen
 import com.example.android_client.detection.UsageCollectorService
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
+import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.friction.PauseScreenSettings
@@ -77,6 +78,7 @@ fun MainNavigation(
     onSignOut: () -> Unit,
     onRefreshDevices: () -> Unit,
     onRemoveDevice: (RegisteredDevice) -> Unit,
+    onDecidePairing: (ChromePairingRequest, Boolean) -> Unit,
     onAskHowAreYou: () -> Unit,
 ) {
     val dashboard: DashboardViewModel = viewModel(key = "dashboard-${session.user.id}")
@@ -176,10 +178,10 @@ fun MainNavigation(
                 )
             }
             composable(SCHEDULE) {
-                ScheduleScreen(viewModel { ScheduleViewModel(container, userId) }, onBack = navController::navigateUp)
+                ScheduleScreen(viewModel { ScheduleViewModel(container, userId, context.applicationContext) }, onBack = navController::navigateUp)
             }
             composable(APP_CLASSES) {
-                AppClassesScreen(viewModel { AppClassesViewModel(container, userId) }, onBack = navController::navigateUp)
+                AppClassesScreen(viewModel { AppClassesViewModel(container, userId, context.applicationContext) }, onBack = navController::navigateUp)
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
@@ -198,7 +200,7 @@ fun MainNavigation(
             }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
-                    onSignOut, onRefreshDevices, onRemoveDevice)
+                    onSignOut, onRefreshDevices, onRemoveDevice, onDecidePairing)
             }
         }
     }

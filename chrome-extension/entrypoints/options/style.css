@@ -1,0 +1,20 @@
+:root { font-family: Inter, system-ui, sans-serif; color: #35261b; background: #fffaf5; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.page { max-width: 620px; margin: 40px auto; padding: 24px; }
+.brand { color: #ad4b0d; font-size: 18px; font-weight: 800; }
+h1 { margin: 24px 0 10px; font-size: 32px; }
+h2 { font-size: 21px; margin: 0 0 12px; }
+p { color: #66564a; line-height: 1.55; }
+.card { margin-top: 26px; padding: 24px; border: 1px solid #f0d7bf; border-radius: 20px; background: white; box-shadow: 0 8px 26px #8f4b1614; }
+.code { margin: 22px 0; padding: 18px; width: fit-content; border-radius: 14px; background: #fff0dc; color: #8b3c09; font-size: 36px; font-weight: 800; letter-spacing: 8px; }
+button { border: 0; border-radius: 12px; padding: 12px 18px; color: white; background: #b94f10; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #943d0a; }
+button:focus-visible { outline: 3px solid #5b2507; outline-offset: 3px; }
+button:disabled { opacity: .6; cursor: default; }
+.secondary { color: #8b3c09; background: #fff0dc; }
+.secondary:hover { background: #f7dfc3; }
+.error { color: #a01814; font-weight: 600; }
+.privacy { margin-top: 24px; font-size: 13px; }
+.settings-link { display: inline-block; margin: 4px 0 16px; color: #8b3c09; font-weight: 700; }
+.settings-link:focus-visible { outline: 3px solid #5b2507; outline-offset: 3px; }

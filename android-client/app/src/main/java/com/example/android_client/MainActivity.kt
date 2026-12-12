@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
                                 onSignOut = session::signOut,
                                 onRefreshDevices = session::refreshDevices,
                                 onRemoveDevice = session::removeDevice,
+                                onDecidePairing = session::decideChromePairing,
                                 onAskHowAreYou = { askHowAreYou = true },
                             )
                             CheckInHost(

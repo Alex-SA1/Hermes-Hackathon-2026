@@ -31,7 +31,9 @@ internal class PatternNudges(private val context: Context) {
             val seen = mutableSetOf<String>()
             source.patternEvents.observeBetween(from, Instant.ofEpochMilli(Long.MAX_VALUE)).collect { events ->
                 // Several rules can fire together: one nudge, about the latest.
-                val latest = events.filter { seen.add(it.id) }.maxByOrNull { it.occurredAt } ?: return@collect
+                // Chrome activity is reflected in Android history but must not trigger a phone notification.
+                val latest = events.filter { seen.add(it.id) && it.appId.startsWith("ANDROID:") }
+                    .maxByOrNull { it.occurredAt } ?: return@collect
                 val appName = source.apps.observeAll().first()
                     .find { it.app.id == latest.appId }?.app?.displayName ?: "this app"
                 onNudge(Nudge(userId, latest.id, latest.appId, appName, nudgeTitle(latest, appName)))

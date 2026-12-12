@@ -11,6 +11,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.android_client.device.DeviceManagementContent
 import com.example.android_client.device.DeviceUiState
+import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.ui.components.ClemScreen
 
@@ -22,6 +23,7 @@ fun AccountScreen(
     onSignOut: () -> Unit,
     onRefreshDevices: () -> Unit,
     onRemoveDevice: (RegisteredDevice) -> Unit,
+    onDecidePairing: (ChromePairingRequest, Boolean) -> Unit,
 ) {
     ClemScreen(title = "Account and devices", onBack = onBack) {
         Text("You're in, ${session.user.displayName}.", style = MaterialTheme.typography.titleLarge)
@@ -35,6 +37,6 @@ fun AccountScreen(
         OutlinedButton(onClick = onSignOut, enabled = !session.signingOut) {
             Text(if (session.signingOut) "Signing out…" else "Sign out")
         }
-        DeviceManagementContent(devices, onRefreshDevices, onRemoveDevice)
+        DeviceManagementContent(devices, onRefreshDevices, onRemoveDevice, onDecidePairing)
     }
 }

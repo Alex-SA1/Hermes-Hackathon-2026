@@ -1,8 +1,10 @@
 package com.example.android_client.apps
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.core.AppContainer
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,11 +24,13 @@ class AppClassesViewModel internal constructor(
     private val demoEnabled: Flow<Boolean>,
     private val deviceApps: DeviceAppCatalog,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val syncContext: Context? = null,
 ) : ViewModel() {
-    constructor(container: AppContainer, userId: String) : this(
+    constructor(container: AppContainer, userId: String, context: Context) : this(
         repositoryForMode = { demo -> if (demo) container.demoMode.data.apps else container.accountData(userId).apps },
         demoEnabled = container.demoMode.enabled,
         deviceApps = container.deviceApps,
+        syncContext = context.applicationContext,
     )
 
     /** Null until installed apps are synced (outside demo mode) and loaded from Room. */
@@ -37,7 +41,9 @@ class AppClassesViewModel internal constructor(
     /** Only the risk is the user's call. The category says what kind of app it is, so it stays. */
     fun setRisk(app: ClassifiedApp, riskLevel: RiskLevel) {
         viewModelScope.launch {
-            updateAppRisk(repositoryForMode(demoEnabled.first()), app, riskLevel)
+            val demo = demoEnabled.first()
+            updateAppRisk(repositoryForMode(demo), app, riskLevel)
+            if (!demo) syncContext?.let { runCatching { SyncScheduler.signal(it) } }
         }
     }
 }

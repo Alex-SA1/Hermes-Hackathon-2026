@@ -37,6 +37,9 @@ class SecureSessionStore(context: Context) {
         }
     }
 
+    fun saveDeviceId(deviceId: String) { preferences.edit().putString("device_id", deviceId).apply() }
+    fun readDeviceId(): String? = preferences.getString("device_id", null)
+
     /** Who the saved session belongs to, so the app can open without asking the server. */
     fun saveUser(user: RegisteredUser) {
         preferences.edit()

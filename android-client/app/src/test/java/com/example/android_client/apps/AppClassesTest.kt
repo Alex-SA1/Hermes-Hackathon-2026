@@ -131,6 +131,8 @@ class AppClassesTest {
 
         override fun observeAll(): Flow<List<ClassifiedApp>> = state
 
+        override suspend fun findClass(appId: String): AppClass? = classes[appId]
+
         override suspend fun save(app: TrackedApp) {
             apps[app.id] = app
             publish()

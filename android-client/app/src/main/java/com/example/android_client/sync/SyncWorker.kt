@@ -12,44 +12,59 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.WorkManager
 import com.example.android_client.auth.SecureSessionStore
+import com.example.android_client.ClementineApplication
+import com.example.android_client.dashboard.sync.ActionReceiptSender
+import com.example.android_client.dashboard.sync.ProgressActionInboxHandler
+import com.example.android_client.reflection.sync.ReflectionInboxHandler
+import com.example.android_client.reflection.sync.ReflectionRelayPublisher
+import com.example.android_client.settings.sync.SettingsRelayPublisher
+import com.example.android_client.swaps.sync.SwapsRelayPublisher
 import com.example.android_client.network.ApiException
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val store = SyncStore(applicationContext)
-        val userId = store.activeUser() ?: return Result.success()
-        val token = SecureSessionStore(applicationContext).read() ?: return Result.success()
-        val api = SyncApi()
+        val session = SecureSessionStore(applicationContext)
+        val userId = session.readUser()?.id ?: return Result.success()
+        val token = session.read() ?: return Result.success()
+        val deviceId = session.readDeviceId()
         return try {
-            while (true) {
-                val batch = store.pending(userId)
-                if (batch.isEmpty()) break
-                for ((id, event) in batch) {
-                    if (store.activeUser() != userId) return Result.success()
-                    try {
-                        api.upload(token, event)
-                        store.uploaded(userId, id)
-                    } catch (ex: ApiException) {
-                        if (ex.status == 400 || ex.status == 409) {
-                            store.reject(userId, id)
-                            Log.e("ClemSync", "event rejected id=$id status=${ex.status}")
-                        } else throw ex
+            if (deviceId != null) {
+                val account = (applicationContext as ClementineApplication).container.accountData(userId)
+                val inbox = account.relayInbox
+                val relay = RelayApi()
+                val keys = RelayKeys(applicationContext)
+                var cursor = inbox.cursor() ?: 0L
+                relay.acknowledge(token, cursor) // Finish an acknowledgment interrupted after a local commit.
+                do {
+                    val page = relay.fetch(token, cursor)
+                    val received = page.messages.map { message ->
+                        val payload = keys.decrypt(userId, message.id, message.senderDeviceId,
+                            deviceId, message.nonce, message.ciphertext)
+                        RelayInbox(message.id, message.senderDeviceId, message.sequence,
+                            payload.toString(Charsets.UTF_8), java.time.Instant.now())
                     }
-                }
+                    if (page.nextCursor > cursor) {
+                        inbox.apply(received, page.nextCursor)
+                        cursor = page.nextCursor
+                        relay.acknowledge(token, cursor)
+                    }
+                } while (page.hasMore)
+                PatternEventInboxHandler(inbox, account.apps, account.patternEvents).applyAvailable()
+                ProgressActionInboxHandler(inbox, account.progressActions,
+                    receipts = ActionReceiptSender(applicationContext))
+                    .applyAvailable(userId, token, deviceId)
+                ReflectionInboxHandler(applicationContext, inbox, account.checkIns, account.journal, account.patternEvents)
+                    .applyAvailable(userId, token, deviceId)
+                DashboardRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
+                ReflectionRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
+                SettingsRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
+                SwapsRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
             }
-            do {
-                if (store.activeUser() != userId) return Result.success()
-                val page = api.changes(token, store.cursor(userId))
-                val resources = mutableMapOf<String, org.json.JSONObject>()
-                for (change in page.changes) {
-                    if (change.operation == "UPSERT") {
-                        api.resource(token, change)?.let { resources["${change.resourceType}:${change.resourceId}"] = it }
-                    }
-                }
-                store.apply(userId, page.changes, resources, page.nextCursor)
-            } while (page.hasMore)
             Result.success()
+        } catch (ex: CancellationException) {
+            throw ex
         } catch (ex: ApiException) {
             Log.w("ClemSync", "sync HTTP failure status=${ex.status}")
             if (ex.status == 401 || ex.status == 403) Result.failure() else Result.retry()

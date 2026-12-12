@@ -27,7 +27,9 @@ class SyncSocket(private val context: Context) {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val frame = text.trimStart('\n', '\r')
                 when {
-                    frame.startsWith("CONNECTED") -> webSocket.send("SUBSCRIBE\nid:sync\ndestination:/user/queue/sync\n\n\u0000")
+                    frame.startsWith("CONNECTED") -> {
+                        webSocket.send("SUBSCRIBE\nid:relay\ndestination:/user/queue/relay\n\n\u0000")
+                    }
                     frame.startsWith("MESSAGE") -> SyncScheduler.signal(context)
                 }
             }

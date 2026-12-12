@@ -7,12 +7,14 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="session.xml" />
         <exclude domain="sharedpref" path="device_identity.xml" />
+        <exclude domain="sharedpref" path="relay_keys.xml" />
         <exclude domain="sharedpref" path="account_values.xml" />
         <exclude domain="database" path="." />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="session.xml" />
         <exclude domain="sharedpref" path="device_identity.xml" />
+        <exclude domain="sharedpref" path="relay_keys.xml" />
         <exclude domain="sharedpref" path="account_values.xml" />
         <exclude domain="database" path="." />
     </device-transfer>

@@ -9,4 +9,6 @@ object PatternCodes {
     const val APP_SWITCHING = "APP_SWITCHING"
     const val WORK_AFTER_HOURS = "WORK_AFTER_HOURS"
     const val MONEY_APP = "MONEY_APP"
+    const val LONG_BROWSE = "LONG_BROWSE"
+    const val BROWSER_SWITCHING = "BROWSER_SWITCHING"
 }
