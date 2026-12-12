@@ -118,6 +118,37 @@ fun TodayScreen(
             Text("This week: ${summary.currentWeekPatterns} noticed · Last week: ${summary.previousWeekPatterns} noticed",
                 style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(24.dp))
+            Text("High-risk app trend", style = MaterialTheme.typography.titleLarge)
+            Text("Time in classified high-risk apps over the last two weeks.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (summary.highRiskTrends.isEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("No high-risk app sessions recorded yet. Usage Access and app classes are in Settings.")
+            }
+            summary.highRiskTrends.forEach { app ->
+                Spacer(Modifier.height(8.dp))
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(app.appName, style = MaterialTheme.typography.titleMedium)
+                        Text("Last 7 days: ${formatMinutes(app.recentWeekMinutes)} · Previous 7: ${formatMinutes(app.previousWeekMinutes)}",
+                            style = MaterialTheme.typography.bodySmall)
+                        val maxMinutes = app.dailyMinutes.maxOrNull()?.coerceAtLeast(1) ?: 1
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.Bottom) {
+                            app.dailyMinutes.forEachIndexed { index, value ->
+                                Box(Modifier.weight(1f).height((8 + value * 40 / maxMinutes).dp)
+                                    .semantics {
+                                        contentDescription = "${summary.trend[index].date}: ${formatMinutes(value)} in ${app.appName}"
+                                    }
+                                    .background(if (value == 0) MaterialTheme.colorScheme.outlineVariant
+                                        else MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
             Text("Tricky hours", style = MaterialTheme.typography.titleLarge)
             Text(if (summary.peakHours.isEmpty()) "No patterns recorded yet." else
                 summary.peakHours.joinToString("  ·  ") { (hour, count) ->

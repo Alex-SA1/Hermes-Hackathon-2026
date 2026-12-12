@@ -5,6 +5,7 @@ import com.example.android_client.apps.RiskLevel
 import com.example.android_client.apps.TrackedApp
 import com.example.android_client.dashboard.ProgressAction
 import com.example.android_client.dashboard.ProgressActionType
+import com.example.android_client.detection.AppSession
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
@@ -31,6 +32,7 @@ enum class DemoApp(packageName: String, displayName: String, val riskLevel: Risk
 
 data class DemoHistory(
     val events: List<PatternEvent>,
+    val sessions: List<AppSession>,
     val actions: List<ProgressAction>,
     val checkIns: List<CheckIn>,
     val journal: List<JournalEntry>,
@@ -97,6 +99,11 @@ fun demoHistory(today: LocalDate, zone: ZoneId): DemoHistory {
     }
     return DemoHistory(
         events = events.map { (_, event) -> event },
+        sessions = (1L..13L).map { daysAgo ->
+            val start = today.minusDays(daysAgo).atTime(20, 0).atZone(zone).toInstant()
+            AppSession(DemoApp.INSTAGRAM.app.id, start,
+                start.plusSeconds(if (daysAgo >= 7) 50 * 60L else 20 * 60L))
+        },
         actions = listOf(
             ProgressAction(type = ProgressActionType.URGE_RESISTED,
                 occurredAt = today.minusDays(7).atTime(21, 20).atZone(zone).toInstant(),

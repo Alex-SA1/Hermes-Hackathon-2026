@@ -1,6 +1,13 @@
 package com.example.android_client.dashboard
 
+import com.example.android_client.apps.AppClass
+import com.example.android_client.apps.AppPlatform
+import com.example.android_client.apps.ClassificationSource
+import com.example.android_client.apps.ClassifiedApp
+import com.example.android_client.apps.RiskLevel
+import com.example.android_client.apps.TrackedApp
 import com.example.android_client.demo.demoHistory
+import com.example.android_client.detection.AppSession
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.settings.UserSettings
@@ -56,5 +63,22 @@ class DashboardSummaryTest {
         val linked = unlinked.copy(patternEventId = event.id)
         val after = summarizeDashboard(listOf(event), listOf(linked), emptyList(), UserSettings(), today, zone)
         assertTrue(after.badges.first { it.badge == BadgeId.BOOMERANG }.unlocked)
+    }
+
+    @Test
+    fun `high risk app trend splits sessions at local day and week boundaries`() {
+        val app = TrackedApp(AppPlatform.ANDROID, "example.social", "Social app")
+        val classified = ClassifiedApp(app, AppClass(app.id, RiskLevel.HIGH, "SOCIAL",
+            ClassificationSource.USER, today.atStartOfDay(zone).toInstant()))
+        val session = AppSession(app.id,
+            today.minusDays(7).atTime(23, 50).atZone(zone).toInstant(),
+            today.minusDays(6).atTime(0, 10).atZone(zone).toInstant())
+        val result = summarizeDashboard(emptyList(), emptyList(), emptyList(), UserSettings(),
+            today, zone, listOf(session), listOf(classified))
+        val trend = result.highRiskTrends.single()
+        assertEquals(10, trend.previousWeekMinutes)
+        assertEquals(10, trend.recentWeekMinutes)
+        assertEquals(10, trend.dailyMinutes[6])
+        assertEquals(10, trend.dailyMinutes[7])
     }
 }

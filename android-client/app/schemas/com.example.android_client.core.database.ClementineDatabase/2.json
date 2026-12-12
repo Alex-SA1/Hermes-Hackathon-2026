@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "b5f6e9172ec7eea83f2b2666c14018c7",
+    "identityHash": "cf072c4e7d61a5c710b0cb3f9cdd7b89",
     "entities": [
       {
         "tableName": "apps",
@@ -337,7 +337,7 @@
       },
       {
         "tableName": "user_settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `bedtime` TEXT, `goalActivity` TEXT, `goalSessionMinutes` INTEGER, `work_start` TEXT, `work_end` TEXT, `work_days` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `bedtime` TEXT, `work_start` TEXT, `work_end` TEXT, `work_days` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -349,16 +349,6 @@
             "fieldPath": "bedtime",
             "columnName": "bedtime",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "goalActivity",
-            "columnName": "goalActivity",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "goalSessionMinutes",
-            "columnName": "goalSessionMinutes",
-            "affinity": "INTEGER"
           },
           {
             "fieldPath": "work.start",
@@ -384,76 +374,53 @@
         }
       },
       {
-        "tableName": "progress_actions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `occurredAt` INTEGER NOT NULL, `patternEventId` TEXT, `activity` TEXT, `minutes` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`patternEventId`) REFERENCES `pattern_events`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "tableName": "app_sessions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`appId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER NOT NULL, PRIMARY KEY(`appId`, `startedAt`), FOREIGN KEY(`appId`) REFERENCES `apps`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
-            "fieldPath": "id",
-            "columnName": "id",
+            "fieldPath": "appId",
+            "columnName": "appId",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "occurredAt",
-            "columnName": "occurredAt",
+            "fieldPath": "startedAt",
+            "columnName": "startedAt",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "patternEventId",
-            "columnName": "patternEventId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "activity",
-            "columnName": "activity",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "minutes",
-            "columnName": "minutes",
-            "affinity": "INTEGER"
+            "fieldPath": "endedAt",
+            "columnName": "endedAt",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "id"
+            "appId",
+            "startedAt"
           ]
         },
         "indices": [
           {
-            "name": "index_progress_actions_occurredAt",
+            "name": "index_app_sessions_startedAt",
             "unique": false,
             "columnNames": [
-              "occurredAt"
+              "startedAt"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_progress_actions_occurredAt` ON `${TABLE_NAME}` (`occurredAt`)"
-          },
-          {
-            "name": "index_progress_actions_patternEventId",
-            "unique": false,
-            "columnNames": [
-              "patternEventId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_progress_actions_patternEventId` ON `${TABLE_NAME}` (`patternEventId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_app_sessions_startedAt` ON `${TABLE_NAME}` (`startedAt`)"
           }
         ],
         "foreignKeys": [
           {
-            "table": "pattern_events",
-            "onDelete": "SET NULL",
+            "table": "apps",
+            "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
-              "patternEventId"
+              "appId"
             ],
             "referencedColumns": [
               "id"
@@ -464,7 +431,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b5f6e9172ec7eea83f2b2666c14018c7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cf072c4e7d61a5c710b0cb3f9cdd7b89')"
     ]
   }
 }

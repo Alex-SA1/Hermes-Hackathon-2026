@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.ClementineApplication
+import com.example.android_client.patterns.PatternEvent
+import com.example.android_client.reflection.CheckIn
 import com.example.android_client.settings.UserSettings
 import java.time.Instant
 import java.time.LocalDate
@@ -31,6 +33,11 @@ data class DashboardUiState(
 
 data class SwapRecord(val activity: String, val minutes: Int, val date: LocalDate)
 
+private data class DashboardInputs(
+    val events: List<PatternEvent>, val actions: List<ProgressAction>, val checkIns: List<CheckIn>,
+    val settings: UserSettings, val message: String?,
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as ClementineApplication).container
@@ -39,14 +46,18 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     val state = userId.filterNotNull().flatMapLatest { id ->
         container.visibleData(id).flatMapLatest { data ->
-            combine(
+            val inputs = combine(
                 data.patternEvents.observeBetween(Instant.EPOCH, Instant.parse("9999-12-31T23:59:59Z")),
                 data.progressActions.observeAll(), data.checkIns.observeAll(), data.settings.observe(), error,
             ) { events, actions, checkIns, settings, message ->
+                DashboardInputs(events, actions, checkIns, settings, message)
+            }
+            combine(inputs, data.appSessions.observeAll(), data.apps.observeAll()) { snapshot, sessions, apps ->
+                val (events, actions, checkIns, settings, message) = snapshot
                 val today = LocalDate.now()
                 val zone = ZoneId.systemDefault()
                 DashboardUiState(false, settings,
-                    summarizeDashboard(events, actions, checkIns, settings, today, zone),
+                    summarizeDashboard(events, actions, checkIns, settings, today, zone, sessions, apps),
                     events.firstOrNull { it.patternCode == com.example.android_client.patterns.PatternCodes.CHECK_AND_CLOSE &&
                         it.occurredAt.atZone(zone).toLocalDate() == today }?.id, message,
                     actions.filter { it.type == ProgressActionType.HABIT_SWAP }

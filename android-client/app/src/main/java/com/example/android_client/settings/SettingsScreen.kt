@@ -18,8 +18,21 @@ import com.example.android_client.ui.components.ClemScreen
 
 /** Each feature adds its own row here when it has something to set. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenDemoMode: () -> Unit) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenApps: () -> Unit,
+    onOpenUsageAccess: () -> Unit,
+    onOpenAccount: () -> Unit,
+    onOpenDemoMode: () -> Unit,
+) {
     ClemScreen(title = "Settings", onBack = onBack) {
+        SettingsRow("Sleep and work", "Your bedtime and work hours", onOpenSchedule)
+        Spacer(Modifier.height(8.dp))
+        SettingsRow("Apps to watch", "Which apps pull you in", onOpenApps)
+        Spacer(Modifier.height(8.dp))
+        SettingsRow("Usage access", "Lets me notice patterns", onOpenUsageAccess)
+        Spacer(Modifier.height(8.dp))
         SettingsRow("Account and devices", "Sign out, or remove a device", onOpenAccount)
         Spacer(Modifier.height(8.dp))
         SettingsRow("Demo mode", "Look around with sample data", onOpenDemoMode)

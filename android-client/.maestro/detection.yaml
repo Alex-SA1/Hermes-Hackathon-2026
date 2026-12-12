@@ -1,0 +1,45 @@
+appId: com.example.android_client
+name: Detection settings
+---
+# Maestro grants every permission by default, usage access included. A new user starts without it.
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+
+# Bedtime starts empty. The picker suggests one.
+- tapOn: "Sleep and work"
+- tapOn: "Bedtime"
+- tapOn: "Save"
+- assertNotVisible: "Not set"
+
+# Work hours are all or nothing: the switch fills in a normal week.
+- tapOn: "I have work hours"
+- assertVisible: "Work starts"
+- assertVisible: "Work days"
+- tapOn: "I have work hours"
+- assertNotVisible: "Work starts"
+- tapOn: "Back"
+
+# Usage access is explained, and saying no is fine.
+- tapOn: "Usage access"
+- assertVisible: "Open Android settings"
+- tapOn: "Not now"
+
+# Without usage access there are no apps yet, so borrow the sample ones.
+- tapOn: "Apps to watch"
+- assertVisible: "No apps yet"
+- tapOn: "Back"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- tapOn: "Back"
+- tapOn: "Apps to watch"
+- assertNotVisible: "Fine"
+- tapOn: "Gmail"
+- assertVisible: "How is Gmail for you?"
+- tapOn: "Never count it."
+- assertVisible: "Fine"

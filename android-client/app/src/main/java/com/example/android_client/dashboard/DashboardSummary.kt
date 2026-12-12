@@ -1,17 +1,25 @@
 package com.example.android_client.dashboard
 
+import com.example.android_client.apps.ClassifiedApp
+import com.example.android_client.apps.RiskLevel
+import com.example.android_client.detection.AppSession
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.settings.UserSettings
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 data class TrendDay(val date: LocalDate, val patterns: Int)
 data class RecordStat(val label: String, val value: Int, val whenLabel: String)
+data class HighRiskTrend(val appName: String, val dailyMinutes: List<Int>) {
+    val previousWeekMinutes: Int get() = dailyMinutes.take(7).sum()
+    val recentWeekMinutes: Int get() = dailyMinutes.takeLast(7).sum()
+}
 
 data class DashboardSummary(
     val reclaimedMinutes: Int,
@@ -24,6 +32,7 @@ data class DashboardSummary(
     val previousWeekPatterns: Int,
     val records: List<RecordStat>,
     val badges: List<BadgeProgress>,
+    val highRiskTrends: List<HighRiskTrend>,
 )
 
 enum class BadgeKind { BOUNCE, REFLECTION }
@@ -58,6 +67,7 @@ data class BadgeProgress(val badge: BadgeId, val count: Int, val earnedAt: Insta
 fun summarizeDashboard(
     events: List<PatternEvent>, actions: List<ProgressAction>, checkIns: List<CheckIn>,
     settings: UserSettings, today: LocalDate, zone: ZoneId,
+    sessions: List<AppSession> = emptyList(), apps: List<ClassifiedApp> = emptyList(),
 ): DashboardSummary {
     fun Instant.date() = atZone(zone).toLocalDate()
     val recentStart = today.minusDays(13)
@@ -106,9 +116,22 @@ fun summarizeDashboard(
         val instants = badgeInstants.getValue(badge)
         BadgeProgress(badge, instants.size.coerceAtMost(badge.target), earned(instants, badge.target))
     }
+    val highRiskTrends = apps.filter { it.appClass?.riskLevel == RiskLevel.HIGH }.map { app ->
+        val appSessions = sessions.filter { it.appId == app.app.id }
+        HighRiskTrend(app.app.displayName, trend.map { day ->
+            val start = day.date.atStartOfDay(zone).toInstant()
+            val end = day.date.plusDays(1).atStartOfDay(zone).toInstant()
+            appSessions.sumOf { session ->
+                val overlapStart = maxOf(start, session.startedAt)
+                val overlapEnd = minOf(end, session.endedAt)
+                if (overlapEnd > overlapStart) Duration.between(overlapStart, overlapEnd).toMinutes().toInt() else 0
+            }
+        })
+    }.filter { it.dailyMinutes.any { minutes -> minutes > 0 } }
+        .sortedByDescending { it.dailyMinutes.sum() }.take(3)
     return DashboardSummary(reclaimed, resisted.count { it.occurredAt.date() in sevenDayStart..today }, swaps.size,
         settings.goalSessionMinutes?.let { reclaimed / it }, trend, peakHours, thisWeek, previousWeek,
-        records, badges)
+        records, badges, highRiskTrends)
 }
 
 private fun swapsFrom(actions: List<ProgressAction>) =

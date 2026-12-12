@@ -32,7 +32,7 @@ The backend now includes idempotent pattern-event upload, a durable change curso
 | Sync | SQLite outbox/inbox and cursor, WorkManager 2.12.0, OkHttp 5.5.1 WebSocket, Firebase Messaging BoM 35.3.0 |
 | Tests | JUnit 4 on the JVM; AndroidX JUnit and Compose UI tests on a device (`./gradlew connectedDebugAndroidTest`); Maestro flows in `android-client/.maestro/` |
 
-The app provides registration, login, device management, and sign-out. It now stores pending pattern events, fetched resources, and a per-account cursor locally; WorkManager performs background retries and catch-up. The signed-in app has four tabs (Today, Swaps, Journal, Badges) plus Settings, with empty states until features fill them. Room holds apps and classes, pattern events, check-ins, journal entries and settings; nothing in Room is sent to the server. DataStore and usage monitoring remain planned. No detector produces pattern events yet.
+The app provides registration, login, device management, and sign-out. It now stores pending pattern events, fetched resources, and a per-account cursor locally; WorkManager performs background retries and catch-up. The signed-in app has four tabs (Today, Swaps, Journal, Badges) plus Settings, with empty states until features fill them. Room holds apps and classes, pattern events, check-ins, journal entries and settings; nothing in Room is sent to the server. A foreground service reads UsageStatsManager and records pattern events on the phone; see [DETECTION.md](DETECTION.md). DataStore remains planned.
 
 ## Browser extension (`chrome-extension/`)
 

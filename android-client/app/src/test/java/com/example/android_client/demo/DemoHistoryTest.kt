@@ -37,4 +37,13 @@ class DemoHistoryTest {
     fun `invented events are marked as demo`() {
         assertTrue(history.events.all { it.ruleVersion == DEMO_RULE_VERSION })
     }
+
+    @Test
+    fun `sample sessions support a calmer high risk app trend`() {
+        assertEquals(13, history.sessions.size)
+        val first = history.sessions.filter { it.startedAt < today.minusDays(6).atStartOfDay(zone).toInstant() }
+        val recent = history.sessions - first.toSet()
+        assertTrue(first.sumOf { it.endedAt.epochSecond - it.startedAt.epochSecond } >
+            recent.sumOf { it.endedAt.epochSecond - it.startedAt.epochSecond })
+    }
 }

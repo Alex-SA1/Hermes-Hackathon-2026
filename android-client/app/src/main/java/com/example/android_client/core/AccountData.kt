@@ -5,6 +5,8 @@ import com.example.android_client.apps.RoomAppRepository
 import com.example.android_client.core.database.ClementineDatabase
 import com.example.android_client.dashboard.ProgressActionRepository
 import com.example.android_client.dashboard.RoomProgressActionRepository
+import com.example.android_client.detection.AppSessionRepository
+import com.example.android_client.detection.RoomAppSessionRepository
 import com.example.android_client.patterns.PatternEventRepository
 import com.example.android_client.patterns.RoomPatternEventRepository
 import com.example.android_client.reflection.CheckInRepository
@@ -22,4 +24,5 @@ class AccountData(database: ClementineDatabase) {
     val journal: JournalRepository = RoomJournalRepository(database.journal())
     val settings: SettingsRepository = RoomSettingsRepository(database.settings())
     val progressActions: ProgressActionRepository = RoomProgressActionRepository(database.progressActions())
+    val appSessions: AppSessionRepository = RoomAppSessionRepository(database.appSessions())
 }
