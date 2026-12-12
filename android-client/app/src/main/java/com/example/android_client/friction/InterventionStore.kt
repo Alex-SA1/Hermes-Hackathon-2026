@@ -23,6 +23,9 @@ class InterventionStore(context: Context, userId: String) {
             isReminder = preferences.getBoolean("isReminder", false),
             intendedMinutes = preferences.getInt("intendedMinutes", 5),
             challengeIndex = preferences.getInt("challengeIndex", 0),
+            loopCount = preferences.getInt("loopCount", 1),
+            maxLoops = preferences.getInt("maxLoops", Intervention.DEFAULT_MAX_LOOPS),
+            waitingDurationSeconds = preferences.getInt("waitingDurationSeconds", 30),
         )
     }
 
@@ -38,6 +41,9 @@ class InterventionStore(context: Context, userId: String) {
             .putBoolean("isReminder", value.isReminder)
             .putInt("intendedMinutes", value.intendedMinutes)
             .putInt("challengeIndex", value.challengeIndex)
+            .putInt("loopCount", value.loopCount)
+            .putInt("maxLoops", value.maxLoops)
+            .putInt("waitingDurationSeconds", value.waitingDurationSeconds)
             .apply()
     }
 }
