@@ -1,0 +1,102 @@
+package com.example.android_client.dashboard
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.android_client.ClementineApplication
+import com.example.android_client.patterns.PatternEvent
+import com.example.android_client.reflection.CheckIn
+import com.example.android_client.settings.UserSettings
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class DashboardUiState(
+    val loading: Boolean = true,
+    val settings: UserSettings = UserSettings(),
+    val summary: DashboardSummary? = null,
+    val latestLoopId: String? = null,
+    val error: String? = null,
+    val recentSwaps: List<SwapRecord> = emptyList(),
+)
+
+data class SwapRecord(val activity: String, val minutes: Int, val date: LocalDate)
+
+private data class DashboardInputs(
+    val events: List<PatternEvent>, val actions: List<ProgressAction>, val checkIns: List<CheckIn>,
+    val settings: UserSettings, val message: String?,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DashboardViewModel(application: Application) : AndroidViewModel(application) {
+    private val container = (application as ClementineApplication).container
+    private val userId = MutableStateFlow<String?>(null)
+    private val error = MutableStateFlow<String?>(null)
+
+    val state = userId.filterNotNull().flatMapLatest { id ->
+        container.visibleData(id).flatMapLatest { data ->
+            val inputs = combine(
+                data.patternEvents.observeBetween(Instant.EPOCH, Instant.parse("9999-12-31T23:59:59Z")),
+                data.progressActions.observeAll(), data.checkIns.observeAll(), data.settings.observe(), error,
+            ) { events, actions, checkIns, settings, message ->
+                DashboardInputs(events, actions, checkIns, settings, message)
+            }
+            combine(inputs, data.appSessions.observeAll(), data.apps.observeAll()) { snapshot, sessions, apps ->
+                val (events, actions, checkIns, settings, message) = snapshot
+                val today = LocalDate.now()
+                val zone = ZoneId.systemDefault()
+                DashboardUiState(false, settings,
+                    summarizeDashboard(events, actions, checkIns, settings, today, zone, sessions, apps),
+                    events.firstOrNull { it.patternCode == com.example.android_client.patterns.PatternCodes.CHECK_AND_CLOSE &&
+                        it.occurredAt.atZone(zone).toLocalDate() == today }?.id, message,
+                    actions.filter { it.type == ProgressActionType.HABIT_SWAP }
+                        .sortedByDescending { it.occurredAt }.take(20).map {
+                            SwapRecord(it.activity.orEmpty(), it.minutes ?: 0, it.occurredAt.atZone(zone).toLocalDate())
+                        })
+            }.onStart { emit(DashboardUiState()) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState())
+
+    fun bind(id: String) { userId.value = id }
+
+    fun saveGoal(activity: String, sessionMinutes: Int) = write {
+        require(activity.isNotBlank() && sessionMinutes in 1..240)
+        val data = container.visibleData(userId.value ?: return@write).first()
+        data.settings.save(data.settings.observe().first().copy(
+            goalActivity = activity.trim(), goalSessionMinutes = sessionMinutes))
+    }
+
+    fun recordResisted() = write {
+        val data = container.visibleData(userId.value ?: return@write).first()
+        data.progressActions.record(ProgressAction(type = ProgressActionType.URGE_RESISTED,
+            occurredAt = Instant.now(), patternEventId = state.value.latestLoopId))
+    }
+
+    fun recordSwap(activity: String, minutes: Int) = write {
+        require(activity.isNotBlank() && minutes in 1..240)
+        val data = container.visibleData(userId.value ?: return@write).first()
+        data.progressActions.record(ProgressAction(type = ProgressActionType.HABIT_SWAP,
+            occurredAt = Instant.now(), activity = activity.trim(), minutes = minutes))
+    }
+
+    fun clearError() { error.value = null }
+
+    private fun write(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try { block(); error.value = null }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { error.value = "Could not save this just now. Please try again." }
+        }
+    }
+}

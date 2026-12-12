@@ -8,17 +8,17 @@ name: Main navigation
       testAccount: true
 
 # The app opens on Today, then each tab shows its own screen.
-- assertVisible: "Nothing to show yet"
+- assertVisible: "Time reclaimed this week"
 - tapOn: "Swaps"
 - assertVisible: "No swaps yet"
 - tapOn: "Journal"
 - assertVisible: "Your journal is empty"
 - tapOn: "Badges"
-- assertVisible: "No badges yet"
+- assertVisible: "Choices worth celebrating"
 
 # Back from any tab leads to Today.
 - back
-- assertVisible: "Nothing to show yet"
+- assertVisible: "Time reclaimed this week"
 
 # The gear opens Settings, then the account screen. Neither shows the bottom bar.
 - tapOn: "Settings"
@@ -32,7 +32,7 @@ name: Main navigation
 - tapOn: "Back"
 - assertVisible: "Sign out, or remove a device"
 - tapOn: "Back"
-- assertVisible: "Nothing to show yet"
+- assertVisible: "Time reclaimed this week"
 
 # Signing out returns to the welcome screen.
 - tapOn: "Settings"

@@ -1,0 +1,24 @@
+appId: com.example.android_client
+name: Dashboard and badges
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- tapOn: "Back"
+- tapOn: "Back"
+- assertVisible: "Time reclaimed this week"
+- assertVisible: "1h"
+- assertVisible: "Enough for 3 guitar practice sessions"
+- scroll
+- assertVisible: "Last two weeks"
+- tapOn: "Badges"
+- assertVisible: "Choices worth celebrating"
+- tapOn: "The Boomerang"
+- assertVisible: "Badge detail"
+- assertVisible: "The moment"
+- tapOn: "Flip for the bounce"
+- assertVisible: "The bounce"

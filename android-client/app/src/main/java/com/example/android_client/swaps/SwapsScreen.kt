@@ -1,8 +1,13 @@
 package com.example.android_client.swaps
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.ui.components.ClemScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -24,7 +30,7 @@ private val swaps = mapOf(
 )
 
 @Composable
-fun SwapsScreen(completions: SwapCompletions) {
+fun SwapsScreen(completions: SwapCompletions, state: DashboardUiState) {
     val records by remember(completions) { completions.observeCounts() }.collectAsStateWithLifecycle(emptyList())
     val counts = records.associate { it.swapCode to it.completions }
     val suggestion = swaps.keys.filter { it in counts }.maxByOrNull { counts.getValue(it) }
@@ -33,9 +39,9 @@ fun SwapsScreen(completions: SwapCompletions) {
     var error by remember { mutableStateOf(false) }
 
     ClemScreen(title = "Swaps") {
+        Text("Quick swaps", style = MaterialTheme.typography.titleLarge)
         if (suggestion != null) {
-            Text("Suggested swap: ${swaps.getValue(suggestion)}", style = MaterialTheme.typography.titleMedium)
-            Text("This is the swap you've completed most often.")
+            Text("Suggested swap: ${swaps.getValue(suggestion)}")
         } else {
             Text("Try a small activity instead of scrolling. Your most-completed swap will appear here.")
         }
@@ -59,5 +65,25 @@ fun SwapsScreen(completions: SwapCompletions) {
             }) { Text("Mark $label complete") }
         }
         if (error) Text("Couldn't save your swap. Try again.", color = MaterialTheme.colorScheme.error)
+
+        Spacer(Modifier.height(24.dp))
+        Text("Timed activities", style = MaterialTheme.typography.titleLarge)
+        Text("What you made room for")
+        Text("Activities logged on Today count toward reclaimed time and badges.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.recentSwaps.isEmpty()) {
+            Text(if (state.loading) "Finding your activities…" else "No timed activities yet.")
+        } else {
+            state.recentSwaps.forEach { swap ->
+                Spacer(Modifier.height(8.dp))
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer,
+                    shape = MaterialTheme.shapes.medium) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(swap.activity, style = MaterialTheme.typography.titleMedium)
+                        Text("${swap.minutes} min · ${swap.date}")
+                    }
+                }
+            }
+        }
     }
 }
