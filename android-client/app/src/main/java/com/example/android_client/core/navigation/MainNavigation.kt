@@ -41,6 +41,8 @@ import com.example.android_client.detection.UsageAccessScreen
 import com.example.android_client.detection.UsageCollectorService
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
+import com.example.android_client.friction.InterventionService
+import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.reflection.JournalScreen
 import com.example.android_client.settings.ScheduleScreen
 import com.example.android_client.settings.ScheduleViewModel
@@ -55,6 +57,7 @@ private const val BADGE_DETAIL = "badge/{id}"
 private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
+private const val OVERLAY_PERMISSION = "overlay-permission"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
 @Composable
@@ -79,6 +82,7 @@ fun MainNavigation(
 
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
+        InterventionService.startIfReady(context)
         val access = UsageAccess(context)
         if (access.shouldIntroduce()) {
             access.markIntroduced()
@@ -123,6 +127,7 @@ fun MainNavigation(
                     onOpenUsageAccess = { navController.openOnce(USAGE_ACCESS) },
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
+                    onOpenOverlayPermission = { navController.openOnce(OVERLAY_PERMISSION) },
                 )
             }
             composable(SCHEDULE) {
@@ -132,6 +137,7 @@ fun MainNavigation(
                 AppClassesScreen(viewModel { AppClassesViewModel(container, userId) }, onBack = navController::navigateUp)
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
+            composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
             composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
