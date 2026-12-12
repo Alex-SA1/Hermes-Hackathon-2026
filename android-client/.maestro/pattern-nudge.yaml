@@ -23,3 +23,4 @@ name: Pattern nudge
     start: 50%, 0%
     end: 50%, 75%
 - assertVisible: "Take a moment"
+- pressKey: Back
