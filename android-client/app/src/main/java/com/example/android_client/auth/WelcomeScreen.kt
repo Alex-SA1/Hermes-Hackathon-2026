@@ -94,7 +94,7 @@ private fun SignInButtons(configured: Boolean, onAuthenticate: (GoogleAuthMode) 
 }
 
 @Composable
-private fun ClementineIllustration() {
+fun ClementineIllustration() {
     Canvas(Modifier.size(130.dp)) {
         drawCircle(Clementine, radius = size.minDimension * 0.39f, center = center.copy(y = center.y + 8.dp.toPx()))
         val leaf = Path().apply {
