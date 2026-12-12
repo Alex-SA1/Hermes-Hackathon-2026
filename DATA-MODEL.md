@@ -37,3 +37,5 @@ Room uses one file per account, `clementine-<user id>.db`, and a separate demo f
 Chrome `PATTERN_EVENT` payloads arrive through `relay_inbox`. Android validates the site and event, maps the site to a `CHROME_EXTENSION` app, and inserts the event by its stable ID. A user's Android `SAFE` class override suppresses imported events for that site. This importer adds no new Room table or migration.
 
 Raise `ClementineDatabase.version` and commit the generated schema file when changing Room. Existing account files must migrate without erasing history.
+
+The popup's `DASHBOARD_SNAPSHOT` is a derived view of Android Room data. It is encrypted in transit and cached in Chrome extension storage alongside the recipient's encrypted inbox and cursor. It adds no PostgreSQL or Room table; the server sees only a relay envelope.

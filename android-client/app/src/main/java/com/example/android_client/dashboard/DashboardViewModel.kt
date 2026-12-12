@@ -7,6 +7,7 @@ import com.example.android_client.ClementineApplication
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.settings.UserSettings
+import com.example.android_client.sync.SyncScheduler
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -94,7 +95,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun write(block: suspend () -> Unit) {
         viewModelScope.launch {
-            try { block(); error.value = null }
+            try { block(); error.value = null; runCatching { SyncScheduler.signal(getApplication()) } }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { error.value = "Could not save this just now. Please try again." }
         }

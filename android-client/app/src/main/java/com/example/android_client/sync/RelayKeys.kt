@@ -54,6 +54,17 @@ class RelayKeys(context: Context) {
         return cipher.doFinal(decode(ciphertext))
     }
 
+    fun encrypt(userId: String, id: String, senderId: String, recipientId: String,
+                payload: ByteArray): EncryptedRelayPayload {
+        require(payload.size <= 256_000) { "Relay payload is too large" }
+        val nonce = ByteArray(12).also(random::nextBytes)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(accountKey(userId), "AES"),
+            GCMParameterSpec(128, nonce))
+        cipher.updateAAD("$id:$senderId:$recipientId".toByteArray(Charsets.UTF_8))
+        return EncryptedRelayPayload(encode(nonce), encode(cipher.doFinal(payload)))
+    }
+
     fun rememberApproved(userId: String, pairingId: String, displayName: String, envelope: String) {
         val fingerprint = fingerprint(JSONObject(envelope).getString("phonePublicKey"))
         val key = "$userId:approved"
@@ -128,3 +139,4 @@ class RelayKeys(context: Context) {
 }
 
 data class ApprovedKey(val pairingId: String, val displayName: String, val fingerprint: String)
+data class EncryptedRelayPayload(val nonce: String, val ciphertext: String)

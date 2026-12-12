@@ -28,6 +28,8 @@ After the upload transaction commits, the backend sends a content-free STOMP hin
 
 Chrome persists encrypted messages in `chrome.storage.local` before upload and retries from its WXT background worker. Android fetches, decrypts, and stores each page in the account's Room `relay_inbox` alongside its cursor in one transaction. It acknowledges only after that transaction commits. If the acknowledgment fails, the next worker run retries it before fetching. Chrome's browser tracker now produces `PATTERN_EVENT` payloads; Android validates and merges them into Room's app and pattern tables by stable event ID. Unknown payload types remain in Room for later feature handlers. The relay itself remains payload-agnostic.
 
+Android also publishes a compact `DASHBOARD_SNAPSHOT` to approved Chrome devices. It derives the snapshot from local dashboard repositories and saves an encrypted, ID-stable pending envelope on the phone before upload; successful identical snapshots are skipped. Chrome persists each incoming ciphertext envelope before advancing its local cursor and acknowledging the server. It validates Android as the sender, decrypts the payload, and keeps only the newest readable summary in extension storage. The popup requests a fetch when opened; the background alarm catches up every minute. The popup's last-sync time is the local receipt time, so an offline phone leaves a visibly older summary.
+
 The relay key is local to Android and approved browsers. Losing the phone and its Keystore key loses the ability to decrypt queued messages; an encrypted backup and key rotation are separate future work.
 
 ## Firebase configuration

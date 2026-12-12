@@ -58,3 +58,11 @@ export async function encryptRelay(keyText: string, id: string, senderId: string
   encoder.encode(JSON.stringify(plaintext)));
   return { nonce: encode(nonce), ciphertext: encode(ciphertext) };
 }
+
+export async function decryptRelay(keyText: string, id: string, senderId: string,
+    recipientId: string, nonceText: string, ciphertextText: string): Promise<unknown> {
+  const key = await crypto.subtle.importKey('raw', decode(keyText), 'AES-GCM', false, ['decrypt']);
+  const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decode(nonceText),
+    additionalData: encoder.encode(`${id}:${senderId}:${recipientId}`) }, key, decode(ciphertextText));
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plaintext)) as unknown;
+}

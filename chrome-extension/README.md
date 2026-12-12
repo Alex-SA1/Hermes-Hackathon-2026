@@ -1,6 +1,6 @@
 # ClemenTime Chrome extension
 
-This WXT/React extension connects an existing ClemenTime account through Google sign-in and Android approval. Android remains the control plane: it approves or removes the browser, holds readable history, and manages app classes. The extension records browser pattern events locally and sends only encrypted payloads through the server relay. The popup currently shows connection status; dashboard cards are the next feature step.
+This WXT/React extension connects an existing ClemenTime account through Google sign-in and Android approval. Android remains the control plane: it approves or removes the browser, holds readable history, and manages app classes. The extension records browser pattern events locally and sends only encrypted payloads through the server relay. Its popup shows a compact summary calculated on Android.
 
 ## Connect a browser
 
@@ -25,3 +25,9 @@ Run `npm run compile`, `npm test`, and `npm run build`. Backend pairing and rela
 After key confirmation, the background worker observes the active tab's hostname, window focus, and idle state. It never saves page paths, queries, titles, or content. Unknown sites start as safe. Known high-risk sites can produce `LONG_BROWSE` at 15 and 30 minutes. `BROWSER_SWITCHING` requires eight short switches across at least three risky sites in five minutes and a seven-day same-hour baseline. Idle time and unobserved gaps are excluded.
 
 Events are first saved locally, then encrypted into the durable outbox. Failed uploads retry when the worker wakes. Android decrypts and validates each event, maps the hostname to a browser app in Room, and inserts it by stable event ID. An Android user override to **Safe** suppresses events for that site. Android class overrides are not yet sent back to Chrome, so browser detection currently uses its built-in site classes. The server stores ciphertext and routing metadata only.
+
+## Popup summary
+
+Android computes the same weekly goal, urges, swaps, two-week trend, peak hours, and badge progress used by its Today dashboard. It sends a compact `DASHBOARD_SNAPSHOT` to each approved Chrome device through the encrypted relay after dashboard actions or Chrome approval, and during periodic sync. The payload contains summary counts, the goal name, recent swap names, and badge highlights; it contains no journal text, check-in answers, raw app visits, URLs, or page content. The server cannot read it.
+
+Chrome stores incoming ciphertext and its cursor before acknowledging the server, decrypts and validates the snapshot, then caches the latest readable summary only in extension storage for offline viewing. The popup shows the last received time and an empty state until the first phone snapshot arrives. It requests a catch-up fetch when opened, and the background worker retries every minute. A phone that is offline cannot refresh the popup; its previous summary remains visible with the last-sync time. Sign-out clears the local summary and inbox.

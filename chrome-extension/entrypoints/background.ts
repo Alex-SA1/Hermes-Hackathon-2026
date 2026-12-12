@@ -1,5 +1,6 @@
 import { flushRelayOutbox } from '../lib/relay';
 import { flushPatternEvents, observeBrowser } from '../lib/tracking/collector';
+import { receiveRelay } from '../lib/relay-inbox';
 
 export default defineBackground(() => {
   const report = (stage: string) => (error: unknown) => {
@@ -12,6 +13,7 @@ export default defineBackground(() => {
     if (alarm.name === 'relay-retry') {
       void flushRelayOutbox().catch(report('relay-retry'));
       void observeBrowser().catch(report('alarm-observation'));
+      void receiveRelay().catch(report('alarm-receive'));
     }
   });
   browser.tabs.onActivated.addListener(() => { void observeBrowser().catch(report('tab-activated')); });
@@ -24,4 +26,10 @@ export default defineBackground(() => {
   void flushRelayOutbox().catch(report('startup-relay'));
   void flushPatternEvents().catch(report('startup-patterns'));
   void observeBrowser().catch(report('startup-observation'));
+  void receiveRelay().catch(report('startup-receive'));
+  browser.runtime.onMessage.addListener(message => {
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'dashboard-sync') {
+      void receiveRelay().catch(report('popup-receive'));
+    }
+  });
 });

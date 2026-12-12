@@ -225,6 +225,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                 if (approve && envelope != null) withContext(Dispatchers.IO) {
                     relayKeys.rememberApproved(userId, pairing.id, pairing.displayName, envelope)
                 }
+                if (approve) runCatching { SyncScheduler.signal(getApplication()) }
                 devices = devices.copy(pairingActionId = null)
                 refreshDevices()
             } catch (ex: CancellationException) {

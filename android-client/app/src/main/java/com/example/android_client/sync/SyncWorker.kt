@@ -46,6 +46,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     }
                 } while (page.hasMore)
                 PatternEventInboxHandler(inbox, account.apps, account.patternEvents).applyAvailable()
+                DashboardRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
             }
             Result.success()
         } catch (ex: CancellationException) {
