@@ -25,6 +25,7 @@ fun SettingsScreen(
     onOpenUsageAccess: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenDemoMode: () -> Unit,
+    onOpenOverlayPermission: () -> Unit,
     onOpenReport: () -> Unit,
     onOpenCoachDemo: (() -> Unit)?,
 ) {
@@ -34,6 +35,8 @@ fun SettingsScreen(
         SettingsRow("Apps to watch", "Which apps pull you in", onOpenApps)
         Spacer(Modifier.height(8.dp))
         SettingsRow("Usage access", "Lets me notice patterns", onOpenUsageAccess)
+        Spacer(Modifier.height(8.dp))
+        SettingsRow("Pause over apps", "Let me show a pause when you need one", onOpenOverlayPermission)
         Spacer(Modifier.height(8.dp))
         SettingsRow("Account and devices", "Sign out, or remove a device", onOpenAccount)
         Spacer(Modifier.height(8.dp))
