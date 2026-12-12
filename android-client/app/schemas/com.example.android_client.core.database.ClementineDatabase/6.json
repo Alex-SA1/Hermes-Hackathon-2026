@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 6,
-    "identityHash": "27060abcf7ccb674bdefe199b8655596",
+    "identityHash": "b3c14315ff753f8467b0cd3df8d94f00",
     "entities": [
       {
         "tableName": "apps",
@@ -273,7 +273,7 @@
       },
       {
         "tableName": "journal_entries",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `entryDate` TEXT NOT NULL, `title` TEXT, `body` TEXT NOT NULL, `isPrivate` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `entryDate` TEXT NOT NULL, `title` TEXT, `body` TEXT NOT NULL, `moodCode` TEXT, `isPrivate` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -297,6 +297,11 @@
             "columnName": "body",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "moodCode",
+            "columnName": "moodCode",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "isPrivate",
@@ -445,20 +450,13 @@
       },
       {
         "tableName": "swap_completions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`swapCode` TEXT NOT NULL, `helped` INTEGER NOT NULL DEFAULT 1, `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`swapCode` TEXT NOT NULL, `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)",
         "fields": [
           {
             "fieldPath": "swapCode",
             "columnName": "swapCode",
             "affinity": "TEXT",
             "notNull": true
-          },
-          {
-            "fieldPath": "helped",
-            "columnName": "helped",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "1"
           },
           {
             "fieldPath": "id",
@@ -476,7 +474,7 @@
       },
       {
         "tableName": "progress_actions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `occurredAt` INTEGER NOT NULL, `patternEventId` TEXT, `activity` TEXT, `minutes` INTEGER, `replacedAppName` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`patternEventId`) REFERENCES `pattern_events`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `occurredAt` INTEGER NOT NULL, `patternEventId` TEXT, `activity` TEXT, `minutes` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`patternEventId`) REFERENCES `pattern_events`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -510,11 +508,6 @@
             "fieldPath": "minutes",
             "columnName": "minutes",
             "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "replacedAppName",
-            "columnName": "replacedAppName",
-            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -560,7 +553,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '27060abcf7ccb674bdefe199b8655596')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b3c14315ff753f8467b0cd3df8d94f00')"
     ]
   }
 }

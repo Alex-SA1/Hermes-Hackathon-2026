@@ -24,7 +24,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.android_client.ui.components.ClemScreen
 
 @Composable
-fun DemoModeScreen(onBack: () -> Unit, viewModel: DemoModeViewModel = viewModel()) {
+fun DemoModeScreen(
+    onBack: () -> Unit,
+    onAskHowAreYou: () -> Unit,
+    viewModel: DemoModeViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsState()
     ClemScreen(title = "Demo mode", onBack = onBack) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
@@ -44,12 +48,12 @@ fun DemoModeScreen(onBack: () -> Unit, viewModel: DemoModeViewModel = viewModel(
                 Switch(checked = state.enabled, onCheckedChange = null, enabled = !state.busy)
             }
         }
-        if (state.enabled) DemoControls(state, viewModel::trigger)
+        if (state.enabled) DemoControls(state, viewModel::trigger, onAskHowAreYou)
     }
 }
 
 @Composable
-private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit) {
+private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit, onAskHowAreYou: () -> Unit) {
     Spacer(Modifier.height(24.dp))
     Text("In the sample", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
@@ -65,4 +69,9 @@ private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit) {
         FilledTonalButton(onClick = { onTrigger(trigger) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text(trigger.label) }
     }
+    Spacer(Modifier.height(24.dp))
+    Text("Check-ins", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(8.dp))
+    FilledTonalButton(onClick = onAskHowAreYou,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text("Ask how I am") }
 }

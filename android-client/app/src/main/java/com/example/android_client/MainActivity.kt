@@ -1,6 +1,7 @@
 package com.example.android_client
 
 import android.Manifest
+import android.content.Intent
 import android.content.MutableContextWrapper
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
@@ -31,9 +32,12 @@ import com.example.android_client.auth.WelcomeScreen
 import com.example.android_client.core.AccountPreferences
 import com.example.android_client.core.navigation.MainNavigation
 import com.example.android_client.detection.UsageAccess
+import com.example.android_client.nudges.Nudge
 import com.example.android_client.nudges.PatternNudges
 import com.example.android_client.onboarding.ONBOARDING_DONE_FLAG
 import com.example.android_client.onboarding.OnboardingScreen
+import com.example.android_client.reflection.CheckInHost
+import com.example.android_client.reflection.CheckInRequest
 import com.example.android_client.ui.theme.ClemTheme
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -48,12 +52,13 @@ class MainActivity : ComponentActivity() {
     private val session: SessionViewModel by viewModels()
     private val credentials by lazy { CredentialManager.create(this) }
     private val nudges by lazy { PatternNudges(applicationContext) }
-    private var pendingNudgeAccount: String? = null
+    private var pendingNudge: Nudge? = null
+    private var checkInNudge by mutableStateOf<Nudge?>(null)
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val account = pendingNudgeAccount
-        pendingNudgeAccount = null
-        if (granted && account != null && account == (session.state as? SessionState.SignedIn)?.user?.id) {
-            nudges.post()
+        val nudge = pendingNudge
+        pendingNudge = null
+        if (granted && nudge != null && nudge.userId == (session.state as? SessionState.SignedIn)?.user?.id) {
+            nudges.post(nudge)
         }
     }
     private var afterLocalNetworkPermission: (() -> Unit)? = null
@@ -68,7 +73,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingNudgeAccount = savedInstanceState?.getString(PENDING_NUDGE_ACCOUNT)
+        pendingNudge = savedInstanceState?.getBundle(PENDING_NUDGE)?.let { Nudge.from(Intent().putExtras(it)) }
+        // After a rotation the old intent is still here, so only the saved state counts then.
+        checkInNudge = if (savedInstanceState == null) Nudge.from(intent)
+        else savedInstanceState.getBundle(CHECK_IN_NUDGE)?.let { Nudge.from(Intent().putExtras(it)) }
         enableEdgeToEdge()
         setContent {
             val container = (application as ClementineApplication).container
@@ -85,8 +93,9 @@ class MainActivity : ComponentActivity() {
             ClemTheme(darkTheme = darkMode) {
                 when (val state = session.state) {
                     is SessionState.SignedIn -> {
+                        var askHowAreYou by remember { mutableStateOf(false) }
                         LaunchedEffect(state.user.id) {
-                            nudges.observe(container.visibleData(state.user.id)) { deliverNudge(state.user.id) }
+                            nudges.observe(state.user.id, container.visibleData(state.user.id), ::deliverNudge)
                         }
                         val preferences = remember(state.user.id) { AccountPreferences(applicationContext, state.user.id) }
                         var onboarding by remember(state.user.id) { mutableStateOf(!preferences.flag(ONBOARDING_DONE_FLAG)) }
@@ -102,6 +111,16 @@ class MainActivity : ComponentActivity() {
                                 onSignOut = session::signOut,
                                 onRefreshDevices = session::refreshDevices,
                                 onRemoveDevice = session::removeDevice,
+                                onAskHowAreYou = { askHowAreYou = true },
+                            )
+                            CheckInHost(
+                                container = container,
+                                userId = state.user.id,
+                                request = checkInNudge?.takeIf { it.userId == state.user.id }
+                                    ?.let { CheckInRequest(it.eventId, it.appId, it.appName) },
+                                onRequestDone = { checkInNudge = null },
+                                askNow = askHowAreYou,
+                                onAskDone = { askHowAreYou = false },
                             )
                         }
                     }
@@ -125,14 +144,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(PENDING_NUDGE_ACCOUNT, pendingNudgeAccount)
+        pendingNudge?.let { outState.putBundle(PENDING_NUDGE, it.writeTo(Intent()).extras) }
+        checkInNudge?.let { outState.putBundle(CHECK_IN_NUDGE, it.writeTo(Intent()).extras) }
     }
 
-    private fun deliverNudge(userId: String) {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Nudge.from(intent)?.let { checkInNudge = it }
+    }
+
+    private fun deliverNudge(nudge: Nudge) {
         if (!nudges.needsPermission()) {
-            nudges.post()
+            nudges.post(nudge)
         } else if (nudges.markPermissionRequested()) {
-            pendingNudgeAccount = userId
+            pendingNudge = nudge
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -181,7 +206,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val PENDING_NUDGE_ACCOUNT = "pending_nudge_account"
+        const val PENDING_NUDGE = "pending_nudge"
+        const val CHECK_IN_NUDGE = "check_in_nudge"
         const val NEARBY_DEVICES_NEEDED = "Allow Nearby devices access to connect to the local development server."
     }
 }

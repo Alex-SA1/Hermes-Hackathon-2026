@@ -75,6 +75,7 @@ fun MainNavigation(
     onSignOut: () -> Unit,
     onRefreshDevices: () -> Unit,
     onRemoveDevice: (RegisteredDevice) -> Unit,
+    onAskHowAreYou: () -> Unit,
 ) {
     val dashboard: DashboardViewModel = viewModel(key = "dashboard-${session.user.id}")
     LaunchedEffect(session.user.id) { dashboard.bind(session.user.id) }
@@ -127,7 +128,12 @@ fun MainNavigation(
                 }
             }
             composable(TopLevelDestination.JOURNAL.route) {
-                visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
+                visibleData?.let { data ->
+                    key(data) {
+                        JournalScreen(data.journal, data.checkIns, data.patternEvents, data.apps,
+                            onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) })
+                    }
+                }
             }
             composable(TopLevelDestination.BADGES.route) {
                 BadgesScreen(dashboardState) { badge -> navController.openOnce("badge/${badge.name}") }
@@ -162,7 +168,9 @@ fun MainNavigation(
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
             composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
-            composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
+            composable(DEMO_MODE) {
+                DemoModeScreen(onBack = navController::navigateUp, onAskHowAreYou = onAskHowAreYou)
+            }
             composable(COACH_DEMO) {
                 CoachDemoScreen(onBack = navController::navigateUp)
             }

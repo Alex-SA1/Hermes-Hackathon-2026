@@ -12,7 +12,7 @@ name: Pattern nudge
 - swipe:
     start: 50%, 0%
     end: 50%, 75%
-- assertNotVisible: "Take a moment"
+- assertNotVisible: "6 Instagram checks in 20 minutes"
 - pressKey: Back
 - tapOn: "Instagram loop"
 - tapOn:
@@ -22,5 +22,5 @@ name: Pattern nudge
 - swipe:
     start: 50%, 0%
     end: 50%, 75%
-- assertVisible: "Take a moment"
+- assertVisible: "6 Instagram checks in 20 minutes"
 - pressKey: Back

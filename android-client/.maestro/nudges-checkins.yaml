@@ -1,0 +1,64 @@
+appId: com.example.android_client
+name: Nudge answers, quick check-in and how-are-you
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- assertVisible: "11 check-ins"
+# One-tap answer on the nudge.
+- tapOn: "Instagram loop"
+- tapOn:
+    text: "Allow"
+    optional: true
+- swipe:
+    start: 50%, 0%
+    end: 50%, 75%
+- assertVisible: "6 Instagram checks in 20 minutes"
+- takeScreenshot: nudge
+- tapOn: "(?i)just bored"
+- pressKey: Back
+- assertVisible: "12 check-ins"
+# Tapping the nudge opens the quick check-in.
+- tapOn: "Instagram loop"
+- swipe:
+    start: 50%, 0%
+    end: 50%, 75%
+- tapOn: "6 Instagram checks in 20 minutes"
+- assertVisible: "Quick check-in"
+- tapOn: "Alone"
+- tapOn: "Meh"
+- tapOn: "Bored"
+- tapOn: "Avoiding something"
+- takeScreenshot: quick-check-in
+- scrollUntilVisible:
+    element: "Back to Instagram"
+    direction: DOWN
+- tapOn: "Back to Instagram"
+- assertVisible: "13 check-ins"
+# The check-in that is not about any app.
+- scrollUntilVisible:
+    element: "Ask how I am"
+    direction: DOWN
+- tapOn: "Ask how I am"
+- assertVisible: "Hey, how are you, really?"
+- tapOn: "Good"
+- takeScreenshot: how-are-you
+- tapOn: "Save"
+- assertNotVisible: "Hey, how are you, really?"
+# "I'll stop" saves the answer and leaves for the home screen.
+- tapOn: "Instagram loop"
+- swipe:
+    start: 50%, 0%
+    end: 50%, 75%
+- tapOn: "(?i)i'll stop"
+- assertNotVisible: "Trigger a pattern"
+- launchApp:
+    stopApp: false
+- scrollUntilVisible:
+    element: "15 check-ins"
+    direction: UP
