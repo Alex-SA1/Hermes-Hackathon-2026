@@ -1,50 +1,41 @@
 # Technology stack
 
-This is the proposed stack for the Android app, Chrome extension, and shared backend.
+This document records the stack in the projects currently created in this repository. All three applications are starter projects; the planned wellbeing features in [ARCHITECTURE.md](ARCHITECTURE.md) are not implemented yet.
 
-## Backend
+## Backend (`backend/`)
 
-| Area | Technology |
+| Area | Current project |
 |---|---|
-| Language and build | Java 21, Maven 3.9.x with Maven Wrapper |
-| Application and API | Spring Boot 3.5.x, Spring Web MVC, Jackson, Bean Validation |
-| Authentication | Spring Security, JWT bearer tokens |
-| Database | PostgreSQL 17, Spring Data JPA, Hibernate, Flyway migrations |
-| Live updates | Spring WebSocket, STOMP, Spring Simple Broker |
-| Push notifications | Firebase Admin SDK and Firebase Cloud Messaging (FCM) |
-| Tests | JUnit 5, Mockito, Spring Boot Test |
+| Language and build | Java 21, Maven Wrapper 3.10.3 |
+| Application | Spring Boot 4.2.0 with Spring Web MVC and Spring Security starters |
+| Database | PostgreSQL JDBC driver, Spring Boot Flyway starter, and Flyway PostgreSQL support |
+| Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter context-load test |
+| Other dependency | Lombok annotation processor |
 
-## Android app
+The application currently contains only its Spring Boot entry point and configuration. It has no controllers, authentication flow, entities, or Flyway migrations yet. `application.yaml` reads database settings from environment variables and optionally imports a local `.env` file.
 
-| Area | Technology |
+## Android app (`android-client/`)
+
+| Area | Current project |
 |---|---|
-| Language and build | Kotlin 2.2.21, Gradle Wrapper 8.13, Android Gradle Plugin 8.11.1 |
-| Android SDK | compileSdk 36, targetSdk 36, proposed minSdk 26 |
-| UI | Jetpack Compose, Material 3, Compose Navigation |
-| App state and background work | ViewModel, Coroutines, Flow, WorkManager |
-| Dependency injection | Hilt |
-| Networking | Retrofit, OkHttp, STOMP over WebSocket; STOMP client library still to be selected |
-| Local storage | Room, DataStore |
-| Usage monitoring | Android UsageStatsManager |
-| Push notifications | Firebase Messaging SDK |
-| Tests | JUnit, AndroidX Test, Compose UI Test |
+| Language and build | Kotlin 2.2.10, Gradle Wrapper 9.6.0, Android Gradle Plugin 9.5.3 |
+| Android SDK | `compileSdk` 37, `targetSdk` 37, `minSdk` 24; Java 11 source and target compatibility |
+| UI | Jetpack Compose, Material 3, Activity Compose, AndroidX Core KTX, Lifecycle Runtime KTX; Compose BoM 2026.02.01 |
+| Tests | JUnit 4, AndroidX JUnit, Espresso, Compose UI test dependencies |
 
-## Chrome extension
+The app currently shows the generated Compose greeting screen. Navigation, ViewModels, Room, DataStore, WorkManager, Hilt, networking, usage monitoring, and Firebase Messaging have not been added.
 
-| Area | Technology |
+## Browser extension (`chrome-extension/`)
+
+| Area | Current project |
 |---|---|
-| Language and build | TypeScript 5.x, Vite, npm |
-| Platform | Chrome Manifest V3 |
-| UI and styling | React, Tailwind CSS |
-| Background processing | Extension service worker |
-| Networking | Fetch API, WebSocket, `@stomp/stompjs` |
-| Local storage | IndexedDB, `chrome.storage` |
-| Browser monitoring | Chrome tabs, windows, idle, and webNavigation APIs as needed |
+| Language and build | TypeScript 5.9.3, WXT 0.21.3, npm with `package-lock.json` |
+| UI | React and React DOM 19.2.4, WXT React module, plain CSS |
+| Entry points | WXT popup, background script, and example content script |
+| Browser tooling | `web-ext` 10.5.0; WXT scripts for Chrome and Firefox builds |
 
-## Shared services and configuration
+The extension is still the WXT React starter. Its background script logs a message, the example content script matches Google pages, and the popup shows the starter counter. Tailwind CSS, activity monitoring, local storage, API calls, and WebSocket/STOMP support have not been added. Browser permissions and behavior are currently determined by the WXT starter entry points; no custom Manifest V3 configuration is present.
 
-PostgreSQL stores shared application data. Spring Boot serves the REST API at `/api/v1` and the WebSocket endpoint at `/ws`. Firebase Cloud Messaging sends push signals to Android devices. Local development uses PostgreSQL at `localhost:5432` (database `wellbeing`) and Spring Boot at `http://localhost:8080`; the Android emulator reaches the host through `10.0.2.2:8080`. Production connections use HTTPS and WSS.
+## Local database and configuration
 
-The backend receives database settings, JWT signing credentials, and Firebase credentials through environment configuration. Android and the extension each need an API URL and WebSocket URL. The Android app uses the Firebase project configuration; the backend uses a service account. Keep private keys and real user data out of the repository.
-
-Pin dependency versions when bootstrapping each project. Commit the Maven and Gradle wrappers, the extension's `package-lock.json`, and an `.env.example` for local configuration. Use the Compose and Firebase BoMs for their Android libraries.
+[`compose.yaml`](compose.yaml) defines a PostgreSQL 17 container with a persistent volume and health check. It binds container port 5432 to `127.0.0.1:${POSTGRES_PORT:-5433}`. The root and backend `.env.example` files use database `wellbeing` and host port 5433. The backend reads the same database variables. No shared REST or WebSocket endpoints, JWT setup, or Firebase configuration exist yet.
