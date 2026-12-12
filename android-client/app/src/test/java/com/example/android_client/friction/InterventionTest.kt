@@ -1,9 +1,12 @@
 package com.example.android_client.friction
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import kotlin.random.Random
 
 class InterventionTest {
     private val now = Instant.parse("2026-12-12T18:00:00Z")
@@ -67,5 +70,44 @@ class InterventionTest {
         Intervention.start("one", "app", "App")
             .beginWaiting(now, minutes = 5, openingNumber = 1, challenge = 0)
             .continueAfterWait(now.plusSeconds(29))
+    }
+
+    @Test
+    fun warningLadderTracksLoopCountsAndSegments() {
+        val gate = Intervention.start("one", "ANDROID:tiktok", "TikTok")
+        assertEquals(1, gate.loopCount)
+        val first = gate.dismiss().onPattern("two", gate.appId, gate.appName, now)
+        assertEquals(3, first.loopCount)
+        assertEquals(2, first.warningSegmentsFilled)
+        val final = first.dismiss().onPattern("three", gate.appId, gate.appName, now)
+        assertEquals(4, final.loopCount)
+        assertEquals(3, final.warningSegmentsFilled)
+        val pause = final.tick(now.plusSeconds(120), gate.appId)
+        assertEquals(5, pause?.loopCount)
+        assertEquals(3, pause?.warningSegmentsFilled)
+    }
+
+    @Test
+    fun challengePoolIncludesQuestionnaireRandomizedArrowsAndFourColors() {
+        assertEquals(ChallengeKind.SHORT_QUESTIONNAIRE, ChallengeKind.at(5))
+        assertEquals(listOf("Red", "Blue", "Green", "Yellow"), STROOP_COLORS.map { it.name })
+
+        val random = Random(42)
+        val arrows = (1..20).map { pickArrowPrompt(random) }.toSet()
+        assertTrue(arrows.size > 1)
+        arrows.forEach { prompt ->
+            assertTrue(prompt.opposite in setOf("Up", "Down", "Left", "Right"))
+        }
+
+        repeat(20) {
+            val stroop = pickColorWordPrompt(random)
+            assertNotEquals(stroop.ink.name.uppercase(), stroop.word)
+        }
+
+        val reflection = ChallengeReflection(planned = "Not really", controlLevel = 1, alternative = "Guitar")
+        val formatted = reflection.formatForJournal("TikTok")
+        assertTrue(formatted.contains("TikTok"))
+        assertTrue(formatted.contains("Not really"))
+        assertTrue(formatted.contains("Guitar"))
     }
 }
