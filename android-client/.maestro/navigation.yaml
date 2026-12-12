@@ -1,0 +1,42 @@
+appId: com.example.android_client
+name: Main navigation
+---
+# Google sign-in can't be automated, so debug builds can open an empty test account instead.
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+
+# The app opens on Today, then each tab shows its own screen.
+- assertVisible: "Nothing to show yet"
+- tapOn: "Swaps"
+- assertVisible: "No swaps yet"
+- tapOn: "Journal"
+- assertVisible: "Your journal is empty"
+- tapOn: "Badges"
+- assertVisible: "No badges yet"
+
+# Back from any tab leads to Today.
+- back
+- assertVisible: "Nothing to show yet"
+
+# The gear opens Settings, then the account screen. Neither shows the bottom bar.
+- tapOn: "Settings"
+- assertVisible: "Account and devices"
+- assertNotVisible: "Badges"
+- tapOn: "Account and devices"
+- assertVisible: "You're in, Test account."
+- assertVisible: "Your devices"
+
+# The back arrow returns one screen at a time.
+- tapOn: "Back"
+- assertVisible: "Sign out, or remove a device"
+- tapOn: "Back"
+- assertVisible: "Nothing to show yet"
+
+# Signing out returns to the welcome screen.
+- tapOn: "Settings"
+- tapOn: "Account and devices"
+- tapOn: "Sign out"
+- assertVisible: "Hey, I'm Clem."
+- assertVisible: "Sign in with Google"
