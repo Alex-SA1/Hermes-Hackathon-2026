@@ -2,7 +2,7 @@
 
 Android registration uses Credential Manager to obtain a Google ID token. The backend verifies its signature, issuer, expiration, audience, and a one-time nonce before creating an internal user and a separate Google identity. A returning Google identity signs into the same user. Email is profile data, not an account key; accounts are never linked by matching email alone.
 
-The Android start screen offers **Create account with Google** and **Sign in with Google**. Login uses the same Google verification and one-time challenge but accepts only an existing Google identity. It creates a new session for that internal user without creating another user or identity. An unknown identity receives `401` and can use the registration action.
+The Android start screen offers **Create account with Google** and **Sign in with Google**. Login uses the same Google verification and one-time challenge but accepts only an existing Google identity. It creates a new session for that internal user without creating another user or identity. An unknown identity receives `401` and can use the registration action. Both actions register this Android installation and bind the session to its device record; see [DEVICES.md](DEVICES.md).
 
 ## Required Google configuration
 
@@ -14,7 +14,7 @@ Configure an Android OAuth client for package `com.example.android_client` and t
 
 The Android emulator reaches the host through `10.0.2.2`, which is the debug app's default API host. The Android app does not use local device discovery. Start PostgreSQL with `docker compose up -d postgres`, then run `mvn spring-boot:run` from `backend/` before launching Android from Android Studio. Docker Compose starts PostgreSQL only; it does not start the Spring backend. The challenge endpoint must respond at `http://localhost:8080/api/v1/auth/google/challenges` on the host. A physical phone needs a reachable host API URL supplied with `-PapiBaseUrl=...`.
 
-On Android 17 (API 37), tapping **Continue with Google** against an emulator or LAN API address prompts for Nearby devices access. Allow it: Android requires `ACCESS_LOCAL_NETWORK` for apps targeting API 37 to connect to local addresses such as `10.0.2.2`. Without it, the challenge request times out even though the backend is healthy. This permission is declared only in debug builds and is requested only when the configured API host is on a private network. If denied, allow Nearby devices for Clementine in Android app settings and retry.
+On Android 17 (API 37), starting either Google authentication action against an emulator or LAN API address prompts for Nearby devices access. Allow it: Android requires `ACCESS_LOCAL_NETWORK` for apps targeting API 37 to connect to local addresses such as `10.0.2.2`. Without it, the challenge request times out even though the backend is healthy. This permission is declared only in debug builds and is requested only when the configured API host is on a private network. If denied, allow Nearby devices for Clementine in Android app settings and retry.
 
 If host networking or firewall settings block the emulator's `10.0.2.2` alias, `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-android-local.ps1` is an optional ADB reverse workaround. It starts the local services, forwards device port 8080 to the host, installs a debug build configured for `127.0.0.1`, and launches the app. The forwarding must be renewed after restarting the emulator. Backend logs go to `.local/` when the script starts it.
 
@@ -27,8 +27,8 @@ The registration button is disabled if the Android Web client ID is missing. The
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/v1/auth/google/challenges` | Returns `{ "nonce": "...", "expiresAt": "..." }`. The nonce expires after five minutes and can be consumed once. |
-| `POST /api/v1/auth/google` | Accepts `{ "idToken": "...", "nonce": "..." }`. Returns `201` for a new user or `200` for a returning identity, with `accessToken`, `tokenType`, `expiresAt`, `user`, and `newUser`. Invalid tokens or challenges return `401`. |
-| `POST /api/v1/auth/google/login` | Accepts the same Google token and nonce. Returns `200` and a new session for an existing identity; returns `401` for an unknown identity, invalid token, or challenge. |
+| `POST /api/v1/auth/google` | Accepts `idToken`, `nonce`, and a required `device` descriptor. Returns `201` for a new user or `200` for a returning identity, with `accessToken`, `tokenType`, `expiresAt`, `user`, `deviceId`, and `newUser`. Invalid tokens or challenges return `401`. |
+| `POST /api/v1/auth/google/login` | Accepts the same Google token, nonce, and device descriptor. Returns `200` and a new device-bound session for an existing identity; returns `401` for an unknown identity, invalid token, or challenge. |
 | `GET /api/v1/users/me` | Returns the current user for a valid `Authorization: Bearer <accessToken>` header. |
 | `DELETE /api/v1/auth/sessions/current` | Revokes the current bearer session and returns `204`. |
 

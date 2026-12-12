@@ -19,6 +19,18 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> 
     int revoke(@Param("hash") String hash);
 
     @Modifying
+    @Query("UPDATE AuthSession s SET s.revokedAt = CURRENT_TIMESTAMP " +
+            "WHERE s.deviceId = :deviceId AND s.revokedAt IS NULL")
+    int revokeForDevice(@Param("deviceId") UUID deviceId);
+
+    @Modifying
+    @Query("UPDATE AuthSession s SET s.deviceId = :deviceId " +
+            "WHERE s.tokenHash = :hash AND s.userId = :userId " +
+            "AND s.revokedAt IS NULL AND s.expiresAt > CURRENT_TIMESTAMP")
+    int bindDevice(@Param("hash") String hash, @Param("userId") UUID userId,
+                   @Param("deviceId") UUID deviceId);
+
+    @Modifying
     @Query("DELETE FROM AuthSession s WHERE s.expiresAt < :before")
     int deleteExpiredBefore(@Param("before") Instant before);
 }

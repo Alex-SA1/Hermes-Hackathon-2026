@@ -3,6 +3,7 @@ package system.backend.auth.api;
 import system.backend.auth.application.AuthService;
 import system.backend.auth.application.AuthUnavailableException;
 import system.backend.auth.application.InvalidGoogleTokenException;
+import system.backend.devices.application.DeviceRegistration;
 
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +37,7 @@ public class AuthController {
     @PostMapping("/auth/google")
     public ResponseEntity<AuthService.AuthResponse> google(@RequestBody GoogleRequest request) {
         validateGoogleRequest(request);
-        var result = auth.registerWithGoogle(request.idToken(), request.nonce());
+        var result = auth.registerWithGoogle(request.idToken(), request.nonce(), request.device());
         return ResponseEntity.status(result.newUser() ? HttpStatus.CREATED : HttpStatus.OK)
                 .cacheControl(CacheControl.noStore())
                 .body(result);
@@ -46,7 +47,7 @@ public class AuthController {
     public ResponseEntity<AuthService.AuthResponse> googleLogin(@RequestBody GoogleRequest request) {
         validateGoogleRequest(request);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(auth.loginWithGoogle(request.idToken(), request.nonce()));
+                .body(auth.loginWithGoogle(request.idToken(), request.nonce(), request.device()));
     }
 
     private void validateGoogleRequest(GoogleRequest request) {
@@ -78,5 +79,5 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", ex.getMessage()));
     }
 
-    public record GoogleRequest(String idToken, String nonce) { }
+    public record GoogleRequest(String idToken, String nonce, DeviceRegistration device) { }
 }
