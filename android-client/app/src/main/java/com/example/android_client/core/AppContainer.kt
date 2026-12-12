@@ -30,6 +30,10 @@ class AppContainer(private val context: Context) {
     fun visibleData(userId: String): Flow<AccountData> =
         demoMode.enabled.map { demo -> if (demo) demoMode.data else accountData(userId) }
 
+    /** The small values that go with [visibleData]. */
+    fun visiblePreferences(userId: String): Flow<AccountPreferences> =
+        demoMode.enabled.map { demo -> if (demo) demoMode.accountPreferences else AccountPreferences(context, userId) }
+
     private fun openDatabase(name: String) =
         Room.databaseBuilder(context, ClementineDatabase::class.java, name).build()
 }
