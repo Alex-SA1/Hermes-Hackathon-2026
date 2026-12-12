@@ -48,10 +48,16 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
-import com.example.android_client.auth.ApiException
 import com.example.android_client.auth.AuthApi
 import com.example.android_client.auth.RegisteredUser
 import com.example.android_client.auth.SecureSessionStore
+import com.example.android_client.device.DeviceApi
+import com.example.android_client.device.DeviceIdentityStore
+import com.example.android_client.device.DeviceManagementContent
+import com.example.android_client.device.DeviceUiState
+import com.example.android_client.device.RegisteredDevice
+import com.example.android_client.network.ApiClient
+import com.example.android_client.network.ApiException
 import com.example.android_client.ui.theme.AndroidclientTheme
 import com.example.android_client.ui.theme.Clementine
 import com.example.android_client.ui.theme.Peach
@@ -62,10 +68,14 @@ import java.net.URI
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
-    private val api = AuthApi()
+    private val apiClient = ApiClient()
+    private val api = AuthApi(apiClient)
+    private val deviceApi = DeviceApi(apiClient)
+    private val deviceIdentity by lazy { DeviceIdentityStore(applicationContext) }
     private val sessionStore by lazy { SecureSessionStore(applicationContext) }
     private val credentials by lazy { CredentialManager.create(this) }
     private var screen by mutableStateOf<RegistrationState>(RegistrationState.Loading)
+    private var deviceUi by mutableStateOf(DeviceUiState())
     private var afterLocalNetworkPermission: (() -> Unit)? = null
     private var onLocalNetworkPermissionDenied: (() -> Unit)? = null
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -84,12 +94,15 @@ class MainActivity : ComponentActivity() {
                 Scaffold { padding ->
                     RegistrationContent(
                         state = screen,
+                        deviceState = deviceUi,
                         configured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank(),
                         onRegister = { authenticate(GoogleAuthMode.REGISTER) },
                         onLogin = { authenticate(GoogleAuthMode.LOGIN) },
                         onRetryAuth = ::authenticate,
                         onRetry = ::restore,
                         onSignOut = ::signOut,
+                        onRefreshDevices = ::refreshDevices,
+                        onRemoveDevice = ::removeDevice,
                         modifier = Modifier.padding(padding),
                     )
                 }
@@ -113,7 +126,10 @@ class MainActivity : ComponentActivity() {
                     onDenied = { screen = RegistrationState.Error("Allow Nearby devices access to connect to the local development server.", true) },
                 )) return@launch
             try {
-                screen = RegistrationState.SignedIn(api.me(token))
+                val user = api.me(token)
+                deviceApi.registerCurrent(token, deviceIdentity.descriptor())
+                screen = RegistrationState.SignedIn(user)
+                refreshDevices()
                 Log.i("ClemRegistration", "Session restore finished result=authenticated")
             } catch (ex: ApiException) {
                 Log.w("ClemRegistration", "Session restore failed httpStatus=${ex.status}")
@@ -156,14 +172,16 @@ class MainActivity : ComponentActivity() {
                 val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
                 Log.i("ClemRegistration", "requestId=$requestId Google credential received")
                 stage = "server-exchange"
+                val descriptor = deviceIdentity.descriptor()
                 val session = when (mode) {
-                    GoogleAuthMode.REGISTER -> api.register(idToken, nonce, requestId)
-                    GoogleAuthMode.LOGIN -> api.login(idToken, nonce, requestId)
+                    GoogleAuthMode.REGISTER -> api.register(idToken, nonce, descriptor, requestId)
+                    GoogleAuthMode.LOGIN -> api.login(idToken, nonce, descriptor, requestId)
                 }
                 Log.i("ClemRegistration", "requestId=$requestId server session received")
                 stage = "session-storage"
                 sessionStore.save(session.accessToken)
                 screen = RegistrationState.SignedIn(session.user)
+                refreshDevices()
                 Log.i("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} completed")
             } catch (_: GetCredentialCancellationException) {
                 Log.i("ClemRegistration", "requestId=$requestId Google chooser cancelled")
@@ -215,17 +233,77 @@ class MainActivity : ComponentActivity() {
             try {
                 if (token != null) api.logout(token)
                 sessionStore.clear()
+                deviceUi = DeviceUiState()
                 try { credentials.clearCredentialState(ClearCredentialStateRequest()) } catch (_: Exception) { }
                 screen = RegistrationState.SignedOut
             } catch (ex: ApiException) {
                 if (ex.status == 401) {
                     sessionStore.clear()
+                    deviceUi = DeviceUiState()
                     screen = RegistrationState.SignedOut
                 } else {
                     screen = signedIn.copy(error = "Could not sign out. Please try again when connected.")
                 }
             } catch (_: Exception) {
                 screen = signedIn.copy(error = "Could not sign out. Please try again when connected.")
+            }
+        }
+    }
+
+    private fun refreshDevices() {
+        if (screen !is RegistrationState.SignedIn) return
+        deviceUi = deviceUi.copy(loading = true, error = null)
+        lifecycleScope.launch {
+            val token = sessionStore.read() ?: run {
+                screen = RegistrationState.SignedOut
+                return@launch
+            }
+            try {
+                deviceUi = DeviceUiState(devices = deviceApi.list(token), loading = false)
+            } catch (ex: ApiException) {
+                if (ex.status == 401) {
+                    sessionStore.clear()
+                    screen = RegistrationState.SignedOut
+                } else {
+                    deviceUi = deviceUi.copy(loading = false, error = "Could not load devices. Please try again.")
+                }
+            } catch (ex: Exception) {
+                Log.e("ClemDevices", "Device list failed type=${ex.javaClass.simpleName}")
+                deviceUi = deviceUi.copy(loading = false, error = "Could not load devices. Please try again.")
+            }
+        }
+    }
+
+    private fun removeDevice(device: RegisteredDevice) {
+        if (screen !is RegistrationState.SignedIn || deviceUi.removingId != null) return
+        deviceUi = deviceUi.copy(removingId = device.id, error = null)
+        lifecycleScope.launch {
+            val token = sessionStore.read() ?: run {
+                screen = RegistrationState.SignedOut
+                return@launch
+            }
+            try {
+                deviceApi.remove(token, device.id)
+                Log.i("ClemDevices", "Device removed id=${device.id} current=${device.current}")
+                if (device.current) {
+                    sessionStore.clear()
+                    deviceUi = DeviceUiState()
+                    try { credentials.clearCredentialState(ClearCredentialStateRequest()) } catch (_: Exception) { }
+                    screen = RegistrationState.SignedOut
+                } else {
+                    deviceUi = deviceUi.copy(removingId = null)
+                    refreshDevices()
+                }
+            } catch (ex: ApiException) {
+                if (ex.status == 401) {
+                    sessionStore.clear()
+                    screen = RegistrationState.SignedOut
+                } else {
+                    deviceUi = deviceUi.copy(removingId = null, error = "Could not remove device. Please try again.")
+                }
+            } catch (ex: Exception) {
+                Log.e("ClemDevices", "Device removal failed type=${ex.javaClass.simpleName}")
+                deviceUi = deviceUi.copy(removingId = null, error = "Could not remove device. Please try again.")
             }
         }
     }
@@ -244,12 +322,15 @@ private sealed interface RegistrationState {
 @Composable
 private fun RegistrationContent(
     state: RegistrationState,
+    deviceState: DeviceUiState,
     configured: Boolean,
     onRegister: () -> Unit,
     onLogin: () -> Unit,
     onRetryAuth: (GoogleAuthMode) -> Unit,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    onRefreshDevices: () -> Unit,
+    onRemoveDevice: (RegisteredDevice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -299,6 +380,7 @@ private fun RegistrationContent(
                 }
                 Spacer(Modifier.height(24.dp))
                 OutlinedButton(onClick = onSignOut) { Text("Sign out") }
+                DeviceManagementContent(deviceState, onRefreshDevices, onRemoveDevice)
             }
             is RegistrationState.Error -> {
                 Text(state.message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)

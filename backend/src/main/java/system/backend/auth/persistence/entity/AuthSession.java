@@ -16,6 +16,8 @@ public class AuthSession {
     private UUID id;
     @Column(name = "user_id", nullable = false)
     private UUID userId;
+    @Column(name = "device_id")
+    private UUID deviceId;
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "token_hash", nullable = false, unique = true, length = 64, columnDefinition = "char(64)")
     private String tokenHash;
@@ -28,13 +30,15 @@ public class AuthSession {
 
     protected AuthSession() { }
 
-    public AuthSession(UUID userId, String tokenHash, Instant expiresAt) {
+    public AuthSession(UUID userId, UUID deviceId, String tokenHash, Instant expiresAt) {
         this.id = UUID.randomUUID();
         this.userId = userId;
+        this.deviceId = deviceId;
         this.tokenHash = tokenHash;
         this.createdAt = Instant.now();
         this.expiresAt = expiresAt;
     }
 
     public UUID getUserId() { return userId; }
+    public UUID getDeviceId() { return deviceId; }
 }

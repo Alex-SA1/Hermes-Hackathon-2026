@@ -1,6 +1,6 @@
 # Technology stack
 
-This document records the stack in the projects currently created in this repository. All three applications are starter projects; the planned wellbeing features in [ARCHITECTURE.md](ARCHITECTURE.md) are not implemented yet.
+This document records the stack in the projects currently created in this repository. Authentication and device management are implemented in the backend and Android app; the broader wellbeing features in [ARCHITECTURE.md](ARCHITECTURE.md) remain planned.
 
 ## Backend (`backend/`)
 
@@ -13,7 +13,7 @@ This document records the stack in the projects currently created in this reposi
 | Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter token verification and PostgreSQL integration tests |
 | Other dependency | Lombok annotation processor |
 
-The backend now has Google registration endpoints, a session-protected current-user endpoint, and the first Flyway migration. The identity tables are separate from internal users. Other product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.
+The backend has Google registration and login, device-bound sessions, a current-user endpoint, and device management APIs. Flyway manages the user, identity, session, and registered-device tables; the identity tables are separate from internal users. Other product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.
 
 ## Android app (`android-client/`)
 
@@ -25,7 +25,7 @@ The backend now has Google registration endpoints, a session-protected current-u
 | Google registration | Credential Manager 1.6.0 and Google ID SDK 1.1.1; Android Keystore for local session token storage |
 | Tests | JUnit 4, AndroidX JUnit, Espresso, Compose UI test dependencies |
 
-The app now shows a Clementine welcome and Google registration screen. It exchanges the Google ID token with the backend, restores its session on launch, and supports sign-out. Navigation, ViewModels, Room, DataStore, WorkManager, Hilt, usage monitoring, and Firebase Messaging have not been added.
+The app shows a Clementine welcome screen with Google registration and login. It exchanges the Google ID token with the backend, restores its session on launch, registers its installation, lists and removes account devices, and supports sign-out. Navigation, ViewModels, Room, DataStore, WorkManager, Hilt, usage monitoring, and Firebase Messaging have not been added.
 
 ## Browser extension (`chrome-extension/`)
 
@@ -41,4 +41,4 @@ The extension is still the WXT React starter. `wxt.config.ts` enables the React 
 
 ## Local database and configuration
 
-[`compose.yaml`](compose.yaml) defines a PostgreSQL 17 container with a persistent volume and health check. It binds container port 5432 to `127.0.0.1:${POSTGRES_PORT:-5433}`. The root and backend `.env.example` files use database `wellbeing` and host port 5433. The registration setup is documented in [REGISTER.md](REGISTER.md). Shared behavior APIs, WebSocket endpoints, and Firebase configuration do not exist yet.
+[`compose.yaml`](compose.yaml) defines a PostgreSQL 17 container with a persistent volume and health check. It binds container port 5432 to `127.0.0.1:${POSTGRES_PORT:-5433}`. The root and backend `.env.example` files use database `wellbeing` and host port 5433. Authentication and device management are documented in [REGISTER.md](REGISTER.md) and [DEVICES.md](DEVICES.md). Shared behavior APIs, WebSocket endpoints, and Firebase configuration do not exist yet.

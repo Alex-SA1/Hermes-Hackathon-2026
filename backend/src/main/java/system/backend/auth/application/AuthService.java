@@ -2,12 +2,12 @@ package system.backend.auth.application;
 
 import system.backend.auth.persistence.entity.AppUser;
 import system.backend.auth.persistence.entity.AuthChallenge;
-import system.backend.auth.persistence.entity.AuthSession;
 import system.backend.auth.persistence.entity.ExternalIdentity;
 import system.backend.auth.persistence.repository.AppUserRepository;
 import system.backend.auth.persistence.repository.AuthChallengeRepository;
-import system.backend.auth.persistence.repository.AuthSessionRepository;
 import system.backend.auth.persistence.repository.ExternalIdentityRepository;
+import system.backend.devices.application.DeviceRegistration;
+import system.backend.devices.application.DeviceService;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -28,17 +28,19 @@ public class AuthService {
     private final AppUserRepository users;
     private final ExternalIdentityRepository identities;
     private final AuthChallengeRepository challenges;
-    private final AuthSessionRepository sessions;
+    private final AuthSessionService sessions;
+    private final DeviceService devices;
     private final GoogleTokenVerifier googleVerifier;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(AppUserRepository users, ExternalIdentityRepository identities,
-                       AuthChallengeRepository challenges, AuthSessionRepository sessions,
-                       GoogleTokenVerifier googleVerifier) {
+                       AuthChallengeRepository challenges, AuthSessionService sessions,
+                       DeviceService devices, GoogleTokenVerifier googleVerifier) {
         this.users = users;
         this.identities = identities;
         this.challenges = challenges;
         this.sessions = sessions;
+        this.devices = devices;
         this.googleVerifier = googleVerifier;
     }
 
@@ -51,16 +53,17 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse registerWithGoogle(String idToken, String nonce) {
-        return authenticateWithGoogle(idToken, nonce, true);
+    public AuthResponse registerWithGoogle(String idToken, String nonce, DeviceRegistration device) {
+        return authenticateWithGoogle(idToken, nonce, device, true);
     }
 
     @Transactional
-    public AuthResponse loginWithGoogle(String idToken, String nonce) {
-        return authenticateWithGoogle(idToken, nonce, false);
+    public AuthResponse loginWithGoogle(String idToken, String nonce, DeviceRegistration device) {
+        return authenticateWithGoogle(idToken, nonce, device, false);
     }
 
-    private AuthResponse authenticateWithGoogle(String idToken, String nonce, boolean createIfMissing) {
+    private AuthResponse authenticateWithGoogle(String idToken, String nonce,
+                                                DeviceRegistration device, boolean createIfMissing) {
         GoogleIdentity google = googleVerifier.verify(idToken, nonce);
         int consumed = challenges.consume(TokenDigests.sha256(nonce));
         if (consumed != 1) {
@@ -92,10 +95,11 @@ public class AuthService {
 
         String accessToken = randomToken();
         Instant expiresAt = Instant.now().plus(SESSION_LIFETIME);
-        sessions.save(new AuthSession(user.getId(), TokenDigests.sha256(accessToken), expiresAt));
+        UUID deviceId = devices.registerForSignIn(user.getId(), device);
+        sessions.create(user.getId(), deviceId, accessToken, expiresAt);
         log.info("Google authentication completed flow={} newUser={} sessionExpiresAt={}",
                 createIfMissing ? "register" : "login", newUser, expiresAt);
-        return new AuthResponse(accessToken, "Bearer", expiresAt, user(user.getId()), newUser);
+        return new AuthResponse(accessToken, "Bearer", expiresAt, user(user.getId()), deviceId, newUser);
     }
 
     @Transactional(readOnly = true)
@@ -108,14 +112,13 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public UUID userForSession(String accessToken) {
-        return sessions.findByTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
-                TokenDigests.sha256(accessToken), Instant.now()).map(AuthSession::getUserId).orElse(null);
+        return sessions.userForToken(accessToken);
     }
 
     @Transactional
     public void revokeSession(String accessToken) {
-        int revoked = sessions.revoke(TokenDigests.sha256(accessToken));
-        log.info("Session revocation completed revoked={}", revoked == 1);
+        boolean revoked = sessions.revokeToken(accessToken);
+        log.info("Session revocation completed revoked={}", revoked);
     }
 
     private String randomToken() {
@@ -127,5 +130,5 @@ public class AuthService {
     public record ChallengeResponse(String nonce, Instant expiresAt) { }
     public record UserResponse(UUID id, String displayName, String email) { }
     public record AuthResponse(String accessToken, String tokenType, Instant expiresAt,
-                               UserResponse user, boolean newUser) { }
+                               UserResponse user, UUID deviceId, boolean newUser) { }
 }
