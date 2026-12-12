@@ -14,7 +14,7 @@ An Android-first digital wellbeing app for young people under 30. It prevents pr
 
 ## 2. Positioning and differentiators
 
-- **Privacy is the core promise from day one.** No selling data, no analytics resale, no targeted ads. The user owns and manages their data. People won't fix their issues with an app that sells those issues to the highest bidder.
+- **Privacy is the core promise from day one.** No selling data, no analytics resale, no targeted ads. The user owns and manages their data. **Local-first:** data is stored and processed on the user's own devices; our servers only sign users in and relay end-to-end encrypted data they cannot read. People won't fix their issues with an app that sells those issues to the highest bidder.
 - **We fix the source.** Competitors block or redirect in the moment. We detect patterns over time and explain triggers.
 - **Pattern detection:** loops, late night, app switching, substitution, workaholism, money apps.
 - **Therapist report:** no competitor has it.
@@ -34,7 +34,7 @@ Competitors: "Nudge: Focus in Real Life" and "Nudge: Focus & App Blocker" (iOS),
 - Friction is never always-on, only when use is compulsive. Block only in very bad cases, and always warn first.
 - Internal severity score is never shown as a %.
 - Fixed bedtime and work hours are set by the user.
-- Usage syncs to a backend (ecosystem). The phone is the main dashboard. The PC/Chrome extension sends data and shows a small view.
+- Local-first. Data lives on the user's devices. The phone is the main dashboard and the source of truth. The Chrome extension sends encrypted events to the phone through our relay and shows a small view.
 - Demo: seeded fake history plus a demo mode.
 - No arbitrary thresholds. Every threshold must be backed by a citable study (research in progress).
 - UI follows Material Design 3, with an orange palette.
@@ -54,7 +54,7 @@ Competitors: "Nudge: Focus in Real Life" and "Nudge: Focus & App Blocker" (iOS),
 
 - Tells users what is wrong and guides them toward better patterns.
 - **Suggests** changes to app settings. One easy tap applies them, with a before/after preview of what changes.
-- ⚠️ **Open decision:** is the model the user's own (local, not in the cloud) or company-hosted ("processed, never stored")? Pick one before the pitch.
+- ⚠️ **Open decision:** a small on-device model (fully local, but heavy on a phone) or a company-hosted model ("processed, never stored", the one exception to local-first). Pick one before the pitch.
 
 ---
 
@@ -69,9 +69,11 @@ Competitors: "Nudge: Focus in Real Life" and "Nudge: Focus & App Blocker" (iOS),
 
 ## 7. Architecture (summary)
 
-- **Android** (Kotlin, Compose, M3, Room, DataStore, WorkManager, UsageStatsManager) and the **Chrome extension** (WXT, React, TS) both talk to one **Spring Boot backend** (Java 21) over REST and STOMP/WebSocket. FCM is used for push. PostgreSQL with Flyway.
-- Backend is organized by feature. Each feature owns its API, logic and persistence. DTOs, not entities. Low coupling, high cohesion.
-- Sync: clients send events with a unique ID, the backend stores the event and its change in one transaction, signals other clients, and each client fetches changes after its saved cursor.
+- **Local-first.** Data is stored and processed on the device. **Android** (Kotlin, Compose, M3, Room, DataStore, WorkManager, UsageStatsManager) is the source of truth: Room holds all user data, and detection, friction, dashboard, badges and the therapist report all run on the phone.
+- **Spring Boot backend** (Java 21, PostgreSQL, Flyway) is only auth, the device list, and an **end-to-end encrypted relay**. It stores no readable user data and cannot decrypt what it relays. FCM and STOMP/WebSocket only signal that something is waiting.
+- **Chrome extension** (WXT, React, TS) encrypts its events and sends them to the phone through the relay.
+- Relay: a device encrypts a payload, uploads it with a unique ID, the relay queues it for the user's other devices and signals them, each device fetches, decrypts and acknowledges it, then the relay deletes it.
+- Known trade-offs: a lost phone loses history unless we add an encrypted backup; devices must exchange keys when paired; the AI coach's hosting is still open (§5).
 - **Shared object:** every feature reads `PatternEvent {app, pattern, time, severity}` plus check-in answers. Badges and stats use the same events.
 - Full docs: repo `ARCHITECTURE.md` and `TECHNOLOGY-STACK.md` (github.com/Alex-SA1/Hermes-Hackathon-2026).
 
@@ -79,8 +81,8 @@ Competitors: "Nudge: Focus in Real Life" and "Nudge: Focus & App Blocker" (iOS),
 
 ## 8. Way of working
 
-- Feature-driven. Each feature is built end to end on the backend and Android. Chrome comes last as a port.
-- One coder builds the foundation (schema, auth, sync) with AI. Features plug in after that.
+- Feature-driven. Each feature is built end to end on Android (Room + on-device logic). The backend only changes for auth and the relay. Chrome comes last as a port.
+- One coder builds the foundation (auth, relay, encryption, Room) with AI. Features plug in after that.
 - Not blind vibe coding: everyone must understand the code. Non-technical members use guided chats to learn which code does what.
 - Tasks are not assigned by name. Anyone can pick up a feature.
 
@@ -89,16 +91,18 @@ Competitors: "Nudge: Focus in Real Life" and "Nudge: Focus & App Blocker" (iOS),
 ## 9. Task list
 
 
-Each feature = backend + Android. ⭐ = on the demo path, build first within its wave.
+Each feature lives on Android (Room, on-device logic); the backend is only auth + encrypted relay. ⭐ = on the demo path, build first within its wave.
 
 ### Wave 0: Foundation (blocks everything)
-- [ ] Data model + Flyway schema: User, Device, AppClass, PatternEvent `{app, pattern, time, severity}`, CheckIn, JournalEntry, Settings
+- [ ] Server schema (Flyway): User, Device, encrypted relay queue only
 - [ ] Auth: register/login, JWT
-- [ ] Sync: event upload with unique ID, change cursor, WebSocket/FCM signal
+- [ ] Relay: encrypted envelope upload with unique ID, fetch + acknowledge, WebSocket/FCM signal
+- [ ] Client-side encryption: per-user keys in Android Keystore, key exchange when pairing a device
 - [ ] Android shell: navigation, M3 orange theme, Room, repositories
+- [ ] Room schema = source of truth: AppClass, PatternEvent `{app, pattern, time, severity}`, CheckIn, JournalEntry, Settings
 - [ ] ⭐ Demo mode: seeded 2-week fake history + "trigger pattern" button
 
-### Wave 1: Detection (everything reads its events)
+### Wave 1: Detection (runs on the phone; everything reads its events)
 - [ ] Usage Access onboarding screen
 - [ ] Always-on UsageStats collector service
 - [ ] App risk classes (high / medium / safe) + manual "mark as compulsive"
@@ -151,16 +155,16 @@ Each feature = backend + Android. ⭐ = on the demo path, build first within its
 ### AI coach (freemium)
 - [ ] Chat screen with access to stats, patterns, check-ins
 - [ ] ⭐ Suggested change card → one-tap apply with before/after preview
-- [ ] Relay endpoint to company-hosted model, no storage
+- [ ] Model hosting (open decision, §5): small on-device model, or relay to a company-hosted model that processes and never stores
 
 ### Therapist report
 - [ ] ⭐ "Since last session" summary: episodes, urges resisted, trend
 - [ ] Patterns linked to check-in context
 - [ ] Notable days timeline
-- [ ] Custom date range, private entries filtered, clean export
+- [ ] Custom date range, private entries filtered, clean export, generated and exported on the device
 
 ### Wave 4: Chrome extension (mandatory, last)
-- [ ] Port tracking: tab/focus/idle → PatternEvent
+- [ ] Port tracking: tab/focus/idle → encrypted events sent to the phone through the relay
 - [ ] Popup: at-a-glance stats
 - [ ] Port whichever friction screens work in the browser
 
@@ -171,7 +175,7 @@ Pomodoro/focus mode · YouTube thumbnail overlay · habits/sleep/water · points
 
 ## 10. Open items
 
-- [ ] Decide AI hosting: user-owned local model vs company-hosted relay
+- [ ] Decide AI hosting: small on-device model vs company-hosted "processed, never stored"
 - [ ] Confirm the name "Clementine"
 - [ ] Remove "points" from ARCHITECTURE.md (deferred)
 - [ ] Fill in the business canvas

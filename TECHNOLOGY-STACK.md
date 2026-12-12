@@ -1,5 +1,7 @@
 # Technology stack
 
+> The target architecture is local-first: Room on Android is the source of truth and the backend becomes auth plus an encrypted relay. See [ARCHITECTURE.md](ARCHITECTURE.md). The tables below record what exists today.
+
 This document records the stack in the projects currently created in this repository. Authentication, device management, and sync are implemented in the backend and Android app; the broader wellbeing features in [ARCHITECTURE.md](ARCHITECTURE.md) remain planned.
 
 ## Backend (`backend/`)

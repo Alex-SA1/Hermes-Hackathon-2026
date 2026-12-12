@@ -1,5 +1,7 @@
 # Wellbeing foundation data model
 
+> **Moving to local-first.** This page describes what V1-V4 implement today. Under the local-first architecture in [ARCHITECTURE.md](ARCHITECTURE.md), apps, classes, pattern events, check-ins, journal entries, and settings move to Room on the phone. The server keeps only users, identities, sessions, devices, push tokens, and an encrypted relay queue.
+
 Flyway migrations own the PostgreSQL schema. V1 defines internal users, external login identities, challenges, and sessions. V2 defines registered devices. V3 adds the wellbeing foundation records below. V4 adds sync streams, changes, and device push tokens. Spring Data JPA maps these tables, and Hibernate validates mappings without creating or changing tables. Event upload and sync are implemented; detection, settings, journal, check-in, and reporting APIs remain separate features.
 
 | Record | Purpose and ownership |

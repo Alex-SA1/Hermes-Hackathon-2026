@@ -1,5 +1,7 @@
 # Synchronization contract
 
+> **Moving to local-first.** This page describes the sync that is implemented today, where the backend stores readable pattern events. Under [ARCHITECTURE.md](ARCHITECTURE.md) it is replaced by an end-to-end encrypted relay: devices upload ciphertext envelopes, the relay queues and signals, and target devices fetch, decrypt, and acknowledge. The unique-ID retries and WebSocket/FCM signals stay; readable resources and the change stream go.
+
 The backend is authoritative for permitted shared records. Each client stores outgoing writes and its incoming cursor locally. Clients may miss WebSocket or FCM signals; they always recover through REST catch-up. The current Android app has no usage detector yet, so `PatternEventOutbox.enqueue` is the integration point for that future feature.
 
 ## HTTP API

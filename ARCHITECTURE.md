@@ -1,59 +1,75 @@
 # Application architecture
 
-This is the proposed architecture for the digital wellbeing app. Android and Chrome monitor activity and apply local rules. A Spring Boot backend stores shared data and synchronizes the clients through PostgreSQL.
+Clementine is **local-first**. The user's data is stored and processed on their own devices. The Android phone is the source of truth: it collects usage, runs detection, shows interventions, and builds the dashboard, badges, journal, and therapist report. The Spring Boot backend only signs users in, keeps the device list, and relays end-to-end encrypted messages between the user's devices. It cannot read what it relays.
 
 ```mermaid
 flowchart LR
-  A[Android app] <-->|REST and STOMP/WebSocket| B[Spring Boot backend]
-  C[Chrome extension] <-->|REST and STOMP/WebSocket| B
-  B --> D[(PostgreSQL)]
+  A[Android app<br/>Room = source of truth] <-->|Encrypted envelopes over REST and STOMP/WebSocket| B[Spring Boot relay]
+  C[Chrome extension] <-->|Encrypted envelopes| B
+  B --> D[(PostgreSQL:<br/>users, devices, relay queue)]
   B --> E[Firebase Cloud Messaging]
-  E -->|Push signal| A
+  E -->|Push signal, no content| A
 ```
 
-## Backend
+## Why local-first
 
-The backend is one Spring Boot application and one deployment. Google registration verifies an ID token and issues a revocable opaque bearer session. Internal users and external login identities are separate records so other identity providers can be added without changing user IDs. The remaining REST endpoints, shared records, and STOMP or FCM change signals are proposed. Flyway manages database changes.
+- **Privacy is the product.** Usage patterns, check-ins, and journal entries never leave the user's devices in readable form. There is nothing on our servers to sell, leak, or hand over.
+- **Simpler GDPR story.** The server holds only account data (internal user ID, Google identity, device list) and ciphertext it cannot decrypt. Detection and reports run on the device, so there is no server-side profiling of the user.
+- **Works offline.** Detection and friction never wait for the network.
 
-Organize backend code by feature. The main responsibilities are:
+Trade-offs we accept and plan for:
+
+| Trade-off | Plan |
+|---|---|
+| Losing the phone loses history | Optional encrypted backup, with the key held by the user. Later feature. |
+| Cross-device sync needs keys on each device | Devices exchange keys when a new device is paired from the phone. |
+| The AI coach needs a model | **Open decision:** a small on-device model, or a company-hosted model that processes and never stores. See master-prompt.md. |
+
+## Backend (relay)
+
+The backend is one Spring Boot application and one deployment. It has three jobs:
 
 | Feature | Responsibility |
 |---|---|
-| Identity and devices | Users, authentication, registered devices, push tokens |
-| Monitoring and behavior | Accept usage events, correlate activity across devices, evaluate shared rules |
-| Interventions and habits | Nudges, cooldowns, check-ins, goals, and completions |
-| Reflection and analytics | Permitted history, usage summaries, and dashboards |
-| Gamification | Badges and personal records, without points or XP |
-| Sync and notifications | Change history, cursors, WebSocket signals, and FCM delivery |
+| Identity and devices | Google registration, opaque bearer sessions, registered devices, push tokens |
+| Relay | Accept encrypted envelopes from one of the user's devices, queue them for the user's other devices, delete them once every target device has acknowledged them |
+| Signals | WebSocket and FCM hints that new envelopes are waiting |
 
-Each feature owns its API, application logic, and persistence code. Controllers call application services; services coordinate transactions and use Spring Data JPA repositories for persistence. Flyway owns the schema, and Hibernate validates entity mappings without creating tables. API responses use DTOs rather than JPA entities. Features interact through their application APIs or events. A user-controlled therapist export is a possible later feature.
+Google registration verifies an ID token and issues a revocable opaque bearer session. Internal users and external login identities are separate records so other identity providers can be added without changing user IDs. Flyway manages the schema.
 
-Within `backend/src/main/java/system/backend/<feature>`, code is grouped by responsibility: `api` contains controllers and HTTP error mapping; `application` contains orchestration and transaction boundaries; `domain` contains feature concepts when needed; `persistence/entity` contains JPA mappings; and `persistence/repository` contains Spring Data repositories and database-specific queries. Authentication also has `security` for the bearer filter and route policy. Controllers do not perform persistence, services do not embed SQL, and JPA entities do not become API responses. New features should use this grouped structure when they grow beyond a few classes.
+The backend does not evaluate rules, generate reports, or store pattern events, check-ins, journal entries, or settings in readable form. An envelope carries only routing metadata in clear text: sender device, target device, a client UUID for deduplication, a size, and timestamps. The payload is ciphertext.
 
-The device feature follows the same feature-first package structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Authentication links each new session to a device; removing a device revokes its sessions. Android provides the management UI. The extension has no sign-in yet, but the backend accepts its platform and device type when that client flow is added. See [DEVICES.md](DEVICES.md).
+Within `backend/src/main/java/system/backend/<feature>`, code is grouped by responsibility: `api` contains controllers and HTTP error mapping; `application` contains orchestration and transaction boundaries; `domain` contains feature concepts when needed; `persistence/entity` contains JPA mappings; and `persistence/repository` contains Spring Data repositories and database-specific queries. Authentication also has `security` for the bearer filter and route policy. Controllers do not perform persistence, services do not embed SQL, and JPA entities do not become API responses.
 
-The remaining foundation schema is in Flyway V3. It adds user-scoped apps and classifications, pattern events with related apps, check-ins, journal entries, and user settings. Each has a JPA mapping in its own feature package (`apps`, `patterns`, `reflection`, or `settings`). Cross-account references are rejected by composite foreign keys. Flyway V4 adds a serialized per-user change stream and device push tokens. Pattern-event upload and sync are implemented; other feature APIs remain planned. See [DATA-MODEL.md](DATA-MODEL.md) and [SYNC.md](SYNC.md).
+Devices follow the same structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Removing a device revokes its sessions and drops its queued envelopes. See [DEVICES.md](DEVICES.md).
+
+**Migration note.** Flyway V3 and V4 currently store apps, pattern events, check-ins, journal entries, settings, and a readable change stream in PostgreSQL. Under this architecture those records move to Room on the phone, and the server-side tables are replaced by an encrypted relay queue. See [DATA-MODEL.md](DATA-MODEL.md) and [SYNC.md](SYNC.md).
 
 ## Android app
 
-The Android app uses Compose for its UI, ViewModels for screen state, and repositories backed by Room for local data. UsageStatsManager collects device usage when the user has granted usage access. Local rules can detect behavior and show interventions without a network connection when Android allows background execution.
+The Android app uses Compose for its UI, ViewModels for screen state, and repositories backed by Room. **Room is the source of truth** for apps and classes, pattern events, check-ins, journal entries, settings, badges, and derived stats. DataStore holds small preferences. UsageStatsManager collects device usage when the user has granted usage access.
 
-The app sends permitted changes to the backend and receives changes through REST, WebSocket signals, and FCM. WorkManager retries pending work. DataStore holds small settings; Room holds structured local data. Monitoring latency and background behavior need testing on actual devices.
+Everything runs on the phone:
+
+- **Detection.** Rules turn raw usage into `PatternEvent {app, pattern, time, severity}` using the user's personal baseline.
+- **Friction and nudges.** The intention gate, challenges, and the warning ladder react to local events with no network round trip.
+- **Dashboard, badges, reflection.** All read local events and check-ins.
+- **Therapist report.** Generated and exported on the device. Private entries are filtered before export. Nothing is uploaded.
+
+The phone also holds the user's encryption keys in the Android Keystore. It encrypts outgoing envelopes, decrypts incoming ones from the Chrome extension, and merges them into Room. WorkManager retries pending envelopes. Monitoring latency and background behavior need testing on actual devices.
 
 ## Chrome extension
 
-The extension uses React and TypeScript for its popup UI, Tailwind CSS for styling, and Vite to build it. The Manifest V3 service worker observes tab, navigation, focus, and idle events through Chrome APIs. Local rules evaluate that activity. The popup provides settings and status. IndexedDB stores structured local data, pending changes, and the sync cursor; `chrome.storage` holds small extension settings.
+The extension uses React and TypeScript for its popup UI and WXT to build it. The Manifest V3 service worker observes tab, navigation, focus, and idle events through Chrome APIs and applies its own local rules for in-browser friction. It turns activity into events, encrypts them with a key received when the extension is paired from the phone, and sends them through the relay. The phone merges them into the user's history. The popup shows a small at-a-glance view from a summary the phone sends back, also encrypted.
 
-The service worker may be suspended, so the extension persists its state and reconnects when it wakes. It fetches missed changes through REST after reconnecting. It does not collect page content unless a feature explicitly requires it.
+IndexedDB stores pending envelopes and local state; `chrome.storage` holds small settings. The service worker may be suspended, so the extension persists its state and fetches missed envelopes when it wakes. It never collects page content.
 
-## Synchronization and data flow
+## Data flow
 
-REST is used to write data and fetch missed changes. STOMP/WebSocket and FCM signal that new changes are available; clients use their saved cursor to fetch those changes. The backend is authoritative for synchronized records, while private local data stays on the device.
+1. A device records activity locally and applies its local rules.
+2. To share something with the user's other devices, it encrypts the payload and uploads an envelope with a unique client UUID so retries do not duplicate it.
+3. The relay stores the envelope and signals the target devices through WebSocket or FCM.
+4. Each target device fetches waiting envelopes, decrypts them, applies them to its local store, and acknowledges them.
+5. The relay deletes an envelope once every target device has acknowledged it.
 
-1. A client records activity locally and applies its local rules.
-2. The client sends permitted events to the backend with a unique event ID so retries do not duplicate them.
-3. The backend stores the event and its sync change in one database transaction.
-4. The backend signals other clients through WebSocket or FCM.
-5. Each client fetches changes after its saved cursor, applies them locally, and advances the cursor.
-
-If a client is offline or misses a signal, it retries pending writes and fetches changes when it reconnects.
+If a device is offline or misses a signal, it retries pending uploads and fetches waiting envelopes when it reconnects.
