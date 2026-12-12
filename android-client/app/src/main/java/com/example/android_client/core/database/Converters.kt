@@ -1,6 +1,7 @@
 package com.example.android_client.core.database
 
 import androidx.room.TypeConverter
+import com.example.android_client.dashboard.ProgressActionType
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -8,6 +9,8 @@ import java.time.LocalTime
 
 /** SQLite only stores numbers and text, so dates and times are translated on the way in and out. */
 class Converters {
+    @TypeConverter fun actionTypeToText(value: ProgressActionType?): String? = value?.name
+    @TypeConverter fun textToActionType(value: String?): ProgressActionType? = value?.let(ProgressActionType::valueOf)
     @TypeConverter fun instantToMillis(value: Instant?): Long? = value?.toEpochMilli()
     @TypeConverter fun millisToInstant(value: Long?): Instant? = value?.let(Instant::ofEpochMilli)
 

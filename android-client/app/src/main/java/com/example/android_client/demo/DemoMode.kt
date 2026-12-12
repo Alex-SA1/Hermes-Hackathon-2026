@@ -37,6 +37,7 @@ class DemoMode(context: Context, private val database: ClementineDatabase) {
         }
         val history = demoHistory(today, zone)
         history.events.forEach { data.patternEvents.record(it) }
+        history.actions.forEach { data.progressActions.record(it) }
         history.checkIns.forEach { data.checkIns.save(it) }
         history.journal.forEach { data.journal.save(it) }
         data.settings.save(history.settings)

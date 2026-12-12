@@ -6,6 +6,8 @@ import androidx.room.TypeConverters
 import com.example.android_client.apps.AppClass
 import com.example.android_client.apps.AppDao
 import com.example.android_client.apps.TrackedApp
+import com.example.android_client.dashboard.ProgressAction
+import com.example.android_client.dashboard.ProgressActionDao
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.patterns.PatternEventDao
 import com.example.android_client.reflection.CheckIn
@@ -23,8 +25,9 @@ import com.example.android_client.settings.UserSettings
     entities = [
         TrackedApp::class, AppClass::class, PatternEvent::class,
         CheckIn::class, JournalEntry::class, UserSettings::class,
+        ProgressAction::class,
     ],
-    version = 1,
+    version = 2,
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
@@ -33,4 +36,5 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun journal(): JournalDao
     abstract fun settings(): SettingsDao
+    abstract fun progressActions(): ProgressActionDao
 }

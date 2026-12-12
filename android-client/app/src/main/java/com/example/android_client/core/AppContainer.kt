@@ -2,6 +2,8 @@ package com.example.android_client.core
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.android_client.core.database.ClementineDatabase
 import com.example.android_client.demo.DemoMode
 import kotlinx.coroutines.flow.Flow
@@ -31,5 +33,18 @@ class AppContainer(private val context: Context) {
         demoMode.enabled.map { demo -> if (demo) demoMode.data else accountData(userId) }
 
     private fun openDatabase(name: String) =
-        Room.databaseBuilder(context, ClementineDatabase::class.java, name).build()
+        Room.databaseBuilder(context, ClementineDatabase::class.java, name)
+            .addMigrations(MIGRATION_1_2).build()
+
+    private companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN goalActivity TEXT")
+                db.execSQL("ALTER TABLE user_settings ADD COLUMN goalSessionMinutes INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS progress_actions (id TEXT NOT NULL PRIMARY KEY, type TEXT NOT NULL, occurredAt INTEGER NOT NULL, patternEventId TEXT, activity TEXT, minutes INTEGER, FOREIGN KEY(patternEventId) REFERENCES pattern_events(id) ON UPDATE NO ACTION ON DELETE SET NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_progress_actions_occurredAt ON progress_actions(occurredAt)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_progress_actions_patternEventId ON progress_actions(patternEventId)")
+            }
+        }
+    }
 }
