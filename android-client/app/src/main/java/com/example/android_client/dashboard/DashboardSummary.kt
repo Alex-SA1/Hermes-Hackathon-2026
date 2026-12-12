@@ -251,8 +251,8 @@ private fun formatPatternInsight(code: String, count: Int, days: Int): String {
 private fun riskBadgeFor(classified: ClassifiedApp?): WatchRiskBadge {
     val appClass = classified?.appClass
     return when {
-        appClass?.categoryCode == AppCategories.MONEY -> WatchRiskBadge.MONEY
-        appClass?.categoryCode == AppCategories.WORK -> WatchRiskBadge.WORK
+        appClass?.riskLevel == RiskLevel.MONEY || appClass?.categoryCode == AppCategories.MONEY -> WatchRiskBadge.MONEY
+        appClass?.riskLevel == RiskLevel.WORK || appClass?.categoryCode == AppCategories.WORK -> WatchRiskBadge.WORK
         appClass?.riskLevel == RiskLevel.HIGH -> WatchRiskBadge.HIGH
         appClass?.riskLevel == RiskLevel.MEDIUM -> WatchRiskBadge.MEDIUM
         else -> WatchRiskBadge.SAFE

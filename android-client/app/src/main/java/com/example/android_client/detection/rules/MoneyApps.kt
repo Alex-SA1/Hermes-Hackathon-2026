@@ -1,6 +1,7 @@
 package com.example.android_client.detection.rules
 
 import com.example.android_client.apps.AppCategories
+import com.example.android_client.apps.RiskLevel
 import com.example.android_client.detection.Session
 import com.example.android_client.detection.Usage
 import com.example.android_client.detection.currentNight
@@ -24,7 +25,7 @@ private const val WEEKLY_RISE = 1.5
  * depositing again.
  */
 fun moneyApps(usage: Usage): List<PatternEvent> =
-    usage.opens.filter { it.category == AppCategories.MONEY && it.isRisky }.groupBy { it.appId }
+    usage.opens.filter { (it.risk == RiskLevel.MONEY || it.category == AppCategories.MONEY) && it.isRisky }.groupBy { it.appId }
         .mapNotNull { (appId, visits) ->
             atNight(usage, appId, visits) ?: quickReturns(usage, appId, visits)
                 ?: weeklyRise(usage, appId, visits) ?: manyOpens(usage, appId, visits)

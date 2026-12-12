@@ -24,8 +24,8 @@ enum class DemoApp(packageName: String, displayName: String, val riskLevel: Risk
     INSTAGRAM("com.instagram.android", "Instagram", RiskLevel.HIGH, "SOCIAL"),
     TIKTOK("com.zhiliaoapp.musically", "TikTok", RiskLevel.HIGH, "SOCIAL"),
     YOUTUBE("com.google.android.youtube", "YouTube", RiskLevel.HIGH, "VIDEO"),
-    GMAIL("com.google.android.gm", "Gmail", RiskLevel.MEDIUM, "WORK"),
-    TRADING("com.example.demo.trading", "Trading app", RiskLevel.MEDIUM, "MONEY");
+    GMAIL("com.google.android.gm", "Gmail", RiskLevel.WORK, "WORK"),
+    TRADING("com.example.demo.trading", "Trading app", RiskLevel.MONEY, "MONEY");
 
     val app = TrackedApp(AppPlatform.ANDROID, packageName, displayName)
 }
