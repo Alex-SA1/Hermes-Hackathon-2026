@@ -11,16 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.SentimentDissatisfied
-import androidx.compose.material.icons.rounded.SentimentNeutral
-import androidx.compose.material.icons.rounded.SentimentSatisfied
-import androidx.compose.material.icons.rounded.SentimentVeryDissatisfied
-import androidx.compose.material.icons.rounded.SentimentVerySatisfied
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -36,7 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,19 +46,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 private val contexts = mapOf("ALONE" to "Alone", "FRIENDS" to "With friends", "WORK" to "At work", "HOBBY" to "Doing a hobby")
-private val moods = mapOf("AWFUL" to "Awful", "MEH" to "Meh", "OKAY" to "Okay", "GOOD" to "Good", "GREAT" to "Great")
 private val localDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 private val localTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 private const val EVENING_HOUR = 20
 private const val INSIGHT_MIN_COUNT = 3
 
-private fun moodIcon(code: String): ImageVector = when (code) {
-    "AWFUL" -> Icons.Rounded.SentimentVeryDissatisfied
-    "MEH" -> Icons.Rounded.SentimentDissatisfied
-    "OKAY" -> Icons.Rounded.SentimentNeutral
-    "GOOD" -> Icons.Rounded.SentimentSatisfied
-    else -> Icons.Rounded.SentimentVerySatisfied
-}
+private fun moodOf(code: String?) = Mood.entries.find { it.code == code }
 
 @Composable
 fun JournalScreen(
@@ -216,7 +203,7 @@ private fun insight(answers: List<CheckIn>): String? {
         .maxByOrNull { it.value }
         ?.takeIf { it.value >= INSIGHT_MIN_COUNT }
         ?.key ?: return null
-    val moodLabel = moods[mood]?.lowercase() ?: return null
+    val moodLabel = moodOf(mood)?.label?.lowercase() ?: return null
     val contextLabel = contexts[context]?.lowercase() ?: return null
     return "You often feel $moodLabel after 8pm when you're $contextLabel. Want a bedtime swap ready for that?"
 }
@@ -225,7 +212,9 @@ private fun insight(answers: List<CheckIn>): String? {
 private fun JournalRow(entry: JournalEntry) {
     Column(Modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            entry.moodCode?.let { Icon(moodIcon(it), contentDescription = moods[it], modifier = Modifier.padding(top = 2.dp)) }
+            moodOf(entry.moodCode)?.let {
+                Icon(painterResource(it.icon), contentDescription = it.label, modifier = Modifier.padding(top = 2.dp))
+            }
             Text(
                 if (entry.isPrivate) "Journal · Private" else "Journal",
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -240,13 +229,18 @@ private fun JournalRow(entry: JournalEntry) {
 private fun CheckInRow(answer: CheckIn, appName: String?) {
     Column(Modifier.padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            answer.moodCode?.let { Icon(moodIcon(it), contentDescription = moods[it], modifier = Modifier.padding(top = 2.dp)) }
+            moodOf(answer.moodCode)?.let {
+                Icon(painterResource(it.icon), contentDescription = it.label, modifier = Modifier.padding(top = 2.dp))
+            }
             Text(
                 "${appName ?: "Check-in"} · ${answer.occurredAt.atZone(ZoneId.systemDefault()).format(localTime)}",
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val selections = listOfNotNull(answer.contextCode?.let { contexts[it] ?: it })
+        val selections = listOfNotNull(
+            answer.contextCode?.let { contexts[it] ?: it },
+            CheckInOutcome.label(answer.outcomeCode),
+        )
         if (selections.isNotEmpty()) Text(selections.joinToString(" · "))
         answer.answerText?.let { Text("“$it”") }
     }
@@ -266,7 +260,7 @@ private fun CheckInEditor(
     onSave: (String, String) -> Unit,
 ) {
     var context by rememberSaveable { mutableStateOf<String?>(null) }
-    var mood by rememberSaveable { mutableStateOf<String?>(null) }
+    var mood by rememberSaveable { mutableStateOf<Mood?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Check in") },
@@ -279,14 +273,14 @@ private fun CheckInEditor(
                     }
                 }
                 Text("How did you feel?")
-                MoodRow(mood) { mood = it }
+                MoodPicker(mood) { mood = it }
                 if (error) Text("Couldn't save your check-in. Try again.", color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             TextButton(
                 enabled = !saving && context != null && mood != null,
-                onClick = { onSave(requireNotNull(context), requireNotNull(mood)) },
+                onClick = { onSave(requireNotNull(context), requireNotNull(mood).code) },
             ) { Text("Save check-in") }
         },
         dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } },
@@ -302,7 +296,7 @@ private fun JournalEditor(
     onSave: (String, String?, Boolean) -> Unit,
 ) {
     var body by rememberSaveable { mutableStateOf(entry?.body.orEmpty()) }
-    var mood by rememberSaveable { mutableStateOf(entry?.moodCode) }
+    var mood by rememberSaveable { mutableStateOf(moodOf(entry?.moodCode)) }
     var private by rememberSaveable { mutableStateOf(entry?.isPrivate ?: true) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -310,7 +304,7 @@ private fun JournalEditor(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Today, overall", style = MaterialTheme.typography.labelLarge)
-                MoodRow(mood) { mood = it }
+                MoodPicker(mood) { mood = it }
                 OutlinedTextField(
                     body, { body = it },
                     label = { Text("What pulled you to your phone today, and what pulled you away?") },
@@ -333,24 +327,10 @@ private fun JournalEditor(
             }
         },
         confirmButton = {
-            TextButton(enabled = !saving && body.isNotBlank(), onClick = { onSave(body.trim(), mood, private) }) {
+            TextButton(enabled = !saving && body.isNotBlank(), onClick = { onSave(body.trim(), mood?.code, private) }) {
                 Text("Save entry")
             }
         },
         dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } },
     )
-}
-
-@Composable
-private fun MoodRow(selected: String?, onSelect: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        moods.keys.forEach { code ->
-            IconButton(onClick = { onSelect(code) }) {
-                Icon(
-                    moodIcon(code), contentDescription = moods[code],
-                    tint = if (code == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
