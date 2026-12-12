@@ -11,12 +11,14 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.android_client.core.AccountPreferences
 import com.example.android_client.device.DeviceApi
 import com.example.android_client.device.DeviceIdentityStore
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.network.ApiClient
 import com.example.android_client.network.ApiException
+import com.example.android_client.onboarding.ONBOARDING_DONE_FLAG
 import com.example.android_client.sync.SyncScheduler
 import com.example.android_client.sync.SyncSocket
 import com.example.android_client.sync.SyncStore
@@ -234,6 +236,8 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     /** Debug builds only: shows the signed-in app without Google or a server, for UI tests. */
     fun openTestAccount() {
         devices = DeviceUiState(loading = false)
+        // UI tests should land on Today, not the onboarding wizard.
+        AccountPreferences(getApplication(), TEST_USER_ID).setFlag(ONBOARDING_DONE_FLAG, true)
         state = SessionState.SignedIn(RegisteredUser(TEST_USER_ID, "Test account", null))
     }
 

@@ -11,6 +11,7 @@ import java.time.LocalTime
 data class UserSettings(
     @PrimaryKey val id: Int = ONLY_ROW,
     val bedtime: LocalTime? = null,
+    val wakeTime: LocalTime? = null,
     /** Null until the user sets work hours: start, end and days are always set together. */
     @Embedded(prefix = "work_") val work: WorkSchedule? = null,
     val goalActivity: String? = null,
