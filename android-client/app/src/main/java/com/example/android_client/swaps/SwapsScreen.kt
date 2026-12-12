@@ -1,14 +1,63 @@
 package com.example.android_client.swaps
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.example.android_client.R
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.ui.components.ClemScreen
-import com.example.android_client.ui.components.EmptyState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+private val swaps = mapOf(
+    "STRETCH" to "Stretch",
+    "WATER" to "Drink water",
+    "WALK" to "Take a short walk",
+)
 
 @Composable
-fun SwapsScreen() {
+fun SwapsScreen(completions: SwapCompletions) {
+    val records by remember(completions) { completions.observeCounts() }.collectAsStateWithLifecycle(emptyList())
+    val counts = records.associate { it.swapCode to it.completions }
+    val suggestion = swaps.keys.filter { it in counts }.maxByOrNull { counts.getValue(it) }
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+
     ClemScreen(title = "Swaps") {
-        EmptyState(R.drawable.ic_swaps, "No swaps yet",
-            "Swaps are small things to do instead of scrolling. The ones you try will show up here.")
+        if (suggestion != null) {
+            Text("Suggested swap: ${swaps.getValue(suggestion)}", style = MaterialTheme.typography.titleMedium)
+            Text("This is the swap you've completed most often.")
+        } else {
+            Text("Try a small activity instead of scrolling. Your most-completed swap will appear here.")
+        }
+        swaps.forEach { (code, label) ->
+            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+            Text("${counts[code] ?: 0} completed")
+            Button(enabled = !saving, onClick = {
+                saving = true
+                error = false
+                scope.launch {
+                    try {
+                        completions.complete(code)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        error = true
+                    } finally {
+                        saving = false
+                    }
+                }
+            }) { Text("Mark $label complete") }
+        }
+        if (error) Text("Couldn't save your swap. Try again.", color = MaterialTheme.colorScheme.error)
     }
 }
