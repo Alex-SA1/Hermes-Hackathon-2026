@@ -46,6 +46,7 @@ import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.friction.PauseScreenSettings
+import com.example.android_client.reflection.DailyCheckInScheduler
 import com.example.android_client.reflection.JournalScreen
 import com.example.android_client.report.ReportScreen
 import com.example.android_client.report.ReportViewModel
@@ -98,6 +99,7 @@ fun MainNavigation(
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
         InterventionService.startIfReady(context)
+        DailyCheckInScheduler.scheduleNext(context)
         val access = UsageAccess(context)
         if (access.shouldIntroduce()) {
             access.markIntroduced()
