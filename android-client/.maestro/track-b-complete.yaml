@@ -2,6 +2,10 @@ appId: com.example.android_client
 name: Track B breathing, challenge, and pause settings
 ---
 # On a signed-in emulator with "Pause over apps" allowed. Keep the existing account and data.
+# Cannot use testAccount here: SessionViewModel.openTestAccount() never calls
+# sessionStore.saveUser(), so SecureSessionStore(context).readUser() is null for test accounts,
+# and InterventionService.startIfReady()/onStartCommand() both gate on that being non-null.
+# The pause overlay silently never starts under a test account until that's fixed.
 - launchApp
 - tapOn: "Settings"
 - tapOn: "Pause screen"
