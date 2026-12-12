@@ -3,6 +3,9 @@ package com.example.android_client.demo
 import com.example.android_client.apps.AppPlatform
 import com.example.android_client.apps.RiskLevel
 import com.example.android_client.apps.TrackedApp
+import com.example.android_client.dashboard.ProgressAction
+import com.example.android_client.dashboard.ProgressActionType
+import com.example.android_client.detection.AppSession
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
@@ -29,6 +32,8 @@ enum class DemoApp(packageName: String, displayName: String, val riskLevel: Risk
 
 data class DemoHistory(
     val events: List<PatternEvent>,
+    val sessions: List<AppSession>,
+    val actions: List<ProgressAction>,
     val checkIns: List<CheckIn>,
     val journal: List<JournalEntry>,
     val settings: UserSettings,
@@ -95,6 +100,31 @@ fun demoHistory(today: LocalDate, zone: ZoneId): DemoHistory {
     }
     return DemoHistory(
         events = events.map { (_, event) -> event },
+        sessions = (1L..13L).map { daysAgo ->
+            val start = today.minusDays(daysAgo).atTime(20, 0).atZone(zone).toInstant()
+            AppSession(DemoApp.INSTAGRAM.app.id, start,
+                start.plusSeconds(if (daysAgo >= 7) 50 * 60L else 20 * 60L))
+        },
+        actions = listOf(
+            ProgressAction(type = ProgressActionType.URGE_RESISTED,
+                occurredAt = today.minusDays(7).atTime(21, 20).atZone(zone).toInstant(),
+                patternEventId = events.first { it.first.daysAgo == 7L }.second.id),
+            ProgressAction(type = ProgressActionType.URGE_RESISTED,
+                occurredAt = today.minusDays(6).atTime(21, 37).atZone(zone).toInstant(),
+                patternEventId = events.first { it.first.daysAgo == 6L && it.first.code == PatternCodes.CHECK_AND_CLOSE }.second.id),
+            ProgressAction(type = ProgressActionType.URGE_RESISTED,
+                occurredAt = today.minusDays(3).atTime(21, 27).atZone(zone).toInstant(),
+                patternEventId = events.first { it.first.daysAgo == 3L }.second.id),
+            ProgressAction(type = ProgressActionType.HABIT_SWAP,
+                occurredAt = today.minusDays(6).atTime(21, 40).atZone(zone).toInstant(),
+                activity = "Guitar practice", minutes = 20),
+            ProgressAction(type = ProgressActionType.HABIT_SWAP,
+                occurredAt = today.minusDays(3).atTime(21, 35).atZone(zone).toInstant(),
+                activity = "Reading", minutes = 20),
+            ProgressAction(type = ProgressActionType.HABIT_SWAP,
+                occurredAt = today.minusDays(2).atTime(19, 0).atZone(zone).toInstant(),
+                activity = "Guitar practice", minutes = 20),
+        ),
         checkIns = events.filter { (moment, _) -> moment.mood != null }.map { (moment, event) ->
             CheckIn(
                 promptCode = "PATTERN_CHECK_IN",
@@ -114,6 +144,7 @@ fun demoHistory(today: LocalDate, zone: ZoneId): DemoHistory {
         },
         settings = UserSettings(
             bedtime = LocalTime.of(23, 30),
+            goalActivity = "guitar practice", goalSessionMinutes = 20,
             work = WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0),
                 setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)),
         ),

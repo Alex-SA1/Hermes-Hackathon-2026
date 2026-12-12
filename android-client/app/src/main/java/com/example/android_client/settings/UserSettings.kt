@@ -13,9 +13,15 @@ data class UserSettings(
     val bedtime: LocalTime? = null,
     /** Null until the user sets work hours: start, end and days are always set together. */
     @Embedded(prefix = "work_") val work: WorkSchedule? = null,
+    val goalActivity: String? = null,
+    val goalSessionMinutes: Int? = null,
 ) {
     init {
         require(id == ONLY_ROW) { "There is only one settings row" }
+        require((goalActivity == null && goalSessionMinutes == null) ||
+            (!goalActivity.isNullOrBlank() && goalSessionMinutes != null && goalSessionMinutes > 0)) {
+            "Set both a goal activity and positive session duration"
+        }
     }
 
     companion object {

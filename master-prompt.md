@@ -135,16 +135,16 @@ Each feature lives on Android (Room, on-device logic); the backend is only auth 
 - [ ] Swap suggestion = the swap you completed most often
 
 ### Dashboard
-- [ ] ⭐ Time reclaimed → goal ("enough for 3 guitar sessions")
-- [ ] Urges resisted count
-- [ ] High-risk app trend, 2-week mini graph
-- [ ] Peak compulsive hours
-- [ ] Habit swaps logged
+- [x] ⭐ Time reclaimed → goal ("enough for 3 guitar sessions")
+- [x] Urges resisted count
+- [x] High-risk app trend, 2-week mini graph
+- [x] Peak compulsive hours
+- [x] Habit swaps logged
 
 ### Badges
-- [ ] Predefined badge catalogue (good + bad, e.g. "The Boomerang")
-- [ ] ⭐ Badge unlock + detail screen with explanation
-- [ ] Daily/weekly records ("fewest Instagram checks this week")
+- [x] Predefined badge catalogue (good + bad, e.g. "The Boomerang")
+- [x] ⭐ Badge unlock + detail screen with explanation
+- [x] Daily/weekly records (resisted urges, swaps, and patterns noticed)
 
 ### Reflection
 - [ ] Daily journal + private flag
