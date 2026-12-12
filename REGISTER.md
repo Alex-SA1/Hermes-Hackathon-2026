@@ -32,6 +32,8 @@ The registration button is disabled if the Android Web client ID is missing. The
 | `GET /api/v1/users/me` | Returns the current user for a valid `Authorization: Bearer <accessToken>` header. |
 | `DELETE /api/v1/auth/sessions/current` | Revokes the current bearer session and returns `204`. |
 
+A saved session opens the app immediately, without waiting for the server, because the data is on the phone. The session is then checked in the background: a `401` or `403` signs the user out, while a lost connection does not.
+
 The access token is an opaque 256-bit random value. Only its SHA-256 digest is stored in PostgreSQL; it expires after 30 days and can be revoked. Android encrypts it with a nonexportable Android Keystore key and disables app backup. Registration and session endpoints return no credentials in logs or URLs. HTTPS is required outside local development.
 
 ## Tracing a registration attempt

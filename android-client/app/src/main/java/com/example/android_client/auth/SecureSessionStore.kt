@@ -37,8 +37,23 @@ class SecureSessionStore(context: Context) {
         }
     }
 
+    /** Who the saved session belongs to, so the app can open without asking the server. */
+    fun saveUser(user: RegisteredUser) {
+        preferences.edit()
+            .putString("user_id", user.id)
+            .putString("user_name", user.displayName)
+            .putString("user_email", user.email)
+            .apply()
+    }
+
+    fun readUser(): RegisteredUser? {
+        val id = preferences.getString("user_id", null) ?: return null
+        val name = preferences.getString("user_name", null) ?: return null
+        return RegisteredUser(id, name, preferences.getString("user_email", null))
+    }
+
     fun clear() {
-        preferences.edit().remove("token").apply()
+        preferences.edit().clear().apply()
     }
 
     private fun key(): SecretKey {

@@ -1,0 +1,98 @@
+package com.example.android_client.core.navigation
+
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.android_client.auth.AccountScreen
+import com.example.android_client.auth.SessionState
+import com.example.android_client.badges.BadgesScreen
+import com.example.android_client.device.DeviceUiState
+import com.example.android_client.device.RegisteredDevice
+import com.example.android_client.reflection.JournalScreen
+import com.example.android_client.settings.SettingsScreen
+import com.example.android_client.swaps.SwapsScreen
+import com.example.android_client.today.TodayScreen
+
+private const val SETTINGS = "settings"
+private const val ACCOUNT = "account"
+
+/** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
+@Composable
+fun MainNavigation(
+    session: SessionState.SignedIn,
+    devices: DeviceUiState,
+    onSignOut: () -> Unit,
+    onRefreshDevices: () -> Unit,
+    onRemoveDevice: (RegisteredDevice) -> Unit,
+) {
+    val navController = rememberNavController()
+    val entry by navController.currentBackStackEntryAsState()
+    val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
+
+    Scaffold(
+        // Each screen handles the status bar itself, through its own title bar.
+        contentWindowInsets = WindowInsets(0.dp),
+        bottomBar = { if (currentTab != null) BottomBar(currentTab, navController::openTab) },
+    ) { padding ->
+        NavHost(
+            navController,
+            startDestination = TopLevelDestination.TODAY.route,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
+            composable(TopLevelDestination.TODAY.route) {
+                TodayScreen(onOpenSettings = { navController.openOnce(SETTINGS) })
+            }
+            composable(TopLevelDestination.SWAPS.route) { SwapsScreen() }
+            composable(TopLevelDestination.JOURNAL.route) { JournalScreen() }
+            composable(TopLevelDestination.BADGES.route) { BadgesScreen() }
+            composable(SETTINGS) {
+                SettingsScreen(onBack = navController::navigateUp, onOpenAccount = { navController.openOnce(ACCOUNT) })
+            }
+            composable(ACCOUNT) {
+                AccountScreen(session, devices, onBack = navController::navigateUp,
+                    onSignOut, onRefreshDevices, onRemoveDevice)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(current: TopLevelDestination, onOpen: (TopLevelDestination) -> Unit) {
+    NavigationBar {
+        TopLevelDestination.entries.forEach { tab ->
+            val selected = tab == current
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onOpen(tab) },
+                icon = { Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null) },
+                label = { Text(tab.label) },
+            )
+        }
+    }
+}
+
+/** Switches tabs: each tab remembers where it was, and Back always leads to Today. */
+private fun NavHostController.openTab(tab: TopLevelDestination) = navigate(tab.route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/** A double tap must not open the same screen twice. */
+private fun NavHostController.openOnce(route: String) = navigate(route) { launchSingleTop = true }
