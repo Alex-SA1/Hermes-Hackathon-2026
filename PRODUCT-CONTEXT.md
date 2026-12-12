@@ -190,7 +190,7 @@ Example: "Use your reclaimed time for learning guitar."
 
 Introduce gamification mechanisms to encourage continued engagement, healthier digital habits, and positive behavioral change.
 
-The specific gamification mechanics are not yet defined.
+Gamification uses badges and personal records. It does not use points or XP.
 
 ### 8.2. Social Features
 

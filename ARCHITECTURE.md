@@ -23,12 +23,12 @@ Organize backend code by feature. The main responsibilities are:
 | Monitoring and behavior | Accept usage events, correlate activity across devices, evaluate shared rules |
 | Interventions and habits | Nudges, cooldowns, check-ins, goals, and completions |
 | Reflection and analytics | Permitted history, usage summaries, and dashboards |
-| Gamification | Points and achievements |
+| Gamification | Badges and personal records, without points or XP |
 | Sync and notifications | Change history, cursors, WebSocket signals, and FCM delivery |
 
 Each feature owns its API, application logic, and persistence code. Controllers call application services; services coordinate transactions and use Spring Data JPA repositories for persistence. Flyway owns the schema, and Hibernate validates entity mappings without creating tables. API responses use DTOs rather than JPA entities. Features interact through their application APIs or events. A user-controlled therapist export is a possible later feature.
 
-Within `backend/src/main/java/system/backend/auth`, code is grouped into `api`, `application`, `security`, and `persistence`. Persistence separates `entity` mappings from `repository` interfaces. New features should use the same structure when they grow beyond a few classes.
+Within `backend/src/main/java/system/backend/<feature>`, code is grouped by responsibility: `api` contains controllers and HTTP error mapping; `application` contains orchestration and transaction boundaries; `domain` contains feature concepts when needed; `persistence/entity` contains JPA mappings; and `persistence/repository` contains Spring Data repositories and database-specific queries. Authentication also has `security` for the bearer filter and route policy. Controllers do not perform persistence, services do not embed SQL, and JPA entities do not become API responses. New features should use this grouped structure when they grow beyond a few classes.
 
 The device feature follows the same feature-first package structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Authentication links each new session to a device; removing a device revokes its sessions. Android provides the management UI. The extension has no sign-in yet, but the backend accepts its platform and device type when that client flow is added. See [DEVICES.md](DEVICES.md).
 
