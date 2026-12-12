@@ -38,7 +38,7 @@ Backend packages: `backend/src/main/java/system/backend/<feature>/{api,applicati
 One-time setup: Java 17+ (Android Studio's bundled JBR works) and `curl -fsSL "https://get.maestro.mobile.dev" | bash`. Start an emulator from Android Studio and install the app (`./gradlew installDebug` in `android-client/`).
 
 - **Claude drives the app:** `.mcp.json` registers Maestro's MCP server, so Claude Code can look at the screen, tap and check the UI on the running emulator. Approve the `maestro` server the first time Claude Code asks.
-- **Repeatable flows:** UI tests live in `android-client/.maestro/*.yaml`. Run them with `maestro test android-client/.maestro/`. Add a flow for each feature's main path, and keep flows readable: they double as a description of what the screen does.
+- **Repeatable flows:** UI tests live in `android-client/.maestro/*.yaml`. Run them with `maestro test android-client/.maestro/`. Add a flow for each feature's main path, and keep flows readable: they double as a description of what the screen does. Google sign-in can't be automated, so launch with the argument `testAccount: true` to open an empty signed-in app (debug builds only), as `navigation.yaml` does.
 - **Debugging a flow:** `maestro studio` opens a browser UI to inspect elements and record steps.
 
 ## Claude Code setup

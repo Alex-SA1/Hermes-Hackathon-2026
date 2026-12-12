@@ -23,13 +23,16 @@ The backend now includes idempotent pattern-event upload, a durable change curso
 | Area | Current project |
 |---|---|
 | Language and build | Kotlin 2.2.10, Gradle Wrapper 9.6.0, Android Gradle Plugin 9.5.3 |
-| Android SDK | `compileSdk` 37, `targetSdk` 37, `minSdk` 24; Java 11 source and target compatibility |
+| Android SDK | `compileSdk` 37, `targetSdk` 37, `minSdk` 26 (Android 8, for built-in date/time types, variable font weights and overlay windows); Java 11 source and target compatibility |
 | UI | Jetpack Compose, Material 3, Activity Compose, Roboto Flex, AndroidX Core KTX, Lifecycle Runtime KTX; Compose BoM 2026.02.01 |
+| Navigation | Navigation Compose 2.10.2; icons are Material Symbols Rounded drawables (Apache 2.0), not a library |
+| Local data | Room 2.8.5 with KSP 2.3.15; one database file per account, schema history in `android-client/app/schemas/` |
+| Dependency injection | Hand-written `AppContainer`, created by `ClementineApplication` |
 | Google registration | Credential Manager 1.6.0 and Google ID SDK 1.1.1; Android Keystore for local session token storage |
 | Sync | SQLite outbox/inbox and cursor, WorkManager 2.12.0, OkHttp 5.5.1 WebSocket, Firebase Messaging BoM 35.3.0 |
-| Tests | JUnit 4, AndroidX JUnit, Espresso, Compose UI test dependencies |
+| Tests | JUnit 4 on the JVM; AndroidX JUnit and Compose UI tests on a device (`./gradlew connectedDebugAndroidTest`); Maestro flows in `android-client/.maestro/` |
 
-The app provides registration, login, device management, and sign-out. It now stores pending pattern events, fetched resources, and a per-account cursor locally; WorkManager performs background retries and catch-up. Navigation, ViewModels, Room, DataStore, Hilt, and usage monitoring remain planned. No detector produces pattern events yet.
+The app provides registration, login, device management, and sign-out. It now stores pending pattern events, fetched resources, and a per-account cursor locally; WorkManager performs background retries and catch-up. The signed-in app has four tabs (Today, Swaps, Journal, Badges) plus Settings, with empty states until features fill them. Room holds apps and classes, pattern events, check-ins, journal entries and settings; nothing in Room is sent to the server. DataStore and usage monitoring remain planned. No detector produces pattern events yet.
 
 ## Browser extension (`chrome-extension/`)
 

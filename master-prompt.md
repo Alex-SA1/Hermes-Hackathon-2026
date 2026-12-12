@@ -98,8 +98,8 @@ Each feature lives on Android (Room, on-device logic); the backend is only auth 
 - [ ] Auth: register/login, JWT
 - [ ] Relay: encrypted envelope upload with unique ID, fetch + acknowledge, WebSocket/FCM signal
 - [ ] Client-side encryption: per-user keys in Android Keystore, key exchange when pairing a device
-- [ ] Android shell: navigation, M3 orange theme, Room, repositories
-- [ ] Room schema = source of truth: AppClass, PatternEvent `{app, pattern, time, severity}`, CheckIn, JournalEntry, Settings
+- [x] Android shell: navigation, M3 orange theme, Room, repositories
+- [x] Room schema = source of truth: AppClass, PatternEvent `{app, pattern, time, severity}`, CheckIn, JournalEntry, Settings
 - [ ] ⭐ Demo mode: seeded 2-week fake history + "trigger pattern" button
 
 ### Wave 1: Detection (runs on the phone; everything reads its events)

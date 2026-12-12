@@ -19,3 +19,19 @@ All feature records refer to stable internal user UUIDs, never Google subjects o
 The schema keeps app risk separate from event severity. A high-risk app alone does not mean use was compulsive; the detector must evaluate context and personal baseline. Pattern codes and category codes are strings so new evidence-backed rules can be added without changing a PostgreSQL enum. Rule versions preserve the meaning of historical events when detection logic changes.
 
 V4's `sync_streams` serializes each user's change sequence; `sync_changes` stores resource type, ID, operation, and sequence without copying resource content; `device_push_tokens` links one FCM token to an active Android device. Event upload, change cursors, and WebSocket/FCM signals use these records. Usage-duration aggregation and the wider UI remain planned. See [SYNC.md](SYNC.md). Private text is currently stored in PostgreSQL for future user-controlled sync; it is not end-to-end encrypted. Do not claim on-device-only storage or include private entries in exports without an explicit user decision.
+
+## On the phone (Room)
+
+Room is the source of truth. Each account has its own database file, `clementine-<user id>.db`, so people sharing a phone never see each other's data. Signing out keeps the file, because it is the only copy. The files are excluded from cloud backup and device transfer. They are protected by Android's app sandbox and device encryption; the app does not add its own encryption to them.
+
+| Table | Package | What differs from the server table |
+|---|---|---|
+| `apps` | `apps` | The ID is `<platform>:<package or site>`, so the phone and the extension agree on it without asking each other. |
+| `app_classes` | `apps` | A user's choice is never overwritten by a default. |
+| `pattern_events` | `patterns` | No device ID. Events never change: recording the same ID twice keeps the first. Related apps (`pattern_event_apps`) come with the app-switching rule. |
+| `check_ins`, `journal_entries` | `reflection` | Private by default. Deleting removes the row; there are no tombstones. |
+| `user_settings` | `settings` | One row. No time zone: the phone knows its own. Work start, end and days are set together or not at all. |
+
+Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`), reached through `AppContainer.accountData(userId)`.
+
+To change a table, raise the version in `ClementineDatabase`, write a migration, and commit the new file in `android-client/app/schemas/`. Never use a destructive migration: it would erase the user's history.
