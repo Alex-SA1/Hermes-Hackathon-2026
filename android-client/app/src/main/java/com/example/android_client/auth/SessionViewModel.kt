@@ -238,7 +238,11 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         devices = DeviceUiState(loading = false)
         // UI tests should land on Today, not the onboarding wizard.
         AccountPreferences(getApplication(), TEST_USER_ID).setFlag(ONBOARDING_DONE_FLAG, true)
-        state = SessionState.SignedIn(RegisteredUser(TEST_USER_ID, "Test account", null))
+        val user = RegisteredUser(TEST_USER_ID, "Test account", null)
+        // InterventionService and UsageCollectorService both gate startup on a persisted session;
+        // without this they silently never start under a test account (no overlay, no detection).
+        sessionStore.saveUser(user)
+        state = SessionState.SignedIn(user)
     }
 
     /** Forgets the session on this phone. The account's database stays: it is the only copy of their data. */
