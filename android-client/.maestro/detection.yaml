@@ -10,9 +10,11 @@ name: Detection settings
       testAccount: true
 - tapOn: "Settings"
 
-# Bedtime starts empty. The picker suggests one.
+# Bedtime and wake up start empty. The picker suggests one for each.
 - tapOn: "Sleep and work"
 - tapOn: "Bedtime"
+- tapOn: "Save"
+- tapOn: "Wake up"
 - tapOn: "Save"
 - assertNotVisible: "Not set"
 

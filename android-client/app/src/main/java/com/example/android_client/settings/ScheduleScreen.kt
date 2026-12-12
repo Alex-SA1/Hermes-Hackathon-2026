@@ -36,8 +36,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
-private val SUGGESTED_BEDTIME: LocalTime = LocalTime.of(23, 0)
-private val SUGGESTED_WORK = WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0),
+val SUGGESTED_BEDTIME: LocalTime = LocalTime.of(23, 0)
+val SUGGESTED_WAKE_TIME: LocalTime = LocalTime.of(7, 0)
+val SUGGESTED_WORK = WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0),
     DayOfWeek.entries.filter { it < DayOfWeek.SATURDAY }.toSet())
 
 @Composable
@@ -50,6 +51,8 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         TimeRow("Bedtime", loaded.bedtime, SUGGESTED_BEDTIME) { time -> viewModel.update { it.copy(bedtime = time) } }
         Spacer(Modifier.height(8.dp))
+        TimeRow("Wake up", loaded.wakeTime, SUGGESTED_WAKE_TIME) { time -> viewModel.update { it.copy(wakeTime = time) } }
+        Spacer(Modifier.height(8.dp))
         WorkSwitch(on = loaded.work != null) { on -> viewModel.update { it.copy(work = if (on) SUGGESTED_WORK else null) } }
         loaded.work?.let { work ->
             WorkHours(work) { change -> viewModel.update { it.copy(work = it.work?.let(change)) } }
@@ -58,7 +61,7 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun WorkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+fun WorkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
         Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -69,7 +72,7 @@ private fun WorkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun WorkHours(work: WorkSchedule, onChange: ((WorkSchedule) -> WorkSchedule) -> Unit) {
+fun WorkHours(work: WorkSchedule, onChange: ((WorkSchedule) -> WorkSchedule) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Spacer(Modifier.height(8.dp))
     TimeRow("Work starts", work.start, work.start) { time -> onChange { it.copy(start = time) } }
@@ -98,7 +101,7 @@ private fun WorkSchedule.withDayToggled(day: DayOfWeek): WorkSchedule {
 }
 
 @Composable
-private fun TimeRow(title: String, time: LocalTime?, suggested: LocalTime, onPick: (LocalTime) -> Unit) {
+fun TimeRow(title: String, time: LocalTime?, suggested: LocalTime, onPick: (LocalTime) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     Surface(onClick = { picking = true }, color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.medium) {

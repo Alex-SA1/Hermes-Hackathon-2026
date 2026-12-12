@@ -16,6 +16,9 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -25,9 +28,12 @@ import com.example.android_client.auth.GoogleAuthMode
 import com.example.android_client.auth.SessionState
 import com.example.android_client.auth.SessionViewModel
 import com.example.android_client.auth.WelcomeScreen
+import com.example.android_client.core.AccountPreferences
 import com.example.android_client.core.navigation.MainNavigation
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.nudges.PatternNudges
+import com.example.android_client.onboarding.ONBOARDING_DONE_FLAG
+import com.example.android_client.onboarding.OnboardingScreen
 import com.example.android_client.ui.theme.ClemTheme
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -82,13 +88,22 @@ class MainActivity : ComponentActivity() {
                         LaunchedEffect(state.user.id) {
                             nudges.observe(container.visibleData(state.user.id)) { deliverNudge(state.user.id) }
                         }
-                        MainNavigation(
-                            session = state,
-                            devices = session.devices,
-                            onSignOut = session::signOut,
-                            onRefreshDevices = session::refreshDevices,
-                            onRemoveDevice = session::removeDevice,
-                        )
+                        val preferences = remember(state.user.id) { AccountPreferences(applicationContext, state.user.id) }
+                        var onboarding by remember(state.user.id) { mutableStateOf(!preferences.flag(ONBOARDING_DONE_FLAG)) }
+                        if (onboarding) {
+                            OnboardingScreen(userId = state.user.id, container = container, onFinish = {
+                                preferences.setFlag(ONBOARDING_DONE_FLAG, true)
+                                onboarding = false
+                            })
+                        } else {
+                            MainNavigation(
+                                session = state,
+                                devices = session.devices,
+                                onSignOut = session::signOut,
+                                onRefreshDevices = session::refreshDevices,
+                                onRemoveDevice = session::removeDevice,
+                            )
+                        }
                     }
                     else -> WelcomeScreen(
                         state = state,
