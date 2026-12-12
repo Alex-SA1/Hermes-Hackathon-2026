@@ -2,6 +2,14 @@
 
 Written 2026-12-12. Branch `feat/reports-coach`, claimed by IORosuOI in [issue #4](https://github.com/Alex-SA1/Hermes-Hackathon-2026/issues/4).
 
+## Presentation build
+
+- **Therapist report.** Open Settings → Therapist report. Set the last session date or choose another range, pick the journal entries to include, and preview or share the PDF.
+- **Coach demo.** Enable sample data in Settings → Demo mode, then open Settings → Coach demo. Pick a question to show a scripted reply. The bedtime suggestion compares 11:30 PM with 11:00 PM. Apply changes the sample value in this conversation.
+- The presentation mock uses scripted replies and screen state. The production coach and its model-hosting decision are outside this demo.
+
+The notes below record the original handoff before the presentation build.
+
 ## Start here (for the agent picking this up)
 
 1. `git fetch && git switch feat/reports-coach`
