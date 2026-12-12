@@ -67,5 +67,5 @@ try {
 } finally { Pop-Location }
 
 & $adb -s $serial shell am start -n com.example.android_client/.MainActivity
-if ($LASTEXITCODE -ne 0) { throw 'Could not launch Clementine on the device.' }
-Write-Host "Clementine is connected to the local backend on $serial."
+if ($LASTEXITCODE -ne 0) { throw 'Could not launch ClemenTime on the device.' }
+Write-Host "ClemenTime is connected to the local backend on $serial."
