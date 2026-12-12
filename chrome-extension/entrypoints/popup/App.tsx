@@ -64,6 +64,9 @@ function Dashboard({ cache }: { cache: DashboardCache }) {
       {summary.badgeHighlights.length ? <ul className="badge-list">{summary.badgeHighlights.map(badge =>
         <li key={badge.id}><span aria-hidden="true">{badge.symbol}</span><span>{badge.title}</span></li>)}</ul>
         : <p className="supporting">Your discoveries will appear here.</p>}
+      <a className="badge-link" href={browser.runtime.getURL('/badges.html')} target="_blank" rel="noopener noreferrer">
+        View all badges and details <span aria-hidden="true">↗</span>
+      </a>
     </section>
     <p className="sync-time">
       Last synced <time dateTime={cache.receivedAt}>{new Date(cache.receivedAt).toLocaleString()}</time><br />

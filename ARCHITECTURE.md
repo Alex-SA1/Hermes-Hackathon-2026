@@ -60,7 +60,7 @@ The phone holds a random account relay key encrypted under Android Keystore. Dur
 
 ## Chrome extension
 
-The extension uses React and TypeScript for its popup and settings UI and WXT to build it. It signs in with Google and waits for Android approval. Its public key is part of that pairing, and Android sends back an encrypted relay key. The WXT background worker observes active tab hostnames, focus, and idle state, applies local browser rules, and queues PatternEvents in a durable encrypted outbox. Android imports these events into Room. Android calculates a compact dashboard snapshot and sends it back through the encrypted relay; the popup shows the latest received snapshot with its last-sync time.
+The extension uses React and TypeScript for its popup, badge catalogue, and settings UI and WXT to build them. It signs in with Google and waits for Android approval. Its public key is part of that pairing, and Android sends back an encrypted relay key. The WXT background worker observes active tab hostnames, focus, and idle state, applies local browser rules, and queues PatternEvents in a durable encrypted outbox. Android imports these events into Room. Android calculates a dashboard snapshot including the full badge catalogue and progress, then sends it through the encrypted relay. The popup shows at-a-glance stats; the separate badge page shows catalogue and details. Both show the phone snapshot's sync time.
 
 `chrome.storage.local` holds the session, relay key, tracking state, and pending ciphertext. The service worker may be suspended, so it retries pending envelopes and samples activity when it wakes. Browser event collection uses site hostnames only; it never collects page content, paths, queries, or titles.
 

@@ -34,6 +34,9 @@ p { color: #59463c; font-size: 13px; line-height: 1.45; }
 .badge-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .badge-list li { display: flex; align-items: center; gap: 4px; border-radius: 10px; background: #ffdac9; padding: 6px 8px; font-size: 11px; }
 .badge-list li span:first-child { font-size: 16px; }
+.badge-link { display: inline-block; margin-top: 12px; color: #a04100; font-size: 12px; font-weight: 700; text-decoration: none; }
+.badge-link:hover { text-decoration: underline; }
+.badge-link:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
 .sync-time { text-align: center; font-size: 11px; margin: 11px 0 0; }
 button { width: 100%; min-height: 44px; margin-top: 12px; padding: 10px 15px; border: 0; border-radius: 12px; background: #a04100; color: white; font: inherit; font-weight: 700; cursor: pointer; }
 button:hover { background: #7e3300; }

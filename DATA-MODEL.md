@@ -39,3 +39,5 @@ Chrome `PATTERN_EVENT` payloads arrive through `relay_inbox`. Android validates 
 Raise `ClementineDatabase.version` and commit the generated schema file when changing Room. Existing account files must migrate without erasing history.
 
 The popup's `DASHBOARD_SNAPSHOT` is a derived view of Android Room data. It is encrypted in transit and cached in Chrome extension storage alongside the recipient's encrypted inbox and cursor. It adds no PostgreSQL or Room table; the server sees only a relay envelope.
+
+The full badge catalogue is part of that derived snapshot, not another database table. Android sends each badge's stable ID, display text, target, count, and unlock time; Chrome renders the catalogue and detail page without recalculating achievements.

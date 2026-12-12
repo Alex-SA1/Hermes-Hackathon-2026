@@ -46,6 +46,15 @@ object DashboardRelaySnapshot {
                     .put("kind", progress.badge.kind.name)
                     .put("earnedAt", progress.earnedAt.toString()))
             } })
+            .put("badges", JSONArray().apply { summary.badges.forEach { progress ->
+                put(JSONObject().put("id", progress.badge.name)
+                    .put("title", progress.badge.title).put("symbol", progress.badge.symbol)
+                    .put("kind", progress.badge.kind.name)
+                    .put("target", progress.badge.target).put("count", progress.count)
+                    .put("description", progress.badge.description)
+                    .put("meaning", progress.badge.meaning)
+                    .put("earnedAt", progress.earnedAt?.toString() ?: JSONObject.NULL))
+            } })
             .put("recentSwaps", JSONArray().apply { recentSwaps.forEach { action ->
                 put(JSONObject().put("activity", action.activity?.take(240))
                     .put("minutes", action.minutes)

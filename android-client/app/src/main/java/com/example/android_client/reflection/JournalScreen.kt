@@ -25,10 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -49,6 +51,7 @@ fun JournalScreen(journal: JournalRepository, checkIns: CheckInRepository) {
     val today = LocalDate.now()
     val todayNote = notes?.firstOrNull { it.entryDate == today }
     val scope = rememberCoroutineScope()
+    val appContext = LocalContext.current
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -117,6 +120,7 @@ fun JournalScreen(journal: JournalRepository, checkIns: CheckInRepository) {
                     moodCode = mood,
                     occurredAt = Instant.now(),
                 ))
+                runCatching { SyncScheduler.signal(appContext) }
             }
         }
         "journal" -> if (notes != null) JournalEditor(todayNote, saving, error, dismiss) { body, private ->

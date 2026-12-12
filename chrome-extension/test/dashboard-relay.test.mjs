@@ -10,9 +10,12 @@ const summary = {
     date: new Date(Date.UTC(2026, 11, index + 1)).toISOString().slice(0, 10), patterns: index % 3,
   })),
   peakHours: [{ hour: 21, patterns: 4 }], currentWeekPatterns: 5,
-  previousWeekPatterns: 9, unlockedBadgeCount: 1, badgeCount: 9,
+  previousWeekPatterns: 9, unlockedBadgeCount: 1, badgeCount: 1,
   badgeHighlights: [{ id: 'QUIET_NO', title: 'A Quiet No', symbol: '◕',
     kind: 'BOUNCE', earnedAt: '2026-12-10T18:00:00Z' }],
+  badges: [{ id: 'QUIET_NO', title: 'A Quiet No', symbol: '◕', kind: 'BOUNCE',
+    target: 1, count: 1, description: 'Record a moment when you chose to pause.',
+    meaning: 'You noticed an urge and made your own choice.', earnedAt: '2026-12-10T18:00:00Z' }],
   recentSwaps: [{ activity: 'guitar practice', minutes: 15, date: '2026-12-11' }],
 };
 
@@ -37,6 +40,10 @@ test('dashboard rejects malformed summaries and ignores a different account cach
     reclaimedMinutes: -1 } }));
   assert.throws(() => parseDashboardSnapshot({ ...payload, summary: { ...summary,
     trend: summary.trend.slice(1) } }));
+  assert.throws(() => parseDashboardSnapshot({ ...payload, summary: { ...summary,
+    badges: [{ ...summary.badges[0], count: 2 }] } }));
+  const old = parseDashboardSnapshot({ ...payload, summary: { ...summary, badges: undefined } });
+  assert.equal(old.summary.badges, null);
   assert.equal(parseDashboardCache({ accountId: 'other', senderDeviceId: crypto.randomUUID(),
     generatedAt: payload.generatedAt, receivedAt: payload.generatedAt, summary }, 'current'), null);
 });

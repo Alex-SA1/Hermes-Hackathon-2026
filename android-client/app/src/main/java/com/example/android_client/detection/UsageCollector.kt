@@ -26,10 +26,14 @@ class UsageCollector(
 ) {
     private val appsByPackage = mutableMapOf<String, InstalledApp?>()
 
-    suspend fun collect(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()) {
+    /** True when a previously unseen pattern was saved, so sync can publish fresh badge progress. */
+    suspend fun collect(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Boolean {
         val openVisit = saveNewVisits(now)
         val usage = currentUsage(openVisit, now, zone)
-        rules.flatMap { it(usage) }.forEach { data.patternEvents.record(it) }
+        val detected = rules.flatMap { it(usage) }.distinctBy { it.id }
+        var savedAny = false
+        detected.forEach { if (data.patternEvents.record(it)) savedAny = true }
+        return savedAny
     }
 
     /**

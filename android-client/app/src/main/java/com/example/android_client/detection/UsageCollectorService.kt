@@ -20,6 +20,7 @@ import com.example.android_client.ClementineApplication
 import com.example.android_client.MainActivity
 import com.example.android_client.R
 import com.example.android_client.auth.SecureSessionStore
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +76,7 @@ class UsageCollectorService : Service() {
     /** One failed look must not end detection. The next one reads the same events again. */
     private suspend fun collectSafely(collector: UsageCollector) {
         try {
-            collector.collect()
+            if (collector.collect()) runCatching { SyncScheduler.signal(this) }
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {

@@ -30,6 +30,8 @@ Chrome persists encrypted messages in `chrome.storage.local` before upload and r
 
 Android also publishes a compact `DASHBOARD_SNAPSHOT` to approved Chrome devices. It derives the snapshot from local dashboard repositories and saves an encrypted, ID-stable pending envelope on the phone before upload; successful identical snapshots are skipped. Chrome persists each incoming ciphertext envelope before advancing its local cursor and acknowledging the server. It validates Android as the sender, decrypts the payload, and keeps only the newest readable summary in extension storage. The popup requests a fetch when opened; the background alarm catches up every minute. The popup's last-sync time is the local receipt time, so an offline phone leaves a visibly older summary.
 
+The snapshot now also contains the full badge catalogue and progress: title, kind, symbol, target, current count, description, meaning, and unlock time. Android calculates these from its local actions, check-ins, and PatternEvents. Chrome only displays them. A new pattern event or check-in schedules a phone sync; periodic WorkManager work remains the fallback. No badge data is stored in PostgreSQL. Older snapshots without the catalogue remain readable by the popup and show a waiting state on the badge page.
+
 The relay key is local to Android and approved browsers. Losing the phone and its Keystore key loses the ability to decrypt queued messages; an encrypted backup and key rotation are separate future work.
 
 ## Firebase configuration

@@ -14,5 +14,5 @@ interface PatternEventDao {
 
     /** Events never change, so a second insert with the same ID is ignored. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(event: PatternEvent)
+    suspend fun insert(event: PatternEvent): Long
 }

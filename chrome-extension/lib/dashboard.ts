@@ -1,3 +1,15 @@
+export type BadgeProgress = {
+  id: string;
+  title: string;
+  symbol: string;
+  kind: 'BOUNCE' | 'REFLECTION';
+  target: number;
+  count: number;
+  description: string;
+  meaning: string;
+  earnedAt: string | null;
+};
+
 export type DashboardSummary = {
   reclaimedMinutes: number;
   urgesResisted: number;
@@ -12,6 +24,7 @@ export type DashboardSummary = {
   unlockedBadgeCount: number;
   badgeCount: number;
   badgeHighlights: { id: string; title: string; symbol: string; kind: 'BOUNCE' | 'REFLECTION'; earnedAt: string }[];
+  badges: BadgeProgress[] | null;
   recentSwaps: { activity: string; minutes: number; date: string }[];
 };
 
@@ -91,6 +104,20 @@ export function parseDashboardSnapshot(value: unknown): { generatedAt: string; s
     return { id: string(item.id, 40), title: string(item.title, 80), symbol: string(item.symbol, 8),
       kind, earnedAt: instant(item.earnedAt) };
   });
+  const badges = row.badges === undefined || row.badges === null ? null
+    : array(row.badges, 100).map(entry => {
+      const item = record(entry);
+      if (item.kind !== 'BOUNCE' && item.kind !== 'REFLECTION') throw new Error('Invalid badge kind');
+      const kind = item.kind as BadgeProgress['kind'];
+      const target = integer(item.target);
+      const count = integer(item.count);
+      const earnedAt = item.earnedAt === null ? null : instant(item.earnedAt);
+      if (target < 1 || count > target || (earnedAt !== null && count !== target))
+        throw new Error('Invalid badge progress');
+      return { id: string(item.id, 40), title: string(item.title, 80),
+        symbol: string(item.symbol, 8), kind, target, count,
+        description: string(item.description, 500), meaning: string(item.meaning, 500), earnedAt };
+    });
   const recentSwaps = array(row.recentSwaps, 2).map(entry => {
     const item = record(entry);
     return { activity: string(item.activity, 240), minutes: integer(item.minutes, 240), date: date(item.date) };
@@ -100,13 +127,18 @@ export function parseDashboardSnapshot(value: unknown): { generatedAt: string; s
   const goalEquivalent = optionalCount(row.goalEquivalent);
   if ((goalActivity === null) !== (goalSessionMinutes === null)
       || (goalActivity === null) !== (goalEquivalent === null)) throw new Error('Invalid dashboard goal');
+  const unlockedBadgeCount = integer(row.unlockedBadgeCount, 100);
+  const badgeCount = integer(row.badgeCount, 100);
+  if (badges && (badges.length !== badgeCount
+      || badges.filter(badge => badge.earnedAt !== null).length !== unlockedBadgeCount
+      || new Set(badges.map(badge => badge.id)).size !== badges.length))
+    throw new Error('Inconsistent badge catalogue');
   return { generatedAt, summary: {
     reclaimedMinutes: integer(row.reclaimedMinutes), urgesResisted: integer(row.urgesResisted),
     swaps: integer(row.swaps), goalActivity, goalSessionMinutes, goalEquivalent,
     trend, peakHours, currentWeekPatterns: integer(row.currentWeekPatterns),
     previousWeekPatterns: integer(row.previousWeekPatterns),
-    unlockedBadgeCount: integer(row.unlockedBadgeCount, 100), badgeCount: integer(row.badgeCount, 100),
-    badgeHighlights, recentSwaps,
+    unlockedBadgeCount, badgeCount, badgeHighlights, badges, recentSwaps,
   } };
 }
 
