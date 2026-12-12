@@ -160,6 +160,9 @@ fun MainNavigation(
                 SettingsScreen(
                     darkMode = darkMode,
                     onDarkModeChange = container.themePreferences::setDarkMode,
+                    goalActivity = dashboardState.settings.goalActivity,
+                    goalSessionMinutes = dashboardState.settings.goalSessionMinutes,
+                    onSaveGoal = dashboard::saveGoal,
                     onBack = navController::navigateUp,
                     onOpenSchedule = { navController.openOnce(SCHEDULE) },
                     onOpenApps = { navController.openOnce(APP_CLASSES) },

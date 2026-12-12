@@ -113,6 +113,17 @@ class AppClassesTest {
         assertEquals(listOf("Calculator"), groups[2].apps.map { it.app.displayName })
     }
 
+    @Test
+    fun `models Money and Work as first-class RiskLevel values`() {
+        assertEquals(
+            listOf(RiskLevel.HIGH, RiskLevel.MONEY, RiskLevel.MEDIUM, RiskLevel.WORK, RiskLevel.SAFE),
+            RiskLevel.entries,
+        )
+        assertEquals(listOf("High", "Money", "Medium", "Work", "Safe"), RiskLevel.entries.map { it.label })
+        assertEquals(RiskLevel.MONEY, defaultClassOf("com.binance.dev", -1).riskLevel)
+        assertEquals(RiskLevel.WORK, defaultClassOf("com.Slack", -1).riskLevel)
+    }
+
     private class FakeAppRepository : AppRepository {
         private val apps = linkedMapOf<String, TrackedApp>()
         private val classes = linkedMapOf<String, AppClass>()
