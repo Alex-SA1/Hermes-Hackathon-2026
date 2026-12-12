@@ -32,6 +32,8 @@ Android also publishes a compact `DASHBOARD_SNAPSHOT` to approved Chrome devices
 
 The snapshot now also contains the full badge catalogue and progress: title, kind, symbol, target, current count, description, meaning, and unlock time. Android calculates these from its local actions, check-ins, and PatternEvents. Chrome only displays them. A new pattern event or check-in schedules a phone sync; periodic WorkManager work remains the fallback. No badge data is stored in PostgreSQL. Older snapshots without the catalogue remain readable by the popup and show a waiting state on the badge page.
 
+Chrome quick choices use a third encrypted type, `PROGRESS_ACTION`, with a stable action UUID, action kind, time, and optional completed swap activity and minutes. Chrome saves the action locally before encrypting it, then retries the existing ciphertext outbox. Android validates the Chrome sender, inserts the action into Room by UUID, and sends an encrypted `ACTION_APPLIED` receipt. The phone saves a pending receipt envelope before upload so an interrupted request retries with the same relay message ID and ciphertext. Chrome shows a phone-confirmed state only after that receipt arrives. Android's next `DASHBOARD_SNAPSHOT` supplies the resulting counts and badge progress. No plaintext action or receipt enters the server schema.
+
 The relay key is local to Android and approved browsers. Losing the phone and its Keystore key loses the ability to decrypt queued messages; an encrypted backup and key rotation are separate future work.
 
 ## Firebase configuration

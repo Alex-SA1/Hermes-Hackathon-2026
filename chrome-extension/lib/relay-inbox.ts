@@ -2,6 +2,8 @@ import { apiRequest, object } from './api';
 import { authState } from './auth';
 import { parseDashboardCache, parseDashboardSnapshot, type DashboardCache } from './dashboard';
 import { decryptRelay } from './relay-crypto';
+import { confirmProgressAction } from './actions/queue';
+import { parseActionReceipt } from './actions/contract';
 
 const INBOX = 'clemRelayInbox';
 const CURSOR = 'clemRelayCursor';
@@ -102,8 +104,8 @@ async function dispatchInbox(accountId: string, deviceId: string, token: string,
     }
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) continue;
     const row = payload as Record<string, unknown>;
-    if (row.type !== 'DASHBOARD_SNAPSHOT') continue; // Future feature handlers own other types.
-    if (androidIds.has(message.senderDeviceId)) {
+    if (row.type !== 'DASHBOARD_SNAPSHOT' && row.type !== 'ACTION_APPLIED') continue;
+    if (row.type === 'DASHBOARD_SNAPSHOT' && androidIds.has(message.senderDeviceId)) {
       try {
         const parsed = parseDashboardSnapshot(payload);
         const prior = parseDashboardCache((await browser.storage.local.get(DASHBOARD))[DASHBOARD], accountId);
@@ -116,6 +118,13 @@ async function dispatchInbox(accountId: string, deviceId: string, token: string,
         }
       } catch (error) {
         console.warn(`[ClemDashboard] stage=validate type=${error instanceof Error ? error.name : 'Unknown'}`);
+      }
+    } else if (row.type === 'ACTION_APPLIED' && androidIds.has(message.senderDeviceId)) {
+      try {
+        const receipt = parseActionReceipt(payload);
+        await confirmProgressAction(accountId, receipt.actionId, receipt.appliedAt);
+      } catch (error) {
+        console.warn(`[ClemActions] stage=confirm type=${error instanceof Error ? error.name : 'Unknown'}`);
       }
     }
     const current = await savedInbox(accountId);

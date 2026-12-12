@@ -41,3 +41,5 @@ Raise `ClementineDatabase.version` and commit the generated schema file when cha
 The popup's `DASHBOARD_SNAPSHOT` is a derived view of Android Room data. It is encrypted in transit and cached in Chrome extension storage alongside the recipient's encrypted inbox and cursor. It adds no PostgreSQL or Room table; the server sees only a relay envelope.
 
 The full badge catalogue is part of that derived snapshot, not another database table. Android sends each badge's stable ID, display text, target, count, and unlock time; Chrome renders the catalogue and detail page without recalculating achievements.
+
+Chrome quick choices become Android `progress_actions` rows after validation. The action UUID is the Room primary key, so a retried encrypted message cannot duplicate an urge or swap. Chrome keeps a small local status list until the phone's encrypted confirmation arrives. The relay and PostgreSQL do not gain any readable action columns.

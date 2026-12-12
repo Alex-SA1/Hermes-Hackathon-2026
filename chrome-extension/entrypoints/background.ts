@@ -1,6 +1,7 @@
 import { flushRelayOutbox } from '../lib/relay';
 import { flushPatternEvents, observeBrowser } from '../lib/tracking/collector';
 import { receiveRelay } from '../lib/relay-inbox';
+import { createProgressAction, flushProgressActions } from '../lib/actions/queue';
 
 export default defineBackground(() => {
   const report = (stage: string) => (error: unknown) => {
@@ -14,6 +15,7 @@ export default defineBackground(() => {
       void flushRelayOutbox().catch(report('relay-retry'));
       void observeBrowser().catch(report('alarm-observation'));
       void receiveRelay().catch(report('alarm-receive'));
+      void flushProgressActions().catch(report('alarm-actions'));
     }
   });
   browser.tabs.onActivated.addListener(() => { void observeBrowser().catch(report('tab-activated')); });
@@ -27,9 +29,15 @@ export default defineBackground(() => {
   void flushPatternEvents().catch(report('startup-patterns'));
   void observeBrowser().catch(report('startup-observation'));
   void receiveRelay().catch(report('startup-receive'));
+  void flushProgressActions().catch(report('startup-actions'));
   browser.runtime.onMessage.addListener(message => {
     if (message && typeof message === 'object' && 'type' in message && message.type === 'dashboard-sync') {
       void receiveRelay().catch(report('popup-receive'));
+    }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'progress-action') {
+      return createProgressAction('action' in message ? message.action : null)
+        .then(id => ({ ok: true, id }), error => ({ ok: false,
+          error: error instanceof Error ? error.message : 'Could not save this action' }));
     }
   });
 });

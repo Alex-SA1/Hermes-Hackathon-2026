@@ -70,9 +70,14 @@ async function flushInside(): Promise<void> {
       await browser.storage.local.set({ [OUTBOX]: remaining.filter(item => item.id !== row.id) });
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
-        const remaining = await savedOutbox();
-        await browser.storage.local.set({ [OUTBOX]: remaining.filter(item => item.id !== row.id) });
-        continue; // Recipient was removed; the phone controls device membership.
+        const response = object(await apiRequest('/api/v1/devices', 'GET', undefined, session.accessToken));
+        if (!Array.isArray(response.devices)) throw new Error('Invalid device list');
+        const stillActive = response.devices.map(object).some(device => device.id === row.recipientDeviceId);
+        if (!stillActive) {
+          const remaining = await savedOutbox();
+          await browser.storage.local.set({ [OUTBOX]: remaining.filter(item => item.id !== row.id) });
+          continue; // The phone removed this recipient; do not retry an impossible route.
+        }
       }
       throw error;
     }

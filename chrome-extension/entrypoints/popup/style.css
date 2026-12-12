@@ -43,3 +43,20 @@ button:hover { background: #7e3300; }
 button:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
 .error { color: #ba1a1a; }
 .privacy { display: block; margin-top: 12px; text-align: center; color: #70645c; font-size: 11px; }
+.quick-actions { background: #fdefe8; }
+.quick-actions .supporting { margin: 0 0 8px; }
+.action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.action-buttons button { margin: 0; min-height: 48px; padding: 8px; font-size: 12px; }
+button.secondary { background: #ffdac9; color: #743208; }
+button.secondary:hover { background: #f5c5ae; }
+.swap-form { display: grid; gap: 6px; margin-top: 12px; }
+.swap-form label { font-size: 12px; font-weight: 700; }
+.swap-form input { width: 100%; padding: 9px 10px; border: 1px solid #a58f84; border-radius: 9px; background: white; font: inherit; font-size: 13px; }
+.swap-form input:focus-visible { outline: 3px solid #a04100; outline-offset: 1px; }
+.swap-form button { margin-top: 4px; }
+.action-status { list-style: none; padding: 0; margin: 10px 0 0; }
+.action-status li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 12px; }
+.action-status li + li { border-top: 1px solid #edddd5; }
+.action-status li span { overflow-wrap: anywhere; }
+.action-status small { flex: 0 0 auto; color: #59463c; text-align: right; }
+.quick-actions .action-note { margin: 9px 0 0; font-size: 11px; }

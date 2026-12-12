@@ -13,6 +13,8 @@ import androidx.work.WorkerParameters
 import androidx.work.WorkManager
 import com.example.android_client.auth.SecureSessionStore
 import com.example.android_client.ClementineApplication
+import com.example.android_client.dashboard.sync.ActionReceiptSender
+import com.example.android_client.dashboard.sync.ProgressActionInboxHandler
 import com.example.android_client.network.ApiException
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
@@ -46,6 +48,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                     }
                 } while (page.hasMore)
                 PatternEventInboxHandler(inbox, account.apps, account.patternEvents).applyAvailable()
+                ProgressActionInboxHandler(inbox, account.progressActions,
+                    receipts = ActionReceiptSender(applicationContext))
+                    .applyAvailable(userId, token, deviceId)
                 DashboardRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
             }
             Result.success()

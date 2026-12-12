@@ -35,3 +35,7 @@ Chrome stores incoming ciphertext and its cursor before acknowledging the server
 ## Badge catalogue
 
 **View all badges and details** in the popup opens `badges.html` in an extension tab. The page shows the phone's full badge catalogue, grouped into choices worth celebrating and patterns worth noticing. Each badge shows its current count or discovery state; its detail view has the description, meaning, target progress, and discovery date. The page reads the same encrypted `DASHBOARD_SNAPSHOT` as the popup, so Android remains the only place that calculates unlocks. New pattern events and check-ins request a phone sync; periodic sync and a fetch when the badge page opens cover missed updates. Older snapshots without the full catalogue show a waiting state until Android sends a new one. The Android badge UI is unchanged.
+
+## Quick choices
+
+The popup can log **I resisted an urge** or a **completed swap** with an activity and 1–240 minutes. The action is saved locally first, then encrypted as a `PROGRESS_ACTION` with a stable action ID. The background worker retries sending it if Chrome closes or the network is unavailable. Android checks the sender and fields, records the action by that ID in Room, and returns an encrypted `ACTION_APPLIED` receipt. The popup distinguishes **Waiting to send**, **Waiting for phone**, and **Confirmed by phone**. Dashboard counts and badge progress continue to come only from the phone's later snapshot, so a queued action never inflates them locally. Sign-out clears local action status.

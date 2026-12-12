@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { authState, verifySession, type AuthState } from '../../lib/auth';
 import { parseDashboardCache, type DashboardCache } from '../../lib/dashboard';
+import QuickActions from './QuickActions';
 
 function duration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
@@ -35,6 +36,7 @@ function Dashboard({ cache }: { cache: DashboardCache }) {
         <small>last 7 days</small>
       </section>
     </div>
+    <QuickActions accountId={cache.accountId} goalActivity={summary.goalActivity} />
     <section className="card">
       <h2>Two-week pattern trend</h2>
       <p className="supporting">{summary.currentWeekPatterns} this week · {summary.previousWeekPatterns} last week</p>
@@ -108,6 +110,7 @@ export default function App() {
         {dashboard ? <Dashboard cache={dashboard} />
           : <section className="card empty"><h2>Waiting for your phone</h2>
             <p>Open ClemenTime on Android while both devices are online. Your first private summary will appear here after it syncs.</p></section>}
+        {!dashboard && <QuickActions accountId={state.session.user.id} goalActivity={null} />}
       </> : state?.pairing ? <p>Compare code {state.pairing.verificationCode} on your phone before approving.</p>
         : <p>Connect this extension from your Android app to keep your devices under your control.</p>}
     {error && <p role="alert" className="error">{error}</p>}
