@@ -58,6 +58,11 @@ import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.network.ApiClient
 import com.example.android_client.network.ApiException
+import com.example.android_client.sync.SyncScheduler
+import com.example.android_client.sync.SyncSocket
+import com.example.android_client.sync.SyncStore
+import com.google.firebase.FirebaseApp
+import com.google.firebase.messaging.FirebaseMessaging
 import com.example.android_client.ui.theme.AndroidclientTheme
 import com.example.android_client.ui.theme.Clementine
 import com.example.android_client.ui.theme.Peach
@@ -73,6 +78,8 @@ class MainActivity : ComponentActivity() {
     private val deviceApi = DeviceApi(apiClient)
     private val deviceIdentity by lazy { DeviceIdentityStore(applicationContext) }
     private val sessionStore by lazy { SecureSessionStore(applicationContext) }
+    private val syncStore by lazy { SyncStore(applicationContext) }
+    private val syncSocket by lazy { SyncSocket(applicationContext) }
     private val credentials by lazy { CredentialManager.create(this) }
     private var screen by mutableStateOf<RegistrationState>(RegistrationState.Loading)
     private var deviceUi by mutableStateOf(DeviceUiState())
@@ -129,12 +136,14 @@ class MainActivity : ComponentActivity() {
                 val user = api.me(token)
                 deviceApi.registerCurrent(token, deviceIdentity.descriptor())
                 screen = RegistrationState.SignedIn(user)
+                startSync(user.id, token)
                 refreshDevices()
                 Log.i("ClemRegistration", "Session restore finished result=authenticated")
             } catch (ex: ApiException) {
                 Log.w("ClemRegistration", "Session restore failed httpStatus=${ex.status}")
                 if (ex.status == 401 || ex.status == 403) {
                     sessionStore.clear()
+                    stopSync()
                     screen = RegistrationState.SignedOut
                 } else {
                     screen = RegistrationState.Error("Could not check your account. Please try again.", true)
@@ -181,6 +190,7 @@ class MainActivity : ComponentActivity() {
                 stage = "session-storage"
                 sessionStore.save(session.accessToken)
                 screen = RegistrationState.SignedIn(session.user)
+                startSync(session.user.id, session.accessToken)
                 refreshDevices()
                 Log.i("ClemRegistration", "requestId=$requestId flow=${mode.name.lowercase()} completed")
             } catch (_: GetCredentialCancellationException) {
@@ -231,14 +241,20 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val token = sessionStore.read()
             try {
+                if (token != null && FirebaseApp.getApps(applicationContext).isNotEmpty()) {
+                    try { apiClient.request("DELETE", "/api/v1/devices/current/push-token", bearer = token) }
+                    catch (_: Exception) { }
+                }
                 if (token != null) api.logout(token)
                 sessionStore.clear()
+                stopSync()
                 deviceUi = DeviceUiState()
                 try { credentials.clearCredentialState(ClearCredentialStateRequest()) } catch (_: Exception) { }
                 screen = RegistrationState.SignedOut
             } catch (ex: ApiException) {
                 if (ex.status == 401) {
                     sessionStore.clear()
+                    stopSync()
                     deviceUi = DeviceUiState()
                     screen = RegistrationState.SignedOut
                 } else {
@@ -263,6 +279,7 @@ class MainActivity : ComponentActivity() {
             } catch (ex: ApiException) {
                 if (ex.status == 401) {
                     sessionStore.clear()
+                    stopSync()
                     screen = RegistrationState.SignedOut
                 } else {
                     deviceUi = deviceUi.copy(loading = false, error = "Could not load devices. Please try again.")
@@ -287,6 +304,7 @@ class MainActivity : ComponentActivity() {
                 Log.i("ClemDevices", "Device removed id=${device.id} current=${device.current}")
                 if (device.current) {
                     sessionStore.clear()
+                    stopSync()
                     deviceUi = DeviceUiState()
                     try { credentials.clearCredentialState(ClearCredentialStateRequest()) } catch (_: Exception) { }
                     screen = RegistrationState.SignedOut
@@ -297,6 +315,7 @@ class MainActivity : ComponentActivity() {
             } catch (ex: ApiException) {
                 if (ex.status == 401) {
                     sessionStore.clear()
+                    stopSync()
                     screen = RegistrationState.SignedOut
                 } else {
                     deviceUi = deviceUi.copy(removingId = null, error = "Could not remove device. Please try again.")
@@ -306,6 +325,35 @@ class MainActivity : ComponentActivity() {
                 deviceUi = deviceUi.copy(removingId = null, error = "Could not remove device. Please try again.")
             }
         }
+    }
+
+    private fun startSync(userId: String, token: String) {
+        syncStore.activate(userId)
+        SyncScheduler.start(applicationContext)
+        syncSocket.start(token)
+        if (FirebaseApp.getApps(applicationContext).isNotEmpty()) {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { pushToken ->
+                lifecycleScope.launch {
+                    try {
+                        apiClient.request("PUT", "/api/v1/devices/current/push-token",
+                            org.json.JSONObject().put("token", pushToken), bearer = token)
+                    } catch (ex: Exception) {
+                        Log.w("ClemSync", "push token registration failed type=${ex.javaClass.simpleName}")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopSync() {
+        syncSocket.stop()
+        syncStore.deactivate()
+        SyncScheduler.stop(applicationContext)
+    }
+
+    override fun onDestroy() {
+        syncSocket.stop()
+        super.onDestroy()
     }
 }
 

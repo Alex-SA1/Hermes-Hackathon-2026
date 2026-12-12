@@ -32,7 +32,7 @@ Within `backend/src/main/java/system/backend/<feature>`, code is grouped by resp
 
 The device feature follows the same feature-first package structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Authentication links each new session to a device; removing a device revokes its sessions. Android provides the management UI. The extension has no sign-in yet, but the backend accepts its platform and device type when that client flow is added. See [DEVICES.md](DEVICES.md).
 
-The remaining foundation schema is in Flyway V3. It adds user-scoped apps and classifications, pattern events with related apps, check-ins, journal entries, and user settings. Each has a JPA mapping in its own feature package (`apps`, `patterns`, `reflection`, or `settings`). Cross-account references are rejected by composite foreign keys. These are storage foundations; feature APIs and sync behavior are still planned. See [DATA-MODEL.md](DATA-MODEL.md).
+The remaining foundation schema is in Flyway V3. It adds user-scoped apps and classifications, pattern events with related apps, check-ins, journal entries, and user settings. Each has a JPA mapping in its own feature package (`apps`, `patterns`, `reflection`, or `settings`). Cross-account references are rejected by composite foreign keys. Flyway V4 adds a serialized per-user change stream and device push tokens. Pattern-event upload and sync are implemented; other feature APIs remain planned. See [DATA-MODEL.md](DATA-MODEL.md) and [SYNC.md](SYNC.md).
 
 ## Android app
 

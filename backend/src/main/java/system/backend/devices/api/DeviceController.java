@@ -14,13 +14,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import system.backend.devices.application.DeviceRegistration;
 import system.backend.devices.application.DeviceService;
+import system.backend.devices.application.DevicePushService;
 
 @RestController
 @RequestMapping("/api/v1/devices")
 public class DeviceController {
     private final DeviceService devices;
+    private final DevicePushService push;
 
-    public DeviceController(DeviceService devices) { this.devices = devices; }
+    public DeviceController(DeviceService devices, DevicePushService push) { this.devices = devices; this.push = push; }
 
     @GetMapping
     public ResponseEntity<DeviceListResponse> list(
@@ -45,4 +47,19 @@ public class DeviceController {
     }
 
     public record DeviceListResponse(java.util.List<DeviceService.DeviceResponse> devices) { }
+
+    @PutMapping("/current/push-token")
+    public ResponseEntity<Void> registerPush(Authentication authentication,
+            @RequestHeader("Authorization") String authorization, @RequestBody PushTokenRequest request) {
+        push.register((UUID) authentication.getPrincipal(), authorization.substring(7), request.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/current/push-token")
+    public ResponseEntity<Void> removePush(Authentication authentication, @RequestHeader("Authorization") String authorization) {
+        push.unregister((UUID) authentication.getPrincipal(), authorization.substring(7));
+        return ResponseEntity.noContent().build();
+    }
+    public record PushTokenRequest(String token) { }
+
 }

@@ -1,6 +1,6 @@
 # Technology stack
 
-This document records the stack in the projects currently created in this repository. Authentication and device management are implemented in the backend and Android app; the broader wellbeing features in [ARCHITECTURE.md](ARCHITECTURE.md) remain planned.
+This document records the stack in the projects currently created in this repository. Authentication, device management, and sync are implemented in the backend and Android app; the broader wellbeing features in [ARCHITECTURE.md](ARCHITECTURE.md) remain planned.
 
 ## Backend (`backend/`)
 
@@ -10,10 +10,11 @@ This document records the stack in the projects currently created in this reposi
 | Application | Spring Boot 4.2.0 with Spring Web MVC and Spring Security starters |
 | Google registration | Spring Security OAuth2 JOSE for Google ID token verification; opaque bearer sessions |
 | Database | PostgreSQL, Spring Data JPA with Hibernate, Spring Boot Flyway starter, and Flyway PostgreSQL support |
+| Sync and push | Spring WebSocket/STOMP, Firebase Admin Java SDK 9.12.0, user-scoped PostgreSQL change stream |
 | Tests | Spring Boot Web MVC, Security, and Flyway test starters; JUnit Jupiter token verification and PostgreSQL integration tests |
 | Other dependency | Lombok annotation processor |
 
-The backend has Google registration and login, device-bound sessions, a current-user endpoint, and device management APIs. Flyway V1–V3 and Spring Data JPA define users, identities, sessions, devices, user apps and classifications, pattern events, check-ins, journals, and settings. The new wellbeing records are storage foundations; their product APIs are not implemented yet. `application.yaml` reads database settings and the Google Web OAuth client ID from environment configuration and optionally imports a local `.env` file.
+The backend now includes idempotent pattern-event upload, a durable change cursor, WebSocket/FCM signals, and device push tokens. Flyway V1-V4 define the data model. Check-in, journal, settings, and classification product APIs remain planned. See [SYNC.md](SYNC.md).
 
 ## Android app (`android-client/`)
 
@@ -23,9 +24,10 @@ The backend has Google registration and login, device-bound sessions, a current-
 | Android SDK | `compileSdk` 37, `targetSdk` 37, `minSdk` 24; Java 11 source and target compatibility |
 | UI | Jetpack Compose, Material 3, Activity Compose, Roboto Flex, AndroidX Core KTX, Lifecycle Runtime KTX; Compose BoM 2026.02.01 |
 | Google registration | Credential Manager 1.6.0 and Google ID SDK 1.1.1; Android Keystore for local session token storage |
+| Sync | SQLite outbox/inbox and cursor, WorkManager 2.12.0, OkHttp 5.5.1 WebSocket, Firebase Messaging BoM 35.3.0 |
 | Tests | JUnit 4, AndroidX JUnit, Espresso, Compose UI test dependencies |
 
-The app shows a Clementine welcome screen with Google registration and login. It exchanges the Google ID token with the backend, restores its session on launch, registers its installation, lists and removes account devices, and supports sign-out. Navigation, ViewModels, Room, DataStore, WorkManager, Hilt, usage monitoring, and Firebase Messaging have not been added.
+The app provides registration, login, device management, and sign-out. It now stores pending pattern events, fetched resources, and a per-account cursor locally; WorkManager performs background retries and catch-up. Navigation, ViewModels, Room, DataStore, Hilt, and usage monitoring remain planned. No detector produces pattern events yet.
 
 ## Browser extension (`chrome-extension/`)
 
