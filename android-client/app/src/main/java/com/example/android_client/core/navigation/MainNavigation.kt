@@ -53,10 +53,12 @@ import com.example.android_client.settings.ScheduleScreen
 import com.example.android_client.settings.ScheduleViewModel
 import com.example.android_client.settings.SettingsScreen
 import com.example.android_client.swaps.SwapsScreen
+import com.example.android_client.today.ThisWeekScreen
 import com.example.android_client.today.TodayScreen
 import java.io.File
 
 private const val SETTINGS = "settings"
+private const val THIS_WEEK = "this-week"
 private const val ACCOUNT = "account"
 private const val DEMO_MODE = "demo-mode"
 private const val BADGE_DETAIL = "badge/{id}"
@@ -114,9 +116,21 @@ fun MainNavigation(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(TopLevelDestination.TODAY.route) {
-                TodayScreen(dashboardState, onOpenSettings = { navController.openOnce(SETTINGS) },
-                    onSaveGoal = dashboard::saveGoal, onResisted = dashboard::recordResisted,
-                    onSwap = dashboard::recordSwap, onClearError = dashboard::clearError)
+                TodayScreen(
+                    state = dashboardState,
+                    onOpenSettings = { navController.openOnce(SETTINGS) },
+                    onOpenThisWeek = { navController.openOnce(THIS_WEEK) },
+                    onSaveGoal = dashboard::saveGoal,
+                    onSwap = dashboard::recordSwap,
+                    onClearError = dashboard::clearError,
+                )
+            }
+            composable(THIS_WEEK) {
+                ThisWeekScreen(
+                    state = dashboardState,
+                    onBack = navController::navigateUp,
+                    onLogTimedSession = dashboard::recordSwap,
+                )
             }
             composable(TopLevelDestination.SWAPS.route) {
                 visibleData?.let { data ->

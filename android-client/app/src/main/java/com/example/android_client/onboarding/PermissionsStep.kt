@@ -88,7 +88,13 @@ fun PermissionsStep(onFinish: () -> Unit) {
             overlayGranted) { overlaySettings.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)) }
         Spacer(Modifier.height(12.dp))
         PermissionRow(Icons.Rounded.BatteryStd, "Keep running", "Turn off battery optimisation",
-            batteryIgnored) { batterySettings.launch(context.ignoreBatteryOptimizationIntent()) }
+            batteryIgnored) {
+            try {
+                batterySettings.launch(context.ignoreBatteryOptimizationIntent())
+            } catch (_: ActivityNotFoundException) {
+                batterySettings.launch(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+        }
         Spacer(Modifier.height(24.dp))
         Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
