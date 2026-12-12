@@ -1,0 +1,30 @@
+:root { font-family: Inter, system-ui, sans-serif; color: #241a14; background: #fdf6f2; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.page { max-width: 860px; margin: auto; padding: 28px 24px 64px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #59463c; font-size: 13px; }
+.brand { color: #a04100; font-size: 20px; font-weight: 800; }
+.intro, .notice { margin-top: 30px; padding: 28px; border-radius: 24px; background: #ffdac9; }
+.eyebrow { color: #82400e; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+h1 { margin: 8px 0; font-size: 38px; }
+h2 { font-size: 19px; margin: 0 0 14px; }
+p { line-height: 1.55; }
+.panel { margin-top: 16px; padding: 24px; border-radius: 20px; background: #fffaf7; }
+form { display: grid; gap: 10px; }
+label { font-weight: 700; }
+textarea { width: 100%; padding: 12px; border: 1px solid #a58f84; border-radius: 12px; font: inherit; resize: vertical; }
+textarea:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.toggle input { width: 18px; height: 18px; accent-color: #a04100; }
+.hint, .sync { color: #59463c; font-size: 13px; margin: 0; }
+button { width: max-content; min-height: 44px; padding: 10px 18px; border: 0; border-radius: 12px; background: #a04100; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #7e3300; }
+button:disabled { opacity: .5; cursor: default; }
+.error { color: #ba1a1a; }
+ul { padding-left: 20px; line-height: 1.8; }
+.entries { display: grid; gap: 12px; }
+.entries article { padding: 16px; background: #fdefe8; border-radius: 14px; }
+.entries article p { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+.entry-meta { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #82400e; }
+.sync { margin: 24px 0; }
+@media (max-width: 640px) { .page { padding: 18px 16px 40px; } header span { display: none; } .intro, .notice, .panel { padding: 20px; } }

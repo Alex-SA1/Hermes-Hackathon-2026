@@ -4,6 +4,8 @@ import { parseDashboardCache, parseDashboardSnapshot, type DashboardCache } from
 import { decryptRelay } from './relay-crypto';
 import { confirmProgressAction } from './actions/queue';
 import { parseActionReceipt } from './actions/contract';
+import { confirmReflection, REFLECTION_CACHE } from './reflection/queue';
+import { parseReflectionReceipt, parseReflectionSnapshot, type ReflectionCache } from './reflection/contract';
 
 const INBOX = 'clemRelayInbox';
 const CURSOR = 'clemRelayCursor';
@@ -104,7 +106,8 @@ async function dispatchInbox(accountId: string, deviceId: string, token: string,
     }
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) continue;
     const row = payload as Record<string, unknown>;
-    if (row.type !== 'DASHBOARD_SNAPSHOT' && row.type !== 'ACTION_APPLIED') continue;
+    if (row.type !== 'DASHBOARD_SNAPSHOT' && row.type !== 'ACTION_APPLIED'
+        && row.type !== 'REFLECTION_SNAPSHOT' && row.type !== 'REFLECTION_APPLIED') continue;
     if (row.type === 'DASHBOARD_SNAPSHOT' && androidIds.has(message.senderDeviceId)) {
       try {
         const parsed = parseDashboardSnapshot(payload);
@@ -125,6 +128,29 @@ async function dispatchInbox(accountId: string, deviceId: string, token: string,
         await confirmProgressAction(accountId, receipt.actionId, receipt.appliedAt);
       } catch (error) {
         console.warn(`[ClemActions] stage=confirm type=${error instanceof Error ? error.name : 'Unknown'}`);
+      }
+    } else if (row.type === 'REFLECTION_SNAPSHOT' && androidIds.has(message.senderDeviceId)) {
+      try {
+        const snapshot = parseReflectionSnapshot(payload);
+        const stored: unknown = (await browser.storage.local.get(REFLECTION_CACHE))[REFLECTION_CACHE];
+        const prior = stored && typeof stored === 'object' && !Array.isArray(stored)
+          ? stored as Partial<ReflectionCache> : null;
+        if (prior?.accountId !== accountId || typeof prior.generatedAt !== 'string'
+            || Date.parse(snapshot.generatedAt) > Date.parse(prior.generatedAt)) {
+          const currentSession = (await authState()).session;
+          if (currentSession?.user.id !== accountId || currentSession.deviceId !== deviceId) return;
+          await browser.storage.local.set({ [REFLECTION_CACHE]: { accountId,
+            receivedAt: new Date().toISOString(), ...snapshot } satisfies ReflectionCache });
+        }
+      } catch (error) {
+        console.warn(`[ClemReflection] stage=validate type=${error instanceof Error ? error.name : 'Unknown'}`);
+      }
+    } else if (row.type === 'REFLECTION_APPLIED' && androidIds.has(message.senderDeviceId)) {
+      try {
+        const receipt = parseReflectionReceipt(payload);
+        await confirmReflection(accountId, receipt.id, receipt.appliedAt);
+      } catch (error) {
+        console.warn(`[ClemReflection] stage=confirm type=${error instanceof Error ? error.name : 'Unknown'}`);
       }
     }
     const current = await savedInbox(accountId);

@@ -39,3 +39,9 @@ Chrome stores incoming ciphertext and its cursor before acknowledging the server
 ## Quick choices
 
 The popup can log **I resisted an urge** or a **completed swap** with an activity and 1–240 minutes. The action is saved locally first, then encrypted as a `PROGRESS_ACTION` with a stable action ID. The background worker retries sending it if Chrome closes or the network is unavailable. Android checks the sender and fields, records the action by that ID in Room, and returns an encrypted `ACTION_APPLIED` receipt. The popup distinguishes **Waiting to send**, **Waiting for phone**, and **Confirmed by phone**. Dashboard counts and badge progress continue to come only from the phone's later snapshot, so a queued action never inflates them locally. Sign-out clears local action status.
+
+## Browser check-ins and journal
+
+The popup's **Quick check-in** records an activity context and mood using the same choices as Android. **Open your journal** launches `journal.html`, where Chrome can create a dated entry with a private toggle. Private is the default. Chrome keeps each new record in an account-scoped local queue, encrypts it as `REFLECTION_WRITE`, and retries delivery until Android receives it. Android validates the approved browser, inserts by stable record ID into Room, and returns an encrypted `REFLECTION_APPLIED` receipt. Replays cannot replace edits made later on Android.
+
+Android sends a separate encrypted `REFLECTION_SNAPSHOT` with the latest ten journal entries and twenty check-ins. Long entries show the first 2,000 characters with a prompt to read the rest on Android. The extension stores this readable view only in trusted extension storage for offline viewing and clears it on sign-out. The server sees ciphertext and routing metadata only. Chrome creates new entries; editing the full history stays on Android. Open Android while online to process pending writes and refresh the browser view; periodic sync covers missed signals.

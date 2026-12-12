@@ -2,6 +2,7 @@ import { flushRelayOutbox } from '../lib/relay';
 import { flushPatternEvents, observeBrowser } from '../lib/tracking/collector';
 import { receiveRelay } from '../lib/relay-inbox';
 import { createProgressAction, flushProgressActions } from '../lib/actions/queue';
+import { createReflection, flushReflections } from '../lib/reflection/queue';
 
 export default defineBackground(() => {
   const report = (stage: string) => (error: unknown) => {
@@ -16,6 +17,7 @@ export default defineBackground(() => {
       void observeBrowser().catch(report('alarm-observation'));
       void receiveRelay().catch(report('alarm-receive'));
       void flushProgressActions().catch(report('alarm-actions'));
+      void flushReflections().catch(report('alarm-reflections'));
     }
   });
   browser.tabs.onActivated.addListener(() => { void observeBrowser().catch(report('tab-activated')); });
@@ -30,6 +32,7 @@ export default defineBackground(() => {
   void observeBrowser().catch(report('startup-observation'));
   void receiveRelay().catch(report('startup-receive'));
   void flushProgressActions().catch(report('startup-actions'));
+  void flushReflections().catch(report('startup-reflections'));
   browser.runtime.onMessage.addListener(message => {
     if (message && typeof message === 'object' && 'type' in message && message.type === 'dashboard-sync') {
       void receiveRelay().catch(report('popup-receive'));
@@ -38,6 +41,11 @@ export default defineBackground(() => {
       return createProgressAction('action' in message ? message.action : null)
         .then(id => ({ ok: true, id }), error => ({ ok: false,
           error: error instanceof Error ? error.message : 'Could not save this action' }));
+    }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'reflection-write') {
+      return createReflection('reflection' in message ? message.reflection : null)
+        .then(id => ({ ok: true, id }), error => ({ ok: false,
+          error: error instanceof Error ? error.message : 'Could not save this reflection' }));
     }
   });
 });

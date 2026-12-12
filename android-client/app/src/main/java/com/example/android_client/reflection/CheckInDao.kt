@@ -2,6 +2,8 @@ package com.example.android_client.reflection
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -12,6 +14,9 @@ interface CheckInDao {
 
     @Upsert
     suspend fun upsert(checkIn: CheckIn)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(checkIn: CheckIn): Long
 
     @Query("DELETE FROM check_ins WHERE id = :id")
     suspend fun delete(id: String)

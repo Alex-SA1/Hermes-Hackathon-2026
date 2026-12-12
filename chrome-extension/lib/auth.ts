@@ -8,6 +8,7 @@ const RELAY_KEY = 'clemRelayKey';
 const CONFIRMATION_KEY = 'clemRelayConfirmation';
 const RECEIVED_KEYS = ['clemRelayInbox', 'clemRelayCursor', 'clemDashboardSummary'];
 const ACTION_KEY = 'clemProgressActions';
+const REFLECTION_KEYS = ['clemReflectionQueue', 'clemReflectionCache'];
 
 export type Pairing = {
   pairingId: string;
@@ -56,6 +57,7 @@ export async function authState(): Promise<AuthState> {
     await browser.storage.local.remove(['clemTrackingState', 'clemTrackingPending']);
     await browser.storage.local.remove(RECEIVED_KEYS);
     await browser.storage.local.remove(ACTION_KEY);
+    await browser.storage.local.remove(REFLECTION_KEYS);
     saved[SESSION_KEY] = null;
   }
   const confirmation = saved[CONFIRMATION_KEY] ? object(saved[CONFIRMATION_KEY]) : null;
@@ -131,6 +133,7 @@ export async function verifySession(session: Session): Promise<boolean> {
       await browser.storage.local.remove(['clemTrackingState', 'clemTrackingPending']);
       await browser.storage.local.remove(RECEIVED_KEYS);
       await browser.storage.local.remove(ACTION_KEY);
+      await browser.storage.local.remove(REFLECTION_KEYS);
       return false;
     }
     return true; // Offline: keep the local device session and retry later.
@@ -146,5 +149,6 @@ export async function signOut(session: Session): Promise<void> {
   await browser.storage.local.remove(['clemTrackingState', 'clemTrackingPending']);
   await browser.storage.local.remove(RECEIVED_KEYS);
   await browser.storage.local.remove(ACTION_KEY);
+  await browser.storage.local.remove(REFLECTION_KEYS);
   await browser.identity.clearAllCachedAuthTokens();
 }

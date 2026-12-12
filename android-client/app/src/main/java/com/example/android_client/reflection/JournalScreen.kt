@@ -130,6 +130,7 @@ fun JournalScreen(journal: JournalRepository, checkIns: CheckInRepository) {
                     todayNote?.copy(body = body, isPrivate = private, updatedAt = now)
                         ?: JournalEntry(entryDate = today, body = body, isPrivate = private, createdAt = now, updatedAt = now),
                 )
+                runCatching { SyncScheduler.signal(appContext) }
             }
         }
     }

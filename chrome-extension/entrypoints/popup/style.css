@@ -60,3 +60,9 @@ button.secondary:hover { background: #f5c5ae; }
 .action-status li span { overflow-wrap: anywhere; }
 .action-status small { flex: 0 0 auto; color: #59463c; text-align: right; }
 .quick-actions .action-note { margin: 9px 0 0; font-size: 11px; }
+.quick-check-in form { display: grid; gap: 9px; margin-top: 10px; }
+.quick-check-in label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
+.quick-check-in select { width: 100%; padding: 9px; border: 1px solid #a58f84; border-radius: 9px; background: white; font: inherit; }
+.quick-check-in button { margin-top: 2px; }
+.quick-check-in button:disabled { opacity: .5; cursor: default; }
+.quick-check-in .check-in-status { margin-top: 9px; font-size: 11px; }
