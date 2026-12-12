@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.android_client.ui.components.ClemScreen
@@ -34,7 +35,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.util.Locale
 
 private val SUGGESTED_BEDTIME: LocalTime = LocalTime.of(23, 0)
 private val SUGGESTED_WORK = WorkSchedule(LocalTime.of(9, 0), LocalTime.of(18, 0),
@@ -70,6 +70,7 @@ private fun WorkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
 
 @Composable
 private fun WorkHours(work: WorkSchedule, onChange: ((WorkSchedule) -> WorkSchedule) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
     Spacer(Modifier.height(8.dp))
     TimeRow("Work starts", work.start, work.start) { time -> onChange { it.copy(start = time) } }
     Spacer(Modifier.height(8.dp))
@@ -84,7 +85,7 @@ private fun WorkHours(work: WorkSchedule, onChange: ((WorkSchedule) -> WorkSched
                 // A schedule needs at least one day. To have none, turn work hours off.
                 enabled = !selected || work.days.size > 1,
                 onClick = { onChange { it.withDayToggled(day) } },
-                label = { Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault())) },
+                label = { Text(day.getDisplayName(TextStyle.SHORT, locale)) },
             )
         }
     }

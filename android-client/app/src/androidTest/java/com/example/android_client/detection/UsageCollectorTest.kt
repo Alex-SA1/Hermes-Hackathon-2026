@@ -82,6 +82,14 @@ class UsageCollectorTest {
         assertEquals(listOf(2, 1), events().map { it.severity })
     }
 
+    /** The clock is more precise than the database, which keeps milliseconds. */
+    @Test
+    fun anOpenVisitIsRecognisedWithARealClock() {
+        phone += ScreenOpened(minute(0), INSTAGRAM, "Feed")
+        collect(minute(16).plusNanos(123_456))
+        assertEquals(listOf("LONG_SCROLL"), events().map { it.patternCode })
+    }
+
     @Test
     fun theUsersChoiceDecidesWhatCounts() = runBlocking {
         phone += ScreenOpened(minute(0), INSTAGRAM, "Feed")

@@ -70,7 +70,8 @@ class UsageCollector(
                 end = session.endedAt,
                 risk = appClass?.riskLevel ?: RiskLevel.SAFE,
                 category = appClass?.categoryCode.orEmpty(),
-                isOpen = session == openVisit,
+                // Not the end time: the database rounds it to milliseconds.
+                isOpen = session.appId == openVisit?.appId && session.startedAt == openVisit.startedAt,
             )
         }
         return Usage(

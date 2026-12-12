@@ -1,8 +1,11 @@
 appId: com.example.android_client
 name: Detection settings
 ---
+# Maestro grants every permission by default, usage access included. A new user starts without it.
 - launchApp:
     clearState: true
+    permissions:
+      all: deny
     arguments:
       testAccount: true
 - tapOn: "Settings"
