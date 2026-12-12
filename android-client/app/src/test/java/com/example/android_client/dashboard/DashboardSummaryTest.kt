@@ -81,4 +81,40 @@ class DashboardSummaryTest {
         assertEquals(10, trend.dailyMinutes[6])
         assertEquals(10, trend.dailyMinutes[7])
     }
+
+    @Test
+    fun `heatmap, watched apps, and tonight swaps reflect recorded patterns and goal`() {
+        val tiktok = TrackedApp(AppPlatform.ANDROID, "com.zhiliaoapp.musically", "TikTok")
+        val slack = TrackedApp(AppPlatform.ANDROID, "com.Slack", "Slack")
+        val classified = listOf(
+            ClassifiedApp(tiktok, AppClass(tiktok.id, RiskLevel.HIGH, "SOCIAL", ClassificationSource.DEFAULT, today.atStartOfDay(zone).toInstant())),
+            ClassifiedApp(slack, AppClass(slack.id, RiskLevel.MEDIUM, "WORK", ClassificationSource.DEFAULT, today.atStartOfDay(zone).toInstant())),
+        )
+        val events = listOf(
+            PatternEvent(appId = tiktok.id, patternCode = PatternCodes.CHECK_AND_CLOSE,
+                occurredAt = today.atTime(22, 15).atZone(zone).toInstant(), severity = 2, ruleVersion = "test"),
+            PatternEvent(appId = tiktok.id, patternCode = PatternCodes.CHECK_AND_CLOSE,
+                occurredAt = today.minusDays(1).atTime(23, 0).atZone(zone).toInstant(), severity = 2, ruleVersion = "test"),
+            PatternEvent(appId = slack.id, patternCode = PatternCodes.WORK_AFTER_HOURS,
+                occurredAt = today.atTime(21, 30).atZone(zone).toInstant(), severity = 1, ruleVersion = "test"),
+        )
+        val settings = UserSettings(goalActivity = "Guitar practice", goalSessionMinutes = 25)
+        val result = summarizeDashboard(events, emptyList(), emptyList(), settings, today, zone, apps = classified)
+
+        assertEquals(7, result.trickyHeatmap.size)
+        assertEquals(8, result.trickyHeatmap.first().size)
+        // today is Saturday (dayOfWeek = 6 -> index 5), bucket 21:00..23:59 -> index 7
+        assertEquals(2, result.trickyHeatmap[today.dayOfWeek.value - 1][7])
+        assertEquals("Most patterns happen between 21:00 and 00:00.", result.trickyHoursSummary)
+
+        assertEquals(2, result.appsToWatch.size)
+        assertEquals("TikTok", result.appsToWatch[0].app.displayName)
+        assertEquals(WatchRiskBadge.HIGH, result.appsToWatch[0].riskBadge)
+        assertEquals("Slack", result.appsToWatch[1].app.displayName)
+        assertEquals(WatchRiskBadge.WORK, result.appsToWatch[1].riskBadge)
+
+        assertEquals(3, result.tonightSwaps.size)
+        assertEquals("Guitar practice", result.tonightSwaps[0].title)
+        assertEquals(25, result.tonightSwaps[0].minutes)
+    }
 }
