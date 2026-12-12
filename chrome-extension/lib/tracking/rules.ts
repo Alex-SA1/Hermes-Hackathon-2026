@@ -1,4 +1,4 @@
-import { classifySite } from './sites.ts';
+import { classifySite, type SiteClass } from './sites.ts';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -29,16 +29,18 @@ export function emptyTracking(accountId: string): TrackingState {
 }
 
 export function advanceTracking(state: TrackingState, site: string | null, now: number,
-    countPreviousTime = true): { state: TrackingState; events: BrowserPatternEvent[] } {
+    countPreviousTime = true, classify: (site: string) => SiteClass = classifySite):
+    { state: TrackingState; events: BrowserPatternEvent[] } {
   const next: TrackingState = { ...state,
     active: state.active ? { ...state.active } : null,
-    visits: state.visits.filter(visit => visit.startedAt >= now - 8 * DAY),
+    visits: state.visits.filter(visit => visit.startedAt >= now - 8 * DAY
+      && classify(visit.site).riskLevel !== 'SAFE'),
   };
   const events: BrowserPatternEvent[] = [];
   if (next.active) {
     const delta = now - next.active.observedAt;
     if (delta < 0 || delta > 90_000) {
-      if (next.active.durationMs >= 2_000 && classifySite(next.active.site).riskLevel !== 'SAFE')
+      if (next.active.durationMs >= 2_000 && classify(next.active.site).riskLevel !== 'SAFE')
         next.visits.push({ site: next.active.site, startedAt: next.active.startedAt,
           durationMs: next.active.durationMs });
       next.active = null; // Sleep, browser restart, or a suspended worker is a break in attention.
@@ -48,28 +50,28 @@ export function advanceTracking(state: TrackingState, site: string | null, now: 
     const delta = now - next.active.observedAt;
     if (countPreviousTime && delta > 0 && delta <= 90_000) next.active.durationMs += delta;
     next.active.observedAt = now;
-    const risk = classifySite(next.active.site);
+    const risk = classify(next.active.site);
     if (risk.riskLevel === 'HIGH') {
       for (const [minutes, severity, flag] of [[15, 1, 'emitted15'], [30, 2, 'emitted30']] as const) {
         if (next.active.durationMs >= minutes * MINUTE && !next.active[flag]) {
           next.active[flag] = true;
           events.push(pattern(next.active.site, 'LONG_BROWSE', severity, now,
-            { activeMinutes: minutes }));
+            { activeMinutes: minutes }, classify));
         }
       }
     }
   }
   if (next.active?.site === site) return { state: next, events };
   if (next.active && next.active.durationMs >= 2_000
-      && classifySite(next.active.site).riskLevel !== 'SAFE') {
+      && classify(next.active.site).riskLevel !== 'SAFE') {
     next.visits.push({ site: next.active.site, startedAt: next.active.startedAt,
       durationMs: next.active.durationMs });
     if (next.visits.length > 5_000) next.visits = next.visits.slice(-5_000);
   }
   next.active = site ? { site, startedAt: now, observedAt: now, durationMs: 0,
     emitted15: false, emitted30: false } : null;
-  if (site && classifySite(site).riskLevel !== 'SAFE') {
-    const switching = detectSwitching(next, now);
+  if (site && classify(site).riskLevel !== 'SAFE') {
+    const switching = detectSwitching(next, now, classify);
     if (switching) {
       events.push(switching);
       next.lastSwitchEventAt = now;
@@ -79,15 +81,17 @@ export function advanceTracking(state: TrackingState, site: string | null, now: 
 }
 
 function pattern(site: string, patternCode: BrowserPatternEvent['patternCode'],
-    severity: 1 | 2, now: number, evidence: Record<string, number>): BrowserPatternEvent {
-  const category = classifySite(site);
+    severity: 1 | 2, now: number, evidence: Record<string, number>,
+    classify: (site: string) => SiteClass): BrowserPatternEvent {
+  const category = classify(site);
   if (category.riskLevel === 'SAFE') throw new Error('Safe sites cannot create pattern events');
   return { version: 1, type: 'PATTERN_EVENT', id: crypto.randomUUID(),
     app: { site, riskLevel: category.riskLevel, categoryCode: category.categoryCode },
     patternCode, occurredAt: new Date(now).toISOString(), severity, ruleVersion: 'chrome-1', evidence };
 }
 
-function detectSwitching(state: TrackingState, now: number): BrowserPatternEvent | null {
+function detectSwitching(state: TrackingState, now: number,
+    classify: (site: string) => SiteClass): BrowserPatternEvent | null {
   if (!state.visits.some(visit => visit.startedAt <= now - 7 * DAY)) return null;
   const recent = [...state.visits.filter(visit => visit.startedAt >= Math.max(now - WINDOW, state.lastSwitchEventAt)),
     ...(state.active ? [{ site: state.active.site, startedAt: now, durationMs: 0 }] : [])];
@@ -110,7 +114,7 @@ function detectSwitching(state: TrackingState, now: number): BrowserPatternEvent
   const site = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
   if (!site) return null;
   return pattern(site, 'BROWSER_SWITCHING', 1, now,
-    { switches, sites: counts.size, windowMinutes: 5 });
+    { switches, sites: counts.size, windowMinutes: 5 }, classify);
 }
 
 function countSwitches(visits: Visit[]): number {

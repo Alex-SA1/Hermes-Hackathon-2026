@@ -23,6 +23,10 @@ const known: ReadonlyArray<[string, SiteClass]> = [
   ['netflix.com', { riskLevel: 'MEDIUM', categoryCode: 'VIDEO' }],
 ];
 
+export function defaultSiteClasses(): Array<{ site: string; riskLevel: SiteClass['riskLevel']; categoryCode: string }> {
+  return known.map(([site, settings]) => ({ site, ...settings }));
+}
+
 export function siteFromUrl(raw: string | undefined): string | null {
   if (!raw) return null;
   try {
@@ -33,8 +37,16 @@ export function siteFromUrl(raw: string | undefined): string | null {
   } catch { return null; }
 }
 
-export function classifySite(site: string): SiteClass {
+export function classifySite(site: string, phoneClasses?: ReadonlyMap<string, SiteClass>): SiteClass {
   if (!validSite(site)) return { riskLevel: 'SAFE', categoryCode: 'OTHER' };
+  if (phoneClasses) {
+    let domain = site;
+    while (domain.includes('.')) {
+      const chosen = phoneClasses.get(domain);
+      if (chosen) return chosen;
+      domain = domain.slice(domain.indexOf('.') + 1);
+    }
+  }
   return known.find(([domain]) => site === domain || site.endsWith(`.${domain}`))?.[1]
     ?? { riskLevel: 'SAFE', categoryCode: 'OTHER' };
 }

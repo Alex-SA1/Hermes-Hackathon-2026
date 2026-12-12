@@ -113,6 +113,8 @@ export default function App() {
             <p>Open ClemenTime on Android while both devices are online. Your first private summary will appear here after it syncs.</p></section>}
         {!dashboard && <QuickActions accountId={state.session.user.id} goalActivity={null} />}
         <QuickCheckIn accountId={state.session.user.id} />
+        <a className="badge-link" href={browser.runtime.getURL('/settings.html')} target="_blank" rel="noopener noreferrer">
+          View phone settings and site classes ↗</a>
       </> : state?.pairing ? <p>Compare code {state.pairing.verificationCode} on your phone before approving.</p>
         : <p>Connect this extension from your Android app to keep your devices under your control.</p>}
     {error && <p role="alert" className="error">{error}</p>}

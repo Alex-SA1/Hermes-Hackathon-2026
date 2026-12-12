@@ -1,0 +1,33 @@
+:root { font-family: Inter, system-ui, sans-serif; color: #241a14; background: #fdf6f2; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.page { max-width: 860px; margin: auto; padding: 28px 24px 64px; }
+header, .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+header { color: #59463c; font-size: 13px; }
+.brand { color: #a04100; font-size: 20px; font-weight: 800; }
+.intro, .notice { margin-top: 30px; padding: 28px; border-radius: 24px; background: #ffdac9; }
+.eyebrow { color: #82400e; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+h1 { margin: 8px 0; font-size: 38px; }
+h2 { font-size: 19px; margin: 0; }
+p { line-height: 1.55; }
+.panel { margin-top: 16px; padding: 24px; border-radius: 20px; background: #fffaf7; }
+.section-head span, .hint, .sync { color: #6c5a50; font-size: 13px; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.settings-grid div { padding: 14px; border-radius: 12px; background: #fdefe8; }
+dt { color: #6c5a50; font-size: 12px; } dd { margin: 4px 0 0; font-weight: 700; }
+.controls { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin: 18px 0; }
+.controls label { display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.controls input, .controls select { width: 100%; padding: 10px; border: 1px solid #a58f84; border-radius: 10px; background: white; font: inherit; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
+.sites { list-style: none; padding: 0; margin: 0; }
+.sites li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #edddd5; }
+.sites li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.sites small { display: block; color: #6c5a50; margin-top: 3px; }
+.risk { flex: 0 0 auto; border-radius: 18px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
+.risk.high { background: #ffdac9; color: #743208; } .risk.medium { background: #ffe08a; color: #604800; }
+.risk.safe { background: #adeddc; color: #145040; }
+button { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 12px; background: #a04100; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover { background: #7e3300; }
+.error { color: #ba1a1a; } .sync { margin: 24px 0; }
+@media (max-width: 640px) { .page { padding: 18px 16px 40px; } header span { display: none; }
+  .intro, .notice, .panel { padding: 20px; } .settings-grid, .controls { grid-template-columns: 1fr; } }

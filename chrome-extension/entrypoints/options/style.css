@@ -16,3 +16,5 @@ button:disabled { opacity: .6; cursor: default; }
 .secondary:hover { background: #f7dfc3; }
 .error { color: #a01814; font-weight: 600; }
 .privacy { margin-top: 24px; font-size: 13px; }
+.settings-link { display: inline-block; margin: 4px 0 16px; color: #8b3c09; font-weight: 700; }
+.settings-link:focus-visible { outline: 3px solid #5b2507; outline-offset: 3px; }

@@ -2,6 +2,8 @@ import { authState } from '../auth';
 import { enqueueForAndroid } from '../relay';
 import { advanceTracking, emptyTracking, type BrowserPatternEvent, type TrackingState } from './rules';
 import { siteFromUrl } from './sites';
+import { classifySite } from './sites';
+import { parseSettingsCache } from '../settings/contract';
 
 const STATE_KEY = 'clemTrackingState';
 const PENDING_KEY = 'clemTrackingPending';
@@ -50,10 +52,14 @@ export async function observeBrowser(): Promise<void> {
     const { site, countPreviousTime } = await focusedSite();
     const { session, confirmation } = await authState();
     if (!session || confirmation) return;
-    const saved = await browser.storage.local.get([STATE_KEY, PENDING_KEY]);
+    const saved = await browser.storage.local.get([STATE_KEY, PENDING_KEY, 'clemSettingsCache']);
     const state = savedState(saved[STATE_KEY], session.user.id);
     const pending = savedPending(saved[PENDING_KEY]);
-    const result = advanceTracking(state, site, Date.now(), countPreviousTime);
+    const settings = parseSettingsCache(saved.clemSettingsCache, session.user.id);
+    const classes = new Map(settings?.sites.map(row => [row.site,
+      { riskLevel: row.riskLevel, categoryCode: row.categoryCode }] as const) ?? []);
+    const result = advanceTracking(state, site, Date.now(), countPreviousTime,
+      host => classifySite(host, classes));
     await browser.storage.local.set({ [STATE_KEY]: result.state,
       [PENDING_KEY]: [...pending, ...result.events] });
     await flushInside();

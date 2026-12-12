@@ -142,10 +142,10 @@ fun MainNavigation(
                 )
             }
             composable(SCHEDULE) {
-                ScheduleScreen(viewModel { ScheduleViewModel(container, userId) }, onBack = navController::navigateUp)
+                ScheduleScreen(viewModel { ScheduleViewModel(container, userId, context.applicationContext) }, onBack = navController::navigateUp)
             }
             composable(APP_CLASSES) {
-                AppClassesScreen(viewModel { AppClassesViewModel(container, userId) }, onBack = navController::navigateUp)
+                AppClassesScreen(viewModel { AppClassesViewModel(container, userId, context.applicationContext) }, onBack = navController::navigateUp)
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
