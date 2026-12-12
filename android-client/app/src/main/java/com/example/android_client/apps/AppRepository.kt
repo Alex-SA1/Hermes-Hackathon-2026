@@ -12,6 +12,9 @@ interface AppRepository {
 
     /** The user's choice. Always wins. */
     suspend fun setUserClass(appId: String, riskLevel: RiskLevel, categoryCode: String)
+
+    /** Adds apps installed on this phone with our default guess, keeping any user choices intact. */
+    suspend fun syncInstalled(apps: List<DeviceApp>)
 }
 
 class RoomAppRepository(private val dao: AppDao) : AppRepository {
@@ -25,4 +28,6 @@ class RoomAppRepository(private val dao: AppDao) : AppRepository {
 
     override suspend fun setUserClass(appId: String, riskLevel: RiskLevel, categoryCode: String) =
         dao.upsertClass(AppClass(appId, riskLevel, categoryCode, ClassificationSource.USER, Instant.now()))
+
+    override suspend fun syncInstalled(apps: List<DeviceApp>) = dao.syncInstalled(apps, Instant.now())
 }

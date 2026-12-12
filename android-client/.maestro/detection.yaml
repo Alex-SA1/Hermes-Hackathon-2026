@@ -29,9 +29,9 @@ name: Detection settings
 - assertVisible: "Open Android settings"
 - tapOn: "Not now"
 
-# Without usage access there are no apps yet, so borrow the sample ones.
+# Apps installed on this phone appear right away, even before usage access is granted.
 - tapOn: "Apps to watch"
-- assertVisible: "No apps yet"
+- assertVisible: "This is my first guess. You know better, so change what's off."
 - tapOn: "Back"
 - tapOn: "Demo mode"
 - tapOn: "Show sample data"
