@@ -1,7 +1,10 @@
-# Android client
+# Android rules
 
-Build Kotlin features around local Room data, ViewModels and Jetpack Compose. Use the existing AppContainer for constructor injection. Keep composables focused on rendering immutable state and sending user actions to the ViewModel. Use val, data classes, sealed states, explicit null handling and lifecycle-bound coroutines. Propagate cancellation.
+- Android is the control plane and source of truth for readable wellbeing data. Store it in Room; keep the server limited to authentication, device metadata, and encrypted relay.
+- Keep feature UI, state, use cases, and data access together while preserving layer boundaries. ViewModels manage UI state; repositories own Room and network access; domain logic must not depend on Android framework classes.
+- Use idiomatic Kotlin: `val` by default, null safe APIs, sealed state where helpful, and explicit error states. Preserve coroutine cancellation and use lifecycle aware scopes and Flow collection.
+- Follow Material Design 3 with the orange palette and accessible labels. Keep composables free of database and network side effects.
+- Store credentials and keys using the existing secure storage and Android Keystore patterns. Never log tokens, keys, journal content, or decrypted relay payloads. Treat cleartext networking as debug only.
+- Add focused tests for meaningful behavior. UI flows belong in `.maestro/*.yaml`; run `./gradlew test` and `./gradlew assembleDebug` when Android code changes.
 
-Follow the orange Material Design 3 theme. Keep keys in Android Keystore, use secure transport, validate external intents and avoid logging journal entries, tokens or relay plaintext.
-
-Use JUnit for local logic, fakes for repository contracts and Android instrumentation for Room and UI behavior. Run `./gradlew test` and `./gradlew assembleDebug` here (use `gradlew.bat` on Windows). Add a readable Maestro flow in `.maestro/` for each feature's main path. Install the debug app on an emulator and run `maestro test .maestro/` here. Follow the existing navigation flow for the debug-only test account.
+Relevant Codex skills: `android-clean-architecture`, `kotlin-coroutines-flows`, `kotlin-testing`.

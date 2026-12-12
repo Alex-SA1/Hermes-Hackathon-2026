@@ -1,10 +1,15 @@
 ---
 name: jpa-patterns
-description: Use for JPA entities, Spring Data queries, Flyway migrations or transaction performance.
+description: Use for ClemenTime PostgreSQL, Flyway, Spring Data JPA entities, repositories, relationships, and query performance.
 ---
 
-# jpa patterns
+# JPA and Flyway
 
-1. Design the Flyway migration and JPA mapping together. Make nullability, ownership, constraints and deletion behavior explicit.
-2. Use parameterized repository queries. Keep transactions in application services and use DTO projections or intentional fetch plans for lists to avoid N+1 queries.
-3. For pagination, use stable sorting and indexes that match the filters. Verify the migration and query behavior on PostgreSQL, including duplicate writes or concurrent updates when relevant.
+1. Inspect the current schema, migration history, and repository conventions before changing a table.
+2. Design ownership, unique constraints, foreign keys, deletion behavior, and indexes from actual query patterns. Keep internal users separate from external login identities.
+3. Add a versioned Flyway migration. Keep schema evolution compatible with existing rows and avoid editing applied migrations.
+4. Keep JPA entities in the feature persistence package and avoid exposing them through API DTOs. Prefer lazy relationships and explicit query methods or projections for read paths.
+5. Put queries in Spring Data repositories; use parameter binding. Watch for N+1 loading and unbounded result sets.
+6. Test nontrivial mappings and queries against PostgreSQL when practical. Confirm Flyway validation and app startup.
+
+Adapted from `.claude/skills/jpa-patterns/SKILL.md` (ECC, MIT license in `.claude/ECC-LICENSE`).

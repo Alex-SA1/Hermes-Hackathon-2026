@@ -1,10 +1,14 @@
 ---
 name: springboot-tdd
-description: Use when adding or changing backend behavior with JUnit and Spring Boot tests.
+description: Use when a Spring Boot change has meaningful behavior to test, especially authorization, repository queries, migrations, or relay idempotency.
 ---
 
-# springboot tdd
+# Spring Boot tests
 
-1. Write a failing test that describes observable behavior. Pick a plain service test for business logic, MockMvc for HTTP validation and auth, or a PostgreSQL-backed test for database behavior.
-2. Make the smallest implementation pass. Check boundary cases and rollback or duplicate-request behavior where relevant. Name tests for the scenario and expected outcome.
-3. Refactor with the test green. Run the backend Maven wrapper test task from backend/.
+1. Identify the behavior and failure mode before selecting a test level.
+2. Use a unit test for domain or service decisions, a JPA integration test for query behavior, and an API test for HTTP mapping or authorization. Prefer real PostgreSQL for migration and database specific behavior when the test setup supports it.
+3. Assert outcomes and externally visible contracts, not method call counts or implementation structure.
+4. Keep test data isolated and deterministic. Cover the important negative path alongside the happy path.
+5. Run the focused test, then `./mvnw test`; explain any unrun checks.
+
+Adapted from `.claude/skills/springboot-tdd/SKILL.md` (ECC, MIT license in `.claude/ECC-LICENSE`).
