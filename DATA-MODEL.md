@@ -32,6 +32,11 @@ Room is the source of truth. Each account has its own database file, `clementine
 | `check_ins`, `journal_entries` | `reflection` | Private by default. Deleting removes the row; there are no tombstones. |
 | `user_settings` | `settings` | One row. No time zone: the phone knows its own. Work start, end and days are set together or not at all. |
 
-Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`), reached through `AppContainer.accountData(userId)`.
+Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`), reached through `AppContainer`:
+
+- **Screens read** `visibleData(userId)`. It switches to the sample data while demo mode is on.
+- **Detection and anything else recording real behavior writes** to `accountData(userId)`, even in demo mode.
+
+Demo mode (Settings → Demo mode) keeps its made-up two weeks in its own file, `clementine-demo.db`, and refills it each time it is turned on. Its events have rule version `demo`.
 
 To change a table, raise the version in `ClementineDatabase`, write a migration, and commit the new file in `android-client/app/schemas/`. Never use a destructive migration: it would erase the user's history.

@@ -1,0 +1,68 @@
+package com.example.android_client.demo
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.android_client.ui.components.ClemScreen
+
+@Composable
+fun DemoModeScreen(onBack: () -> Unit, viewModel: DemoModeViewModel = viewModel()) {
+    val state by viewModel.state.collectAsState()
+    ClemScreen(title = "Demo mode", onBack = onBack) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .toggleable(state.enabled, enabled = !state.busy, role = Role.Switch, onValueChange = viewModel::setEnabled)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("Show sample data", style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    Text("Two made-up weeks, kept apart from your own data.", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                // The whole row is the switch, so it has one big touch target.
+                Switch(checked = state.enabled, onCheckedChange = null, enabled = !state.busy)
+            }
+        }
+        if (state.enabled) DemoControls(state, viewModel::trigger)
+    }
+}
+
+@Composable
+private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit) {
+    Spacer(Modifier.height(24.dp))
+    Text("In the sample", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(8.dp))
+    Text("${state.patterns} patterns", style = MaterialTheme.typography.bodyLarge)
+    Text("${state.checkIns} check-ins", style = MaterialTheme.typography.bodyLarge)
+    Text("${state.journalEntries} journal entries", style = MaterialTheme.typography.bodyLarge)
+    Spacer(Modifier.height(24.dp))
+    Text("Trigger a pattern", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text("Adds it as if it had just happened.", style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(8.dp))
+    DemoTrigger.entries.forEach { trigger ->
+        FilledTonalButton(onClick = { onTrigger(trigger) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text(trigger.label) }
+    }
+}
