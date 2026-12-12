@@ -15,6 +15,7 @@ import com.example.android_client.reflection.RoomCheckInRepository
 import com.example.android_client.reflection.RoomJournalRepository
 import com.example.android_client.settings.RoomSettingsRepository
 import com.example.android_client.settings.SettingsRepository
+import com.example.android_client.swaps.SwapCompletions
 
 /** Everything stored for one signed-in account. */
 class AccountData(database: ClementineDatabase) {
@@ -25,4 +26,5 @@ class AccountData(database: ClementineDatabase) {
     val settings: SettingsRepository = RoomSettingsRepository(database.settings())
     val progressActions: ProgressActionRepository = RoomProgressActionRepository(database.progressActions())
     val appSessions: AppSessionRepository = RoomAppSessionRepository(database.appSessions())
+    val swapCompletions = SwapCompletions(database.swapCompletions())
 }

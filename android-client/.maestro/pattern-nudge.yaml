@@ -1,0 +1,26 @@
+appId: com.example.android_client
+name: Pattern nudge
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- swipe:
+    start: 50%, 0%
+    end: 50%, 75%
+- assertNotVisible: "Take a moment"
+- pressKey: Back
+- tapOn: "Instagram loop"
+- tapOn:
+    text: "Allow"
+    optional: true
+- assertVisible: "25 patterns"
+- swipe:
+    start: 50%, 0%
+    end: 50%, 75%
+- assertVisible: "Take a moment"
+- pressKey: Back

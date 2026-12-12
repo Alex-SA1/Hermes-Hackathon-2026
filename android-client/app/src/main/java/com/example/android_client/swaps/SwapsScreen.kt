@@ -5,36 +5,82 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.android_client.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.ui.components.ClemScreen
-import com.example.android_client.ui.components.EmptyState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+private val swaps = mapOf(
+    "STRETCH" to "Stretch",
+    "WATER" to "Drink water",
+    "WALK" to "Take a short walk",
+)
 
 @Composable
-fun SwapsScreen(state: DashboardUiState) {
+fun SwapsScreen(completions: SwapCompletions, state: DashboardUiState) {
+    val records by remember(completions) { completions.observeCounts() }.collectAsStateWithLifecycle(emptyList())
+    val counts = records.associate { it.swapCode to it.completions }
+    val suggestion = swaps.keys.filter { it in counts }.maxByOrNull { counts.getValue(it) }
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf(false) }
+
     ClemScreen(title = "Swaps") {
-        if (state.loading) {
-            Text("Finding your swaps…")
-        } else if (state.recentSwaps.isEmpty()) {
-            EmptyState(R.drawable.ic_swaps, "No swaps yet",
-                "When you try something instead of scrolling, log it on Today. It will show up here.")
+        Text("Quick swaps", style = MaterialTheme.typography.titleLarge)
+        if (suggestion != null) {
+            Text("Suggested swap: ${swaps.getValue(suggestion)}")
         } else {
-            Text("What you made room for", style = MaterialTheme.typography.titleLarge)
-            Text("Activities you logged, newest first.", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Try a small activity instead of scrolling. Your most-completed swap will appear here.")
+        }
+        swaps.forEach { (code, label) ->
+            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+            Text("${counts[code] ?: 0} completed")
+            Button(enabled = !saving, onClick = {
+                saving = true
+                error = false
+                scope.launch {
+                    try {
+                        completions.complete(code)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        error = true
+                    } finally {
+                        saving = false
+                    }
+                }
+            }) { Text("Mark $label complete") }
+        }
+        if (error) Text("Couldn't save your swap. Try again.", color = MaterialTheme.colorScheme.error)
+
+        Spacer(Modifier.height(24.dp))
+        Text("Timed activities", style = MaterialTheme.typography.titleLarge)
+        Text("What you made room for")
+        Text("Activities logged on Today count toward reclaimed time and badges.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.recentSwaps.isEmpty()) {
+            Text(if (state.loading) "Finding your activities…" else "No timed activities yet.")
+        } else {
             state.recentSwaps.forEach { swap ->
                 Spacer(Modifier.height(8.dp))
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer,
                     shape = MaterialTheme.shapes.medium) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Text(swap.activity, style = MaterialTheme.typography.titleMedium)
-                        Text("${swap.minutes} min · ${swap.date}", style = MaterialTheme.typography.bodyMedium)
+                        Text("${swap.minutes} min · ${swap.date}")
                     }
                 }
             }

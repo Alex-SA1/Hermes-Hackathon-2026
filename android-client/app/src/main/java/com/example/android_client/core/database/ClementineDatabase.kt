@@ -19,6 +19,8 @@ import com.example.android_client.reflection.JournalDao
 import com.example.android_client.reflection.JournalEntry
 import com.example.android_client.settings.SettingsDao
 import com.example.android_client.settings.UserSettings
+import com.example.android_client.swaps.SwapCompletion
+import com.example.android_client.swaps.SwapCompletionDao
 
 /**
  * The only copy of the user's data. Changing a table means raising [version] and writing a migration:
@@ -27,12 +29,12 @@ import com.example.android_client.settings.UserSettings
 @Database(
     entities = [
         TrackedApp::class, AppClass::class, PatternEvent::class,
-        CheckIn::class, JournalEntry::class, UserSettings::class,
-        AppSession::class, ProgressAction::class,
+        CheckIn::class, JournalEntry::class, UserSettings::class, AppSession::class,
+        SwapCompletion::class, ProgressAction::class,
     ],
-    version = 3,
-    // 2 adds app_sessions; 3 adds progress_actions and optional goal columns.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    // 2 adds app sessions; 3 adds swap completions; 4 adds progress actions and goals.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
@@ -43,4 +45,5 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun settings(): SettingsDao
     abstract fun progressActions(): ProgressActionDao
     abstract fun appSessions(): AppSessionDao
+    abstract fun swapCompletions(): SwapCompletionDao
 }
