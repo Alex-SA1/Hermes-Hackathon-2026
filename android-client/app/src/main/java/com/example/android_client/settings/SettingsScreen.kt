@@ -26,6 +26,7 @@ fun SettingsScreen(
     onOpenAccount: () -> Unit,
     onOpenDemoMode: () -> Unit,
     onOpenReport: () -> Unit,
+    onOpenCoachDemo: (() -> Unit)?,
 ) {
     ClemScreen(title = "Settings", onBack = onBack) {
         SettingsRow("Sleep and work", "Your bedtime and work hours", onOpenSchedule)
@@ -39,6 +40,10 @@ fun SettingsScreen(
         SettingsRow("Demo mode", "Look around with sample data", onOpenDemoMode)
         Spacer(Modifier.height(8.dp))
         SettingsRow("Therapist report", "Choose what to include in a PDF", onOpenReport)
+        if (onOpenCoachDemo != null) {
+            Spacer(Modifier.height(8.dp))
+            SettingsRow("Coach demo", "Try a sample conversation and suggestion", onOpenCoachDemo)
+        }
     }
 }
 
