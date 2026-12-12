@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -21,6 +22,7 @@ import com.example.android_client.auth.SessionViewModel
 import com.example.android_client.auth.WelcomeScreen
 import com.example.android_client.core.navigation.MainNavigation
 import com.example.android_client.detection.UsageAccess
+import com.example.android_client.nudges.PatternNudges
 import com.example.android_client.ui.theme.ClemTheme
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -29,11 +31,20 @@ import java.net.URI
 
 /**
  * Shows the welcome screen or the app, depending on the session. Keeps only what needs an activity:
- * Google's account picker and the local network permission prompt.
+ * Google's account picker and Android permission prompts.
  */
 class MainActivity : ComponentActivity() {
     private val session: SessionViewModel by viewModels()
     private val credentials by lazy { CredentialManager.create(this) }
+    private val nudges by lazy { PatternNudges(applicationContext) }
+    private var pendingNudgeAccount: String? = null
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val account = pendingNudgeAccount
+        pendingNudgeAccount = null
+        if (granted && account != null && account == (session.state as? SessionState.SignedIn)?.user?.id) {
+            nudges.post()
+        }
+    }
     private var afterLocalNetworkPermission: (() -> Unit)? = null
     private var onLocalNetworkPermissionDenied: (() -> Unit)? = null
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -46,17 +57,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingNudgeAccount = savedInstanceState?.getString(PENDING_NUDGE_ACCOUNT)
         enableEdgeToEdge()
         setContent {
             ClemTheme {
                 when (val state = session.state) {
-                    is SessionState.SignedIn -> MainNavigation(
-                        session = state,
-                        devices = session.devices,
-                        onSignOut = session::signOut,
-                        onRefreshDevices = session::refreshDevices,
-                        onRemoveDevice = session::removeDevice,
-                    )
+                    is SessionState.SignedIn -> {
+                        LaunchedEffect(state.user.id) {
+                            val container = (application as ClementineApplication).container
+                            nudges.observe(container.visibleData(state.user.id)) { deliverNudge(state.user.id) }
+                        }
+                        MainNavigation(
+                            session = state,
+                            devices = session.devices,
+                            onSignOut = session::signOut,
+                            onRefreshDevices = session::refreshDevices,
+                            onRemoveDevice = session::removeDevice,
+                        )
+                    }
                     else -> WelcomeScreen(
                         state = state,
                         configured = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank(),
@@ -73,6 +91,20 @@ class MainActivity : ComponentActivity() {
             UsageAccess(this).markIntroduced()
             session.openTestAccount()
         } else restore()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_NUDGE_ACCOUNT, pendingNudgeAccount)
+    }
+
+    private fun deliverNudge(userId: String) {
+        if (!nudges.needsPermission()) {
+            nudges.post()
+        } else if (nudges.markPermissionRequested()) {
+            pendingNudgeAccount = userId
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private fun restore() {
@@ -119,6 +151,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val PENDING_NUDGE_ACCOUNT = "pending_nudge_account"
         const val NEARBY_DEVICES_NEEDED = "Allow Nearby devices access to connect to the local development server."
     }
 }

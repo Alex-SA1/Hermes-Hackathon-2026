@@ -10,11 +10,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -22,6 +26,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.android_client.dashboard.BadgeId
+import com.example.android_client.dashboard.DashboardViewModel
+import com.example.android_client.badges.BadgeDetailScreen
 import com.example.android_client.ClementineApplication
 import com.example.android_client.apps.AppClassesScreen
 import com.example.android_client.apps.AppClassesViewModel
@@ -46,6 +53,7 @@ import com.example.android_client.today.TodayScreen
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
 private const val DEMO_MODE = "demo-mode"
+private const val BADGE_DETAIL = "badge/{id}"
 private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
@@ -60,12 +68,17 @@ fun MainNavigation(
     onRefreshDevices: () -> Unit,
     onRemoveDevice: (RegisteredDevice) -> Unit,
 ) {
+    val dashboard: DashboardViewModel = viewModel(key = "dashboard-${session.user.id}")
+    LaunchedEffect(session.user.id) { dashboard.bind(session.user.id) }
+    val dashboardState by dashboard.state.collectAsState()
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val context = LocalContext.current
     val container = (context.applicationContext as ClementineApplication).container
     val userId = session.user.id
     val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
+    val source = remember(container, userId) { container.visibleData(userId) }
+    val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
 
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
@@ -88,11 +101,24 @@ fun MainNavigation(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(TopLevelDestination.TODAY.route) {
-                TodayScreen(onOpenSettings = { navController.openOnce(SETTINGS) })
+                TodayScreen(dashboardState, onOpenSettings = { navController.openOnce(SETTINGS) },
+                    onSaveGoal = dashboard::saveGoal, onResisted = dashboard::recordResisted,
+                    onSwap = dashboard::recordSwap, onClearError = dashboard::clearError)
             }
-            composable(TopLevelDestination.SWAPS.route) { SwapsScreen() }
-            composable(TopLevelDestination.JOURNAL.route) { JournalScreen() }
-            composable(TopLevelDestination.BADGES.route) { BadgesScreen() }
+            composable(TopLevelDestination.SWAPS.route) {
+                visibleData?.let { data -> key(data) { SwapsScreen(data.swapCompletions, dashboardState) } }
+            }
+            composable(TopLevelDestination.JOURNAL.route) {
+                visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
+            }
+            composable(TopLevelDestination.BADGES.route) {
+                BadgesScreen(dashboardState) { badge -> navController.openOnce("badge/${badge.name}") }
+            }
+            composable(BADGE_DETAIL) { detail ->
+                val badge = runCatching { BadgeId.valueOf(detail.arguments?.getString("id").orEmpty()) }.getOrNull()
+                val progress = dashboardState.summary?.badges?.firstOrNull { it.badge == badge }
+                if (progress != null) BadgeDetailScreen(progress, navController::navigateUp)
+            }
             composable(SETTINGS) {
                 SettingsScreen(
                     onBack = navController::navigateUp,

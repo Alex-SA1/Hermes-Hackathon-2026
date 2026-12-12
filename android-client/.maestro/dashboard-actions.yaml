@@ -1,0 +1,28 @@
+appId: com.example.android_client
+name: Dashboard actions and persistence
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- assertVisible: "Time reclaimed this week"
+- tapOn: "Set a goal"
+- tapOn: "Activity"
+- inputText: "Guitar"
+- tapOn: "Save"
+- tapOn: "Log a swap"
+- tapOn: "Save"
+- assertVisible: "20 min"
+- assertVisible: "Enough for 1 Guitar session"
+- tapOn: "I paused an urge"
+- assertVisible: "Urges resisted"
+- tapOn: "Swaps"
+- assertVisible: "What you made room for"
+- assertVisible: "Guitar"
+- tapOn: "Badges"
+- tapOn: "A New Route"
+- assertVisible: "Discovered.*"
+- launchApp:
+    arguments:
+      testAccount: true
+- assertVisible: "20 min"

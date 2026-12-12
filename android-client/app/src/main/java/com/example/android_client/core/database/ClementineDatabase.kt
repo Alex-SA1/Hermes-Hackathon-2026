@@ -7,6 +7,8 @@ import androidx.room.TypeConverters
 import com.example.android_client.apps.AppClass
 import com.example.android_client.apps.AppDao
 import com.example.android_client.apps.TrackedApp
+import com.example.android_client.dashboard.ProgressAction
+import com.example.android_client.dashboard.ProgressActionDao
 import com.example.android_client.detection.AppSession
 import com.example.android_client.detection.AppSessionDao
 import com.example.android_client.patterns.PatternEvent
@@ -17,6 +19,8 @@ import com.example.android_client.reflection.JournalDao
 import com.example.android_client.reflection.JournalEntry
 import com.example.android_client.settings.SettingsDao
 import com.example.android_client.settings.UserSettings
+import com.example.android_client.swaps.SwapCompletion
+import com.example.android_client.swaps.SwapCompletionDao
 
 /**
  * The only copy of the user's data. Changing a table means raising [version] and writing a migration:
@@ -26,10 +30,11 @@ import com.example.android_client.settings.UserSettings
     entities = [
         TrackedApp::class, AppClass::class, PatternEvent::class,
         CheckIn::class, JournalEntry::class, UserSettings::class, AppSession::class,
+        SwapCompletion::class, ProgressAction::class,
     ],
-    version = 2,
-    // 2 adds app_sessions. Room writes the step itself when a table is only added.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 4,
+    // 2 adds app sessions; 3 adds swap completions; 4 adds progress actions and goals.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
@@ -38,5 +43,7 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun journal(): JournalDao
     abstract fun settings(): SettingsDao
+    abstract fun progressActions(): ProgressActionDao
     abstract fun appSessions(): AppSessionDao
+    abstract fun swapCompletions(): SwapCompletionDao
 }

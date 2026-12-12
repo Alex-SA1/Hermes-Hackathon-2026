@@ -30,10 +30,11 @@ Room is the source of truth. Each account has its own database file, `clementine
 | `app_classes` | `apps` | A user's choice is never overwritten by a default. |
 | `pattern_events` | `patterns` | No device ID. Events never change: recording the same ID twice keeps the first. Related apps are not stored: an app-switching event names the app opened most, and its evidence counts the apps. |
 | `app_sessions` | `detection` | Phone only. One row per visit to an app: which app, start and end. Kept for 15 days. See [DETECTION.md](DETECTION.md). |
+| `progress_actions` | `dashboard` | Explicit resisted urges and completed alternative activities, optionally linked to a pattern event. |
 | `check_ins`, `journal_entries` | `reflection` | Private by default. Deleting removes the row; there are no tombstones. |
 | `user_settings` | `settings` | One row. No time zone: the phone knows its own. Work start, end and days are set together or not at all. |
 
-Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`, `AppSessionRepository`), reached through `AppContainer`:
+Features use the repository interfaces (`AppRepository`, `PatternEventRepository`, `CheckInRepository`, `JournalRepository`, `SettingsRepository`, `AppSessionRepository`, `ProgressActionRepository`), reached through `AppContainer`:
 
 - **Screens read** `visibleData(userId)`. It switches to the sample data while demo mode is on.
 - **Detection and anything else recording real behavior writes** to `accountData(userId)`, even in demo mode.
@@ -41,3 +42,9 @@ Features use the repository interfaces (`AppRepository`, `PatternEventRepository
 Demo mode (Settings → Demo mode) keeps its made-up two weeks in its own file, `clementine-demo.db`, and refills it each time it is turned on. Its events have rule version `demo`.
 
 To change a table, raise the version in `ClementineDatabase`, add a migration (Room can write it itself when a table or column is only added), and commit the new file in `android-client/app/schemas/`. Never use a destructive migration: it would erase the user's history.
+
+## Dashboard and badges on the phone
+
+Room version 4 adds `progress_actions` for explicit `URGE_RESISTED` and `HABIT_SWAP` records. An action can optionally refer to a detected pattern; only completed swaps have an activity name and positive duration. This lets future friction and swap features record outcomes without changing `PatternEvent`, which remains an immutable observation. The dashboard reads pattern events, check-ins, actions, and the user's goal from their visible account data. Demo mode writes sample actions only to its separate database.
+
+`user_settings` also holds an optional goal activity and minutes per session. The "time reclaimed" card counts minutes in completed alternative activities logged during the last seven days; it does not estimate unobserved screen time. Goal equivalents divide those minutes by the chosen session length. Urges resisted and swaps are explicit action counts. The two-week pattern trend and peak hours count detected events. A separate high-risk app trend sums local `app_sessions` durations for apps currently classified `HIGH`; it shows recorded time, not an inferred reduction. Daily and weekly records name the most recorded actions or patterns and never interpret a day with no events as a proven calm day. Badge unlocks are derived from local history; reflection badges identify patterns without awarding points or XP.

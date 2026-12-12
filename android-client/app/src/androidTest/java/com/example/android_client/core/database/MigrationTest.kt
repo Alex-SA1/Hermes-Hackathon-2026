@@ -41,6 +41,62 @@ class MigrationTest {
             assertEquals(LocalTime.of(23, 30), data.settings.observe().first().bedtime)
             assertEquals("App", data.apps.observeAll().first().single().app.displayName)
             assertTrue(data.appSessions.all().isEmpty())
+            assertTrue(data.progressActions.observeAll().first().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun updatingFrom2KeepsDetectionSessions() = runBlocking {
+        createDatabase(version = 2).use {
+            it.execSQL("INSERT INTO apps VALUES ('ANDROID:a', 'ANDROID', 'a', 'App')")
+            it.execSQL("INSERT INTO app_sessions (appId, startedAt, endedAt) VALUES ('ANDROID:a', 1000, 61000)")
+            it.execSQL("INSERT INTO user_settings (id, bedtime) VALUES (1, '23:30')")
+        }
+
+        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        try {
+            val data = AccountData(database)
+            assertEquals(1, data.appSessions.all().size)
+            assertEquals(LocalTime.of(23, 30), data.settings.observe().first().bedtime)
+            assertTrue(data.progressActions.observeAll().first().isEmpty())
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun updatingFrom2KeepsDetectionHistoryAndAddsSwapCompletions() = runBlocking {
+        createDatabase(version = 2).use {
+            it.execSQL("INSERT INTO apps VALUES ('ANDROID:a', 'ANDROID', 'a', 'App')")
+            it.execSQL("INSERT INTO app_sessions (appId, startedAt, endedAt) VALUES ('ANDROID:a', 1000, 2000)")
+        }
+
+        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        try {
+            val data = AccountData(database)
+            assertEquals(2_000L, data.appSessions.all().single().endedAt.toEpochMilli())
+            data.swapCompletions.complete("STRETCH")
+            assertEquals(1, data.swapCompletions.observeCounts().first().single().completions)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun updatingFrom3KeepsSwapCompletionsAndAddsDashboardData() = runBlocking {
+        createDatabase(version = 3).use {
+            it.execSQL("INSERT INTO swap_completions (swapCode) VALUES ('WALK')")
+            it.execSQL("INSERT INTO user_settings (id, bedtime) VALUES (1, '23:30')")
+        }
+
+        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        try {
+            val data = AccountData(database)
+            assertEquals(1, data.swapCompletions.observeCounts().first().single().completions)
+            assertEquals(LocalTime.of(23, 30), data.settings.observe().first().bedtime)
+            assertTrue(data.progressActions.observeAll().first().isEmpty())
         } finally {
             database.close()
         }
