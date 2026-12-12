@@ -1,5 +1,6 @@
 package system.backend.devices.application;
 
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,4 +39,11 @@ public class DevicePushService {
         UUID deviceId = sessions.deviceForToken(sessionToken);
         if (deviceId != null) tokens.deleteByUserIdAndDeviceId(userId, deviceId);
     }
+    @Transactional(readOnly = true)
+    public Optional<String> tokenFor(UUID deviceId) {
+        return tokens.findById(deviceId).map(DevicePushToken::getToken);
+    }
+    /** Firebase says the app is gone from this device. */
+    @Transactional
+    public void forget(UUID deviceId) { tokens.deleteById(deviceId); }
 }

@@ -3,25 +3,29 @@ package system.backend.devices.application;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import system.backend.auth.application.AuthSessionService;
 import system.backend.devices.domain.DevicePlatform;
 import system.backend.devices.domain.DeviceType;
 import system.backend.devices.persistence.entity.RegisteredDevice;
+import system.backend.devices.persistence.repository.DevicePushTokenRepository;
 import system.backend.devices.persistence.repository.RegisteredDeviceRepository;
 
 @Service
 public class DeviceService {
     private final RegisteredDeviceRepository devices;
     private final AuthSessionService sessions;
-    private final system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens;
+    private final DevicePushTokenRepository pushTokens;
+    private final ApplicationEventPublisher events;
 
     public DeviceService(RegisteredDeviceRepository devices, AuthSessionService sessions,
-                         system.backend.devices.persistence.repository.DevicePushTokenRepository pushTokens) {
+                         DevicePushTokenRepository pushTokens, ApplicationEventPublisher events) {
         this.devices = devices;
         this.sessions = sessions;
         this.pushTokens = pushTokens;
+        this.events = events;
     }
 
     @Transactional
@@ -68,6 +72,13 @@ public class DeviceService {
         if (device.getRemovedAt() == null) device.remove();
         pushTokens.deleteByUserIdAndDeviceId(userId, deviceId);
         sessions.revokeDevice(deviceId);
+        events.publishEvent(new DeviceRemoved(userId, deviceId));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isActive(UUID userId, UUID deviceId) {
+        return devices.findByIdAndUserId(deviceId, userId)
+                .filter(device -> device.getRemovedAt() == null).isPresent();
     }
 
     private String validate(DeviceRegistration request) {
