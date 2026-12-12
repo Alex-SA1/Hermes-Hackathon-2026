@@ -12,6 +12,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.device.DeviceApi
+import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.device.DeviceIdentityStore
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
@@ -192,13 +193,35 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                 return@launch
             }
             try {
-                devices = DeviceUiState(devices = deviceApi.list(token), loading = false)
+                val registered = deviceApi.list(token)
+                val pending = deviceApi.pendingChromePairings(token)
+                devices = DeviceUiState(devices = registered, pairings = pending, loading = false)
             } catch (ex: ApiException) {
                 if (ex.status == 401) closeSession()
                 else devices = devices.copy(loading = false, error = "Could not load devices. Please try again.")
             } catch (ex: Exception) {
                 Log.e("ClemDevices", "Device list failed type=${ex.javaClass.simpleName}")
                 devices = devices.copy(loading = false, error = "Could not load devices. Please try again.")
+            }
+        }
+    }
+
+    fun decideChromePairing(pairing: ChromePairingRequest, approve: Boolean) {
+        if (state !is SessionState.SignedIn || devices.pairingActionId != null) return
+        devices = devices.copy(pairingActionId = pairing.id, error = null)
+        viewModelScope.launch {
+            val token = sessionStore.read() ?: run { closeSession(); return@launch }
+            try {
+                deviceApi.decideChromePairing(token, pairing.id, approve)
+                devices = devices.copy(pairingActionId = null)
+                refreshDevices()
+            } catch (ex: ApiException) {
+                if (ex.status == 401) closeSession()
+                else devices = devices.copy(pairingActionId = null,
+                    error = "Could not ${if (approve) "approve" else "deny"} this request. Refresh and try again.")
+            } catch (ex: Exception) {
+                Log.e("ClemDevices", "Pairing decision failed type=${ex.javaClass.simpleName}")
+                devices = devices.copy(pairingActionId = null, error = "Could not update this request. Try again.")
             }
         }
     }

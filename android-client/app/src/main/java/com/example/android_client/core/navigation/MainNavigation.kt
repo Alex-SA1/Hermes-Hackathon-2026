@@ -42,6 +42,7 @@ import com.example.android_client.detection.UsageAccessScreen
 import com.example.android_client.detection.UsageCollectorService
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
+import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.reflection.JournalScreen
@@ -73,6 +74,7 @@ fun MainNavigation(
     onSignOut: () -> Unit,
     onRefreshDevices: () -> Unit,
     onRemoveDevice: (RegisteredDevice) -> Unit,
+    onDecidePairing: (ChromePairingRequest, Boolean) -> Unit,
 ) {
     val dashboard: DashboardViewModel = viewModel(key = "dashboard-${session.user.id}")
     LaunchedEffect(session.user.id) { dashboard.bind(session.user.id) }
@@ -159,7 +161,7 @@ fun MainNavigation(
             }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
-                    onSignOut, onRefreshDevices, onRemoveDevice)
+                    onSignOut, onRefreshDevices, onRemoveDevice, onDecidePairing)
             }
         }
     }

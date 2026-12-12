@@ -8,6 +8,8 @@ import system.backend.auth.persistence.repository.AuthChallengeRepository;
 import system.backend.auth.persistence.repository.ExternalIdentityRepository;
 import system.backend.devices.application.DeviceRegistration;
 import system.backend.devices.application.DeviceService;
+import system.backend.devices.application.InvalidDeviceException;
+import system.backend.devices.domain.DevicePlatform;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -64,6 +66,8 @@ public class AuthService {
 
     private AuthResponse authenticateWithGoogle(String idToken, String nonce,
                                                 DeviceRegistration device, boolean createIfMissing) {
+        if (device == null || device.platform() != DevicePlatform.ANDROID)
+            throw new InvalidDeviceException("Google registration and login require an Android device");
         GoogleIdentity google = googleVerifier.verify(idToken, nonce);
         int consumed = challenges.consume(TokenDigests.sha256(nonce));
         if (consumed != 1) {
@@ -93,13 +97,21 @@ public class AuthService {
             identity.updateProfile(google.email(), google.emailVerified(), google.pictureUrl());
         }
 
+        UUID deviceId = devices.registerForSignIn(user.getId(), device);
+        var response = issueDeviceSession(user.getId(), deviceId);
+        log.info("Google authentication completed flow={} newUser={} sessionExpiresAt={}",
+                createIfMissing ? "register" : "login", newUser, response.expiresAt());
+        return new AuthResponse(response.accessToken(), response.tokenType(), response.expiresAt(),
+                response.user(), deviceId, newUser);
+    }
+
+    /** Called only after a Chrome installation has been approved by an Android device. */
+    @Transactional
+    public AuthResponse issueDeviceSession(UUID userId, UUID deviceId) {
         String accessToken = randomToken();
         Instant expiresAt = Instant.now().plus(SESSION_LIFETIME);
-        UUID deviceId = devices.registerForSignIn(user.getId(), device);
-        sessions.create(user.getId(), deviceId, accessToken, expiresAt);
-        log.info("Google authentication completed flow={} newUser={} sessionExpiresAt={}",
-                createIfMissing ? "register" : "login", newUser, expiresAt);
-        return new AuthResponse(accessToken, "Bearer", expiresAt, user(user.getId()), deviceId, newUser);
+        sessions.create(userId, deviceId, accessToken, expiresAt);
+        return new AuthResponse(accessToken, "Bearer", expiresAt, user(userId), deviceId, false);
     }
 
     @Transactional(readOnly = true)

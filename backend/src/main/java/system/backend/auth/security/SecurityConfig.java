@@ -34,7 +34,8 @@ public class SecurityConfig {
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(
                         (request, response, exception) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/challenges", "/api/v1/auth/google", "/api/v1/auth/google/login")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/google/challenges", "/api/v1/auth/google", "/api/v1/auth/google/login",
+                                "/api/v1/auth/chrome/pairings", "/api/v1/auth/chrome/pairings/*/complete")
                         .permitAll()
                         .requestMatchers("/ws", "/ws/**").permitAll()
                         .anyRequest().authenticated())

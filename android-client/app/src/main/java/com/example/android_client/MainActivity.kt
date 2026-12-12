@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                             onSignOut = session::signOut,
                             onRefreshDevices = session::refreshDevices,
                             onRemoveDevice = session::removeDevice,
+                            onDecidePairing = session::decideChromePairing,
                         )
                     }
                     else -> WelcomeScreen(

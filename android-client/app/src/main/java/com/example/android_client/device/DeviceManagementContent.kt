@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.dp
 
 data class DeviceUiState(
     val devices: List<RegisteredDevice> = emptyList(),
+    val pairings: List<ChromePairingRequest> = emptyList(),
     val loading: Boolean = true,
     val removingId: String? = null,
+    val pairingActionId: String? = null,
     val error: String? = null,
 )
 
@@ -35,9 +37,32 @@ fun DeviceManagementContent(
     state: DeviceUiState,
     onRefresh: () -> Unit,
     onRemove: (RegisteredDevice) -> Unit,
+    onDecidePairing: (ChromePairingRequest, Boolean) -> Unit,
 ) {
     var pendingRemoval by remember { mutableStateOf<RegisteredDevice?>(null) }
+    var pendingApproval by remember { mutableStateOf<ChromePairingRequest?>(null) }
     Spacer(Modifier.height(32.dp))
+    HorizontalDivider()
+    Spacer(Modifier.height(24.dp))
+    Text("Chrome pairing requests", style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold)
+    Text("Sign in on Chrome, then compare the six-digit code shown in both places before approving.",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (state.pairings.isEmpty() && !state.loading) Text("No pending requests.")
+    state.pairings.forEach { pairing ->
+        Spacer(Modifier.height(16.dp))
+        Text(pairing.displayName, style = MaterialTheme.typography.titleMedium)
+        Text("Code: ${pairing.verificationCode}", style = MaterialTheme.typography.titleLarge)
+        Text("Expires ${pairing.expiresAt.take(16).replace('T', ' ')} UTC",
+            style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { pendingApproval = pairing },
+                enabled = state.pairingActionId == null) { Text("Approve") }
+            TextButton(onClick = { onDecidePairing(pairing, false) },
+                enabled = state.pairingActionId == null) { Text("Deny") }
+        }
+    }
+    Spacer(Modifier.height(24.dp))
     HorizontalDivider()
     Spacer(Modifier.height(24.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,6 +114,19 @@ fun DeviceManagementContent(
                 TextButton(onClick = { pendingRemoval = null; onRemove(device) }) { Text("Remove device") }
             },
             dismissButton = { TextButton(onClick = { pendingRemoval = null }) { Text("Cancel") } },
+        )
+    }
+    pendingApproval?.let { pairing ->
+        AlertDialog(
+            onDismissRequest = { pendingApproval = null },
+            title = { Text("Approve ${pairing.displayName}?") },
+            text = { Text("Only approve if Chrome shows the same code: ${pairing.verificationCode}. This grants the extension access to your account.") },
+            confirmButton = {
+                TextButton(onClick = { pendingApproval = null; onDecidePairing(pairing, true) }) {
+                    Text("Approve extension")
+                }
+            },
+            dismissButton = { TextButton(onClick = { pendingApproval = null }) { Text("Cancel") } },
         )
     }
 }

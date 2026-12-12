@@ -14,6 +14,7 @@ spring:
 google:
   oauth:
     web-client-id: ${GOOGLE_WEB_CLIENT_ID:}
+    chrome-client-id: ${GOOGLE_CHROME_CLIENT_ID:479632495818-tmogtigcu1k11p1c96e37n50p1qresve.apps.googleusercontent.com}
 logging:
   pattern:
     level: "%5p [requestId:%X{requestId:-}]"

@@ -1,37 +1,32 @@
-import wxtLogo from '/wxt.svg';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { authState, type AuthState } from '../../lib/auth';
 
-import reactLogo from '@/assets/react.svg';
+export default function App() {
+  const [state, setState] = useState<AuthState | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-import './App.css';
+  useEffect(() => {
+    let active = true;
+    const refresh = () => { void authState().then(value => {
+      if (active) setState(value);
+    }).catch(() => { if (active) setError('Could not read this extension’s local state.'); }); };
+    refresh();
+    browser.storage.onChanged.addListener(refresh);
+    return () => { active = false; browser.storage.onChanged.removeListener(refresh); };
+  }, []);
 
-function App() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <>
-      <div>
-        <a href="https://wxt.dev" target="_blank">
-          <img src={wxtLogo} className="logo" alt="WXT logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>WXT + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the WXT and React logos to learn more
-      </p>
-    </>
-  );
+  return <main className="popup">
+    <div className="brand"><span className="fruit" aria-hidden="true">◒</span> ClemenTime</div>
+    <h1>{state?.session ? 'Your browser is connected' : state?.pairing ? 'Waiting for your phone' : 'Make room for what matters'}</h1>
+    <p>{state?.session
+      ? `Connected as ${state.session.user.displayName}. Your activity stays in this browser until encrypted sync is enabled.`
+      : state?.pairing
+        ? `Compare code ${state.pairing.verificationCode} on your phone before approving.`
+        : 'Connect this extension from your Android app to keep your devices under your control.'}</p>
+    {error && <p role="alert" className="error">{error}</p>}
+    <button type="button" onClick={() => { void browser.runtime.openOptionsPage(); }}>
+      {state?.session ? 'Manage connection' : state?.pairing ? 'Continue pairing' : 'Connect with Google'}
+    </button>
+    <small>Browser insights will appear here after the next feature is enabled.</small>
+  </main>;
 }
-
-export default App;

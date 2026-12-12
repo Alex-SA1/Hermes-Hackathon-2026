@@ -85,10 +85,10 @@ class DeviceControllerIntegrationTests {
                 new GoogleIdentity("other-" + UUID.randomUUID(), null, false, "Other", null));
         var android = new DeviceRegistration(UUID.randomUUID(), DevicePlatform.ANDROID,
                 DeviceType.TABLET, "Owner tablet");
-        var extension = new DeviceRegistration(UUID.randomUUID(), DevicePlatform.CHROME_EXTENSION,
-                DeviceType.BROWSER_EXTENSION, "Work browser");
+        var otherPhone = new DeviceRegistration(UUID.randomUUID(), DevicePlatform.ANDROID,
+                DeviceType.PHONE, "Other phone");
         var owner = auth.registerWithGoogle("test-token", auth.createChallenge().nonce(), android);
-        var other = auth.registerWithGoogle("test-token", auth.createChallenge().nonce(), extension);
+        var other = auth.registerWithGoogle("test-token", auth.createChallenge().nonce(), otherPhone);
 
         mvc.perform(delete("/api/v1/devices/{id}", owner.deviceId())
                         .header("Authorization", "Bearer " + other.accessToken()))

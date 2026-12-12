@@ -1,5 +1,11 @@
 # Device management
 
+## Chrome pairing (current)
+
+The Chrome extension signs in to Google using Chrome Identity, then sends the resulting Google access token and its installation ID to `POST /api/v1/auth/chrome/pairings`. The backend validates Google's token audience against the configured Chrome OAuth client, finds an **existing** Google identity, and creates a ten-minute pending request. It returns a six-digit comparison code and a separate high-entropy request token; only the hash of that token is stored in PostgreSQL.
+
+Android's Account and devices screen reads `GET /api/v1/devices/chrome-pairings`. The user compares the code shown on both devices, then approves or denies the request. Only an authenticated session bound to an active Android device can do this. The extension polls `POST /api/v1/auth/chrome/pairings/{id}/complete` using its request token. Before approval it gets `202`; after approval it gets a device-bound opaque bearer session. A denied or expired request cannot complete. Removing the browser from the Android device list revokes that session. This pairing flow currently authenticates devices; encrypted key exchange and event relay are subsequent work.
+
 Android is the device management screen. The backend accepts registered Android phones, Android tablets, and Chrome extensions. The Chrome extension is currently a WXT starter without sign-in, so it will appear only after a future extension sign-in sends its device descriptor.
 
 ## Identity and lifecycle

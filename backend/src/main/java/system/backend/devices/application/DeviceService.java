@@ -42,6 +42,8 @@ public class DeviceService {
     @Transactional
     public DeviceResponse registerCurrent(UUID userId, String accessToken, DeviceRegistration request) {
         validate(request);
+        if (request.platform() != DevicePlatform.ANDROID)
+            throw new InvalidDeviceException("Current-device registration requires Android");
         UUID boundDeviceId = sessions.deviceForToken(accessToken);
         if (boundDeviceId != null) {
             var boundDevice = devices.findByIdAndUserId(boundDeviceId, userId)

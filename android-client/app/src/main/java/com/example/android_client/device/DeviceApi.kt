@@ -11,7 +11,29 @@ data class RegisteredDevice(
     val current: Boolean,
 )
 
+data class ChromePairingRequest(
+    val id: String,
+    val displayName: String,
+    val verificationCode: String,
+    val expiresAt: String,
+)
+
 class DeviceApi(private val client: ApiClient) {
+    suspend fun pendingChromePairings(accessToken: String): List<ChromePairingRequest> {
+        val pairings = client.request("GET", "/api/v1/devices/chrome-pairings", bearer = accessToken)
+            .getJSONArray("pairings")
+        return (0 until pairings.length()).map { index ->
+            val item = pairings.getJSONObject(index)
+            ChromePairingRequest(item.getString("id"), item.getString("displayName"),
+                item.getString("verificationCode"), item.getString("expiresAt"))
+        }
+    }
+
+    suspend fun decideChromePairing(accessToken: String, pairingId: String, approve: Boolean) {
+        client.request("POST", "/api/v1/devices/chrome-pairings/$pairingId/${if (approve) "approve" else "deny"}",
+            bearer = accessToken)
+    }
+
     suspend fun registerCurrent(accessToken: String, descriptor: DeviceDescriptor) {
         client.request("PUT", "/api/v1/devices/current", body = descriptor.toJson(), bearer = accessToken)
     }
