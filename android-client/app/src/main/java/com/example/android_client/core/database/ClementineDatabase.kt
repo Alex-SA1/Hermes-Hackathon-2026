@@ -1,6 +1,7 @@
 package com.example.android_client.core.database
 
 import androidx.room.Database
+import androidx.room.AutoMigration
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.example.android_client.apps.AppClass
@@ -14,6 +15,8 @@ import com.example.android_client.reflection.JournalDao
 import com.example.android_client.reflection.JournalEntry
 import com.example.android_client.settings.SettingsDao
 import com.example.android_client.settings.UserSettings
+import com.example.android_client.swaps.SwapCompletion
+import com.example.android_client.swaps.SwapCompletionDao
 
 /**
  * The only copy of the user's data. Changing a table means raising [version] and writing a migration:
@@ -22,9 +25,10 @@ import com.example.android_client.settings.UserSettings
 @Database(
     entities = [
         TrackedApp::class, AppClass::class, PatternEvent::class,
-        CheckIn::class, JournalEntry::class, UserSettings::class,
+        CheckIn::class, JournalEntry::class, UserSettings::class, SwapCompletion::class,
     ],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
@@ -33,4 +37,5 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun journal(): JournalDao
     abstract fun settings(): SettingsDao
+    abstract fun swapCompletions(): SwapCompletionDao
 }

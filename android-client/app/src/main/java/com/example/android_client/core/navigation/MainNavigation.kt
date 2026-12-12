@@ -10,7 +10,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -19,6 +22,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.android_client.ClementineApplication
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
 import com.example.android_client.badges.BadgesScreen
@@ -46,6 +51,9 @@ fun MainNavigation(
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
+    val app = LocalContext.current.applicationContext as ClementineApplication
+    val source = remember(app, session.user.id) { app.container.visibleData(session.user.id) }
+    val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
 
     Scaffold(
         // Each screen handles the status bar itself, through its own title bar.
@@ -60,8 +68,12 @@ fun MainNavigation(
             composable(TopLevelDestination.TODAY.route) {
                 TodayScreen(onOpenSettings = { navController.openOnce(SETTINGS) })
             }
-            composable(TopLevelDestination.SWAPS.route) { SwapsScreen() }
-            composable(TopLevelDestination.JOURNAL.route) { JournalScreen() }
+            composable(TopLevelDestination.SWAPS.route) {
+                visibleData?.let { data -> key(data) { SwapsScreen(data.swapCompletions) } }
+            }
+            composable(TopLevelDestination.JOURNAL.route) {
+                visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
+            }
             composable(TopLevelDestination.BADGES.route) { BadgesScreen() }
             composable(SETTINGS) {
                 SettingsScreen(
