@@ -1,11 +1,14 @@
 package com.example.android_client.core.database
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.example.android_client.apps.AppClass
 import com.example.android_client.apps.AppDao
 import com.example.android_client.apps.TrackedApp
+import com.example.android_client.detection.AppSession
+import com.example.android_client.detection.AppSessionDao
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.patterns.PatternEventDao
 import com.example.android_client.reflection.CheckIn
@@ -22,9 +25,11 @@ import com.example.android_client.settings.UserSettings
 @Database(
     entities = [
         TrackedApp::class, AppClass::class, PatternEvent::class,
-        CheckIn::class, JournalEntry::class, UserSettings::class,
+        CheckIn::class, JournalEntry::class, UserSettings::class, AppSession::class,
     ],
-    version = 1,
+    version = 2,
+    // 2 adds app_sessions. Room writes the step itself when a table is only added.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {
@@ -33,4 +38,5 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun checkIns(): CheckInDao
     abstract fun journal(): JournalDao
     abstract fun settings(): SettingsDao
+    abstract fun appSessions(): AppSessionDao
 }
