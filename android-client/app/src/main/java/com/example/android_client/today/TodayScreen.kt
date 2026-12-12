@@ -34,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.example.android_client.R
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.ui.components.ClemScreen
-import com.example.android_client.ui.theme.Mint
-import com.example.android_client.ui.theme.PeachSelected
 
 @Composable
 fun TodayScreen(
@@ -73,8 +71,8 @@ fun TodayScreen(
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MetricCard("Urges resisted", summary.urgesResisted, PeachSelected, Modifier.weight(1f))
-                MetricCard("Habit swaps", summary.swaps, Mint, Modifier.weight(1f))
+                MetricCard("Urges resisted", summary.urgesResisted, MaterialTheme.colorScheme.primaryContainer, Modifier.weight(1f))
+                MetricCard("Habit swaps", summary.swaps, MaterialTheme.colorScheme.tertiaryContainer, Modifier.weight(1f))
             }
             Spacer(Modifier.height(20.dp))
             Text("Capture a choice", style = MaterialTheme.typography.titleLarge)

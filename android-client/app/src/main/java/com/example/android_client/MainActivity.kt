@@ -3,18 +3,23 @@ package com.example.android_client
 import android.Manifest
 import android.content.MutableContextWrapper
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.android_client.auth.GoogleAuthMode
 import com.example.android_client.auth.SessionState
@@ -60,11 +65,21 @@ class MainActivity : ComponentActivity() {
         pendingNudgeAccount = savedInstanceState?.getString(PENDING_NUDGE_ACCOUNT)
         enableEdgeToEdge()
         setContent {
-            ClemTheme {
+            val container = (application as ClementineApplication).container
+            val darkMode by container.themePreferences.darkMode.collectAsStateWithLifecycle()
+            DisposableEffect(darkMode) {
+                val barStyle = if (darkMode) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                onDispose {}
+            }
+            ClemTheme(darkTheme = darkMode) {
                 when (val state = session.state) {
                     is SessionState.SignedIn -> {
                         LaunchedEffect(state.user.id) {
-                            val container = (application as ClementineApplication).container
                             nudges.observe(container.visibleData(state.user.id)) { deliverNudge(state.user.id) }
                         }
                         MainNavigation(

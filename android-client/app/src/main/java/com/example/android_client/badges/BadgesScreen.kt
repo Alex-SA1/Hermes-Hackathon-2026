@@ -25,9 +25,7 @@ import com.example.android_client.dashboard.BadgeKind
 import com.example.android_client.dashboard.BadgeProgress
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.ui.components.ClemScreen
-import com.example.android_client.ui.theme.Mint
-import com.example.android_client.ui.theme.PeachSelected
-import com.example.android_client.ui.theme.WarningContainer
+import com.example.android_client.ui.theme.ClemTheme
 import java.time.ZoneId
 
 @Composable
@@ -60,9 +58,19 @@ private fun BadgeGrid(badges: List<BadgeProgress>, onOpenBadge: (BadgeId) -> Uni
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { progress ->
+                val containerColor = when {
+                    !progress.unlocked -> MaterialTheme.colorScheme.surfaceContainerHighest
+                    progress.badge.kind == BadgeKind.REFLECTION -> ClemTheme.colors.warningContainer
+                    else -> MaterialTheme.colorScheme.primaryContainer
+                }
+                val contentColor = when {
+                    !progress.unlocked -> MaterialTheme.colorScheme.onSurface
+                    progress.badge.kind == BadgeKind.REFLECTION -> ClemTheme.colors.onWarningContainer
+                    else -> MaterialTheme.colorScheme.onPrimaryContainer
+                }
                 Surface(onClick = { onOpenBadge(progress.badge) }, modifier = Modifier.weight(1f),
-                    color = if (!progress.unlocked) MaterialTheme.colorScheme.surfaceContainerHighest
-                    else if (progress.badge.kind == BadgeKind.REFLECTION) WarningContainer else PeachSelected,
+                    color = containerColor,
+                    contentColor = contentColor,
                     shape = MaterialTheme.shapes.medium) {
                     Column(Modifier.padding(10.dp)) {
                         Text(progress.badge.symbol, style = MaterialTheme.typography.headlineLarge,
@@ -84,7 +92,7 @@ private fun BadgeGrid(badges: List<BadgeProgress>, onOpenBadge: (BadgeId) -> Uni
 fun BadgeDetailScreen(progress: BadgeProgress, onBack: () -> Unit) {
     var flipped by rememberSaveable(progress.badge.name) { mutableStateOf(false) }
     ClemScreen(title = "Badge detail", onBack = onBack) {
-        Surface(color = if (progress.unlocked) Mint else MaterialTheme.colorScheme.surfaceContainer,
+        Surface(color = if (progress.unlocked) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainer,
             shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().padding(24.dp)) {
                 Text(progress.badge.symbol, style = MaterialTheme.typography.displayLarge)

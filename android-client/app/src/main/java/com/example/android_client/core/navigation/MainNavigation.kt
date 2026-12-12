@@ -88,6 +88,7 @@ fun MainNavigation(
     val source = remember(container, userId) { container.visibleData(userId) }
     val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
     val demoEnabled by container.demoMode.enabled.collectAsStateWithLifecycle()
+    val darkMode by container.themePreferences.darkMode.collectAsStateWithLifecycle()
 
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
@@ -130,6 +131,8 @@ fun MainNavigation(
             }
             composable(SETTINGS) {
                 SettingsScreen(
+                    darkMode = darkMode,
+                    onDarkModeChange = container.themePreferences::setDarkMode,
                     onBack = navController::navigateUp,
                     onOpenSchedule = { navController.openOnce(SCHEDULE) },
                     onOpenApps = { navController.openOnce(APP_CLASSES) },

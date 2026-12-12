@@ -25,13 +25,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.layout.ContentScale
@@ -49,7 +49,10 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.android_client.ClementineApplication
 import com.example.android_client.ui.theme.ClemTheme
+import com.example.android_client.ui.theme.PauseBackground
+import com.example.android_client.ui.theme.WarmBackground
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -85,7 +88,9 @@ class InterventionOverlay(
         composeView.setViewTreeViewModelStoreOwner(owner)
         composeView.setViewTreeSavedStateRegistryOwner(owner)
         composeView.setContent {
-            ClemTheme {
+            val darkMode by (appContext.applicationContext as ClementineApplication)
+                .container.themePreferences.darkMode.collectAsState()
+            ClemTheme(darkTheme = darkMode) {
                 state.value?.let { InterventionContent(it, personalization.value, onStay, onLeave, onEmergencyExit) }
             }
         }
@@ -155,8 +160,8 @@ private fun InterventionContent(
     val pause = intervention.stage == Intervention.Stage.PAUSE
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = if (pause) Color(0xFF3F2B20) else MaterialTheme.colorScheme.background,
-        contentColor = if (pause) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
+        color = if (pause) PauseBackground else MaterialTheme.colorScheme.background,
+        contentColor = if (pause) WarmBackground else MaterialTheme.colorScheme.onBackground,
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -221,8 +226,8 @@ private fun InterventionContent(
                     progress = { 1f - remaining.toFloat() /
                         Intervention.FINAL_WARNING_DURATION.toMillis().toFloat() },
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFFB3261E),
-                    trackColor = Color(0xFFFFDAD6),
+                    color = MaterialTheme.colorScheme.error,
+                    trackColor = MaterialTheme.colorScheme.errorContainer,
                 )
             }
             if (intervention.stage == Intervention.Stage.INTENTION && !intervention.isReminder) {
