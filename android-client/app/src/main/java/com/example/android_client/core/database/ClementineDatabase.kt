@@ -36,10 +36,18 @@ import com.example.android_client.sync.RelayInboxDao
         SwapCompletion::class, ProgressAction::class,
         RelayInbox::class, RelayCursor::class,
     ],
-    version = 5,
-    // 2 adds app sessions; 3 adds swap completions; 4 adds progress actions and goals.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 4, to = 5)],
+    version = 9,
+    // 2 adds app sessions; 3 adds swap completions; 4 adds progress actions and goals; 5 adds wake time;
+    // 6 adds a journal entry mood; 7 adds swap helpfulness and replaced-app link; 8 adds a check-in outcome;
+    // 9 adds encrypted relay inbox and cursor tables.
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
+    ],
 )
 @TypeConverters(Converters::class)
 abstract class ClementineDatabase : RoomDatabase() {

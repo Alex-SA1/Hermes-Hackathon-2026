@@ -30,9 +30,15 @@ data class DashboardUiState(
     val latestLoopId: String? = null,
     val error: String? = null,
     val recentSwaps: List<SwapRecord> = emptyList(),
+    val availableAppNames: List<String> = emptyList(),
 )
 
-data class SwapRecord(val activity: String, val minutes: Int, val date: LocalDate)
+data class SwapRecord(
+    val activity: String,
+    val minutes: Int,
+    val date: LocalDate,
+    val replacedAppName: String? = null,
+)
 
 private data class DashboardInputs(
     val events: List<PatternEvent>, val actions: List<ProgressAction>, val checkIns: List<CheckIn>,
@@ -63,8 +69,18 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                         it.occurredAt.atZone(zone).toLocalDate() == today }?.id, message,
                     actions.filter { it.type == ProgressActionType.HABIT_SWAP }
                         .sortedByDescending { it.occurredAt }.take(20).map {
-                            SwapRecord(it.activity.orEmpty(), it.minutes ?: 0, it.occurredAt.atZone(zone).toLocalDate())
-                        })
+                            SwapRecord(
+                                activity = it.activity.orEmpty(),
+                                minutes = it.minutes ?: 0,
+                                date = it.occurredAt.atZone(zone).toLocalDate(),
+                                replacedAppName = it.replacedAppName,
+                            )
+                        },
+                    apps.sortedBy { it.appClass?.riskLevel ?: com.example.android_client.apps.RiskLevel.SAFE }
+                        .map { it.app.displayName }
+                        .distinct()
+                        .take(10),
+                )
             }.onStart { emit(DashboardUiState()) }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState())
@@ -84,11 +100,18 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             occurredAt = Instant.now(), patternEventId = state.value.latestLoopId))
     }
 
-    fun recordSwap(activity: String, minutes: Int) = write {
+    fun recordSwap(activity: String, minutes: Int, replacedAppName: String? = null) = write {
         require(activity.isNotBlank() && minutes in 1..240)
         val data = container.visibleData(userId.value ?: return@write).first()
-        data.progressActions.record(ProgressAction(type = ProgressActionType.HABIT_SWAP,
-            occurredAt = Instant.now(), activity = activity.trim(), minutes = minutes))
+        data.progressActions.record(
+            ProgressAction(
+                type = ProgressActionType.HABIT_SWAP,
+                occurredAt = Instant.now(),
+                activity = activity.trim(),
+                minutes = minutes,
+                replacedAppName = replacedAppName?.trim()?.takeIf { it.isNotEmpty() },
+            )
+        )
     }
 
     fun clearError() { error.value = null }

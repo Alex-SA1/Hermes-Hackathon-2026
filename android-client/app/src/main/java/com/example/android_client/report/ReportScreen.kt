@@ -19,8 +19,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -132,16 +134,28 @@ fun ReportScreen(model: ReportViewModel, onBack: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 20.dp),
         )
+        val selected = current.journal.count { it.id in current.choices.journalIds }
         ReportSection.entries.forEach { section ->
-            ReportOption(section.label, checked = section in current.choices.sections) { checked ->
-                model.change { it.copy(sections = it.sections.withSelection(section, checked)) }
+            val picked = if (section == ReportSection.JOURNAL) " · $selected picked" else ""
+            ListItem(
+                headlineContent = { Text(section.label) },
+                supportingContent = { Text(section.detail + picked) },
+                trailingContent = { Switch(section in current.choices.sections, onCheckedChange = null) },
+                modifier = Modifier.toggleable(section in current.choices.sections, role = Role.Switch) { checked ->
+                    model.change { it.copy(sections = it.sections.withSelection(section, checked)) }
+                },
+            )
+        }
+        ListItem(
+            headlineContent = { Text("Private notes") },
+            supportingContent = { Text("Stay on your phone") },
+            trailingContent = { Text("Never") },
+        )
+        if (ReportSection.JOURNAL in current.choices.sections) {
+            OutlinedButton(enabled = current.period != null, onClick = { pickingEntries = true }) {
+                Text(if (selected == 0) "Pick entries" else "Pick entries ($selected selected)")
             }
         }
-        val selected = current.journal.count { it.id in current.choices.journalIds }
-        OutlinedButton(enabled = current.period != null, onClick = { pickingEntries = true }) {
-            Text(if (selected == 0) "Pick entries" else "Pick entries ($selected selected)")
-        }
-        Text("Private journal entries and check-ins stay out of the PDF.")
         if (failed) Text("Couldn't create the PDF. Try again.", color = MaterialTheme.colorScheme.error)
         Button(
             enabled = current.period != null && !generating,

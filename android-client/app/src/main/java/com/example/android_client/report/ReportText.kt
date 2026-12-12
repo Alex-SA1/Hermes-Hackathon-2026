@@ -24,11 +24,12 @@ fun TherapistReport.lines(): List<ReportLine> = buildList {
     add(ReportLine.Body(period.readable()))
     add(ReportLine.Body(summary()))
     add(ReportLine.Note("ClemenTime notices patterns in how apps are used on this phone. It's a starting point for a talk, not a diagnosis."))
-    if (ReportSection.PATTERNS in sections && total > 0) addPatterns(this@lines)
-    if (ReportSection.TIMES in sections && total > 0) {
+    if (ReportSection.PATTERNS in sections && total > 0) {
+        addPatterns(this@lines)
         add(ReportLine.Heading("Times of day"))
         addBars(times.map { (part, count) -> part.label to count })
     }
+    if (ReportSection.TRENDS in sections && total > 0) addTrend(this@lines)
     if (ReportSection.CHECK_INS in sections) addCheckIns(this@lines)
     if (notableDays.isNotEmpty() && ReportSection.PATTERNS in sections) addNotableDays(notableDays)
     if (journal.isNotEmpty()) {
@@ -42,6 +43,7 @@ fun TherapistReport.lines(): List<ReportLine> = buildList {
 
 private fun TherapistReport.summary(): String {
     val now = "${times(total, "pattern")} noticed in ${times(period.days, "day")}"
+    if (ReportSection.TRENDS !in sections) return "$now."
     return if (totalBefore == null) "$now. There isn't enough earlier history to compare with."
     else "$now, compared with $totalBefore in the ${times(period.days, "day")} before."
 }
@@ -50,10 +52,14 @@ private fun MutableList<ReportLine>.addPatterns(report: TherapistReport) {
     add(ReportLine.Heading("Patterns"))
     report.patterns.forEach { pattern ->
         val wording = wordingOf(pattern.code)
-        val before = pattern.countBefore?.let { " (before: $it)" }.orEmpty()
+        val before = pattern.countBefore?.takeIf { ReportSection.TRENDS in report.sections }
+            ?.let { " (before: $it)" }.orEmpty()
         add(ReportLine.Body("${wording.name}: ${pattern.count}$before. ${pattern.apps.joinToString()}"))
         if (wording.meaning.isNotEmpty()) add(ReportLine.Note(wording.meaning))
     }
+}
+
+private fun MutableList<ReportLine>.addTrend(report: TherapistReport) {
     val daily = report.period.days <= MOST_DAILY_BARS
     add(ReportLine.Heading(if (daily) "Patterns per day" else "Patterns per week"))
     addBars(report.trend(if (daily) 1 else 7))

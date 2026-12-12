@@ -35,6 +35,7 @@ import com.example.android_client.apps.AppClassesViewModel
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
 import com.example.android_client.badges.BadgesScreen
+import com.example.android_client.badges.WeeklyRecapScreen
 import com.example.android_client.coach.CoachDemoScreen
 import com.example.android_client.demo.DemoModeScreen
 import com.example.android_client.detection.UsageAccess
@@ -45,6 +46,7 @@ import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
+import com.example.android_client.friction.PauseScreenSettings
 import com.example.android_client.reflection.JournalScreen
 import com.example.android_client.report.ReportScreen
 import com.example.android_client.report.ReportViewModel
@@ -63,7 +65,9 @@ private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
 private const val OVERLAY_PERMISSION = "overlay-permission"
+private const val PAUSE_SCREEN = "pause-screen"
 private const val THERAPIST_REPORT = "therapist-report"
+private const val WEEKLY_RECAP = "weekly-recap"
 private const val COACH_DEMO = "coach-demo"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
@@ -75,6 +79,7 @@ fun MainNavigation(
     onRefreshDevices: () -> Unit,
     onRemoveDevice: (RegisteredDevice) -> Unit,
     onDecidePairing: (ChromePairingRequest, Boolean) -> Unit,
+    onAskHowAreYou: () -> Unit,
 ) {
     val dashboard: DashboardViewModel = viewModel(key = "dashboard-${session.user.id}")
     LaunchedEffect(session.user.id) { dashboard.bind(session.user.id) }
@@ -88,6 +93,7 @@ fun MainNavigation(
     val source = remember(container, userId) { container.visibleData(userId) }
     val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
     val demoEnabled by container.demoMode.enabled.collectAsStateWithLifecycle()
+    val darkMode by container.themePreferences.darkMode.collectAsStateWithLifecycle()
 
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
@@ -115,13 +121,37 @@ fun MainNavigation(
                     onSwap = dashboard::recordSwap, onClearError = dashboard::clearError)
             }
             composable(TopLevelDestination.SWAPS.route) {
-                visibleData?.let { data -> key(data) { SwapsScreen(data.swapCompletions, dashboardState) } }
+                visibleData?.let { data ->
+                    key(data) {
+                        SwapsScreen(
+                            completions = data.swapCompletions,
+                            state = dashboardState,
+                            onLogHobby = dashboard::recordSwap,
+                        )
+                    }
+                }
             }
             composable(TopLevelDestination.JOURNAL.route) {
-                visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
+                visibleData?.let { data ->
+                    key(data) {
+                        JournalScreen(data.journal, data.checkIns, data.patternEvents, data.apps,
+                            onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) })
+                    }
+                }
             }
             composable(TopLevelDestination.BADGES.route) {
-                BadgesScreen(dashboardState) { badge -> navController.openOnce("badge/${badge.name}") }
+                BadgesScreen(dashboardState,
+                    onOpenBadge = { badge -> navController.openOnce("badge/${badge.name}") },
+                    onOpenRecap = { navController.openOnce(WEEKLY_RECAP) })
+            }
+            composable(WEEKLY_RECAP) {
+                val summary = dashboardState.summary
+                if (summary != null) {
+                    visibleData?.let { data ->
+                        WeeklyRecapScreen(summary, dashboardState.settings.goalActivity, data.journal,
+                            onBack = navController::navigateUp)
+                    }
+                }
             }
             composable(BADGE_DETAIL) { detail ->
                 val badge = runCatching { BadgeId.valueOf(detail.arguments?.getString("id").orEmpty()) }.getOrNull()
@@ -130,6 +160,11 @@ fun MainNavigation(
             }
             composable(SETTINGS) {
                 SettingsScreen(
+                    darkMode = darkMode,
+                    onDarkModeChange = container.themePreferences::setDarkMode,
+                    goalActivity = dashboardState.settings.goalActivity,
+                    goalSessionMinutes = dashboardState.settings.goalSessionMinutes,
+                    onSaveGoal = dashboard::saveGoal,
                     onBack = navController::navigateUp,
                     onOpenSchedule = { navController.openOnce(SCHEDULE) },
                     onOpenApps = { navController.openOnce(APP_CLASSES) },
@@ -137,6 +172,7 @@ fun MainNavigation(
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
                     onOpenOverlayPermission = { navController.openOnce(OVERLAY_PERMISSION) },
+                    onOpenPauseScreen = { navController.openOnce(PAUSE_SCREEN) },
                     onOpenReport = { navController.openOnce(THERAPIST_REPORT) },
                     onOpenCoachDemo = if (demoEnabled) ({ navController.openOnce(COACH_DEMO) }) else null,
                 )
@@ -149,7 +185,10 @@ fun MainNavigation(
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
-            composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
+            composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
+            composable(DEMO_MODE) {
+                DemoModeScreen(onBack = navController::navigateUp, onAskHowAreYou = onAskHowAreYou)
+            }
             composable(COACH_DEMO) {
                 CoachDemoScreen(onBack = navController::navigateUp)
             }

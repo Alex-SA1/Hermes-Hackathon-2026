@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">ClemenTime</string>
     <string name="nudge_channel">Pattern nudges</string>
-    <string name="nudge_title">Take a moment</string>
-    <string name="nudge_message">Is this how you want to spend the next few minutes?</string>
+    <string name="nudge_message">Totally fine if you meant to. What brought you here?</string>
 </resources>

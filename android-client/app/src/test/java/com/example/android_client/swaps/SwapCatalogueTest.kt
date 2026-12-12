@@ -6,12 +6,13 @@ import org.junit.Test
 
 class SwapCatalogueTest {
     @Test fun recommendationNeedsACompletedQuickSwap() {
-        assertNull(SwapCatalogue.suggestedCode(emptyMap()))
-        assertNull(SwapCatalogue.suggestedCode(mapOf("WATER" to 0)))
-        assertEquals("WALK", SwapCatalogue.suggestedCode(mapOf("STRETCH" to 2, "WALK" to 5)))
+        val catalog = buildSwapCatalog(null, null)
+        assertNull(suggestedSwapCode(catalog, emptyMap()))
+        assertNull(suggestedSwapCode(catalog, mapOf("WATER" to 0)))
+        assertEquals("WALK", suggestedSwapCode(catalog, mapOf("READ" to 2, "WALK" to 5)))
     }
 
     @Test fun tiesKeepTheCatalogueOrder() {
-        assertEquals("STRETCH", SwapCatalogue.suggestedCode(mapOf("STRETCH" to 3, "WATER" to 3)))
+        assertEquals("READ", suggestedSwapCode(buildSwapCatalog(null, null), mapOf("READ" to 3, "WATER" to 3)))
     }
 }

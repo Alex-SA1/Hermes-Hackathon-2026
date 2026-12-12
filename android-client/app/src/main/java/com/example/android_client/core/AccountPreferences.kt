@@ -15,6 +15,10 @@ class AccountPreferences(context: Context, private val account: String) {
         apply()
     }
 
+    fun flag(name: String): Boolean = preferences.getBoolean(key(name), false)
+
+    fun setFlag(name: String, value: Boolean) = preferences.edit().putBoolean(key(name), value).apply()
+
     fun clear() = preferences.edit().run {
         preferences.all.keys.filter { it.startsWith(key("")) }.forEach(::remove)
         apply()

@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.android_client.apps.AppPlatform
 import com.example.android_client.apps.ClassifiedApp
 import com.example.android_client.apps.ClassificationSource
+import com.example.android_client.apps.RiskLevel
 import com.example.android_client.core.AccountData
 import com.example.android_client.device.DeviceApi
 import com.example.android_client.network.ApiClient
@@ -46,7 +47,7 @@ class SettingsRelayPublisher(
         val sites = JSONArray()
         allSites.take(500).forEach { site ->
             sites.put(JSONObject().put("site", site.app.externalAppId)
-                .put("riskLevel", site.appClass?.riskLevel?.name ?: "SAFE")
+                .put("riskLevel", browserRisk(site.appClass?.riskLevel))
                 .put("categoryCode", site.appClass?.categoryCode ?: "OTHER")
                 .put("source", site.appClass?.source?.name ?: "DEFAULT"))
         }
@@ -90,4 +91,11 @@ class SettingsRelayPublisher(
         }
         firstFailure?.let { throw it }
     }
+}
+
+/** Chrome currently understands three risk levels; work and money keep their category code. */
+internal fun browserRisk(risk: RiskLevel?): String = when (risk) {
+    RiskLevel.HIGH -> "HIGH"
+    RiskLevel.SAFE, null -> "SAFE"
+    RiskLevel.MEDIUM, RiskLevel.WORK, RiskLevel.MONEY -> "MEDIUM"
 }

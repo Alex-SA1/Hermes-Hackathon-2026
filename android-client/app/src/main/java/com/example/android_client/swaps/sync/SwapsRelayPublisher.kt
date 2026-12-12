@@ -4,7 +4,8 @@ import android.content.Context
 import com.example.android_client.core.AccountData
 import com.example.android_client.device.DeviceApi
 import com.example.android_client.network.ApiClient
-import com.example.android_client.swaps.SwapCatalogue
+import com.example.android_client.swaps.buildSwapCatalog
+import com.example.android_client.swaps.suggestedSwapCode
 import com.example.android_client.sync.EncryptedRelayPayload
 import com.example.android_client.sync.RelayApi
 import com.example.android_client.sync.RelayKeys
@@ -27,9 +28,11 @@ class SwapsRelayPublisher(
         val recipients = devices.list(token).filter { it.platform == "CHROME_EXTENSION" && !it.current }
         if (recipients.isEmpty()) return
         val counts = account.swapCompletions.observeCounts().first().associate { it.swapCode to it.completions }
+        val settings = account.settings.observe().first()
+        val catalog = buildSwapCatalog(settings.goalActivity, topWatchedApp = null)
         val ideas = JSONArray().apply {
-            SwapCatalogue.ideas.forEach { idea ->
-                put(JSONObject().put("code", idea.code).put("label", idea.label)
+            catalog.forEach { idea ->
+                put(JSONObject().put("code", idea.code).put("label", idea.title)
                     .put("completions", counts[idea.code] ?: 0))
             }
         }
@@ -40,9 +43,8 @@ class SwapsRelayPublisher(
                     .put("minutes", action.minutes).put("occurredAt", action.occurredAt.toString()))
             }
         }
-        val settings = account.settings.observe().first()
         val snapshot = JSONObject().put("ideas", ideas)
-            .put("suggestedCode", SwapCatalogue.suggestedCode(counts) ?: JSONObject.NULL)
+            .put("suggestedCode", suggestedSwapCode(catalog, counts) ?: JSONObject.NULL)
             .put("history", history).put("historyTotal", timed.total)
             .put("goalActivity", settings.goalActivity?.take(240) ?: JSONObject.NULL)
             .put("goalSessionMinutes", settings.goalSessionMinutes ?: JSONObject.NULL)

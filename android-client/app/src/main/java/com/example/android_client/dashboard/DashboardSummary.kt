@@ -1,15 +1,18 @@
 package com.example.android_client.dashboard
 
+import com.example.android_client.apps.AppCategories
+import com.example.android_client.apps.AppPlatform
 import com.example.android_client.apps.ClassifiedApp
 import com.example.android_client.apps.RiskLevel
+import com.example.android_client.apps.TrackedApp
 import com.example.android_client.detection.AppSession
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.settings.UserSettings
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
@@ -20,6 +23,26 @@ data class HighRiskTrend(val appName: String, val dailyMinutes: List<Int>) {
     val previousWeekMinutes: Int get() = dailyMinutes.take(7).sum()
     val recentWeekMinutes: Int get() = dailyMinutes.takeLast(7).sum()
 }
+
+enum class WatchRiskBadge(val label: String) {
+    HIGH("High"),
+    MONEY("Money"),
+    WORK("Work"),
+    MEDIUM("Medium"),
+    SAFE("Safe"),
+}
+
+data class WatchedAppInsight(
+    val app: TrackedApp,
+    val patternSummary: String,
+    val riskBadge: WatchRiskBadge,
+    val eventCount: Int,
+)
+
+data class SwapSuggestion(
+    val title: String,
+    val minutes: Int,
+)
 
 data class DashboardSummary(
     val reclaimedMinutes: Int,
@@ -33,6 +56,11 @@ data class DashboardSummary(
     val records: List<RecordStat>,
     val badges: List<BadgeProgress>,
     val highRiskTrends: List<HighRiskTrend>,
+    val trickyHeatmap: List<List<Int>> = List(7) { List(8) { 0 } },
+    val trickyHoursSummary: String? = null,
+    val appsToWatch: List<WatchedAppInsight> = emptyList(),
+    val tonightSwaps: List<SwapSuggestion> = emptyList(),
+    val calmNightStreak: Int = 0,
 )
 
 enum class BadgeKind { BOUNCE, REFLECTION }
@@ -71,9 +99,10 @@ fun summarizeDashboard(
 ): DashboardSummary {
     fun Instant.date() = atZone(zone).toLocalDate()
     val recentStart = today.minusDays(13)
+    val recentEvents = events.filter { it.occurredAt.date() in recentStart..today }
     val trend = (0L..13L).map { offset ->
         val date = recentStart.plusDays(offset)
-        TrendDay(date, events.count { it.occurredAt.date() == date })
+        TrendDay(date, recentEvents.count { it.occurredAt.date() == date })
     }
     val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val previousStart = weekStart.minusWeeks(1)
@@ -83,10 +112,14 @@ fun summarizeDashboard(
     val recentActions = actions.filter { it.occurredAt.date() in sevenDayStart..today }
     val swaps = recentActions.filter { it.type == ProgressActionType.HABIT_SWAP }
     val reclaimed = swaps.sumOf { it.minutes ?: 0 }
-    val peakHours = events.filter { it.occurredAt.date() in recentStart..today }
+    val peakHours = recentEvents
         .groupingBy { it.occurredAt.atZone(zone).hour }.eachCount().entries
         .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
         .take(3).map { it.key to it.value }
+    val trickyHeatmap = buildHeatmap(recentEvents, zone)
+    val trickyHoursSummary = summarizeTrickyHours(trickyHeatmap)
+    val appsToWatch = buildAppsToWatch(recentEvents, apps, zone)
+    val tonightSwaps = buildTonightSwaps(settings, actions)
     val dailyResisted = actions.filter { it.type == ProgressActionType.URGE_RESISTED }
         .groupingBy { it.occurredAt.date() }.eachCount()
     val weeklySwaps = actions.filter { it.type == ProgressActionType.HABIT_SWAP }
@@ -129,9 +162,154 @@ fun summarizeDashboard(
         })
     }.filter { it.dailyMinutes.any { minutes -> minutes > 0 } }
         .sortedByDescending { it.dailyMinutes.sum() }.take(3)
-    return DashboardSummary(reclaimed, resisted.count { it.occurredAt.date() in sevenDayStart..today }, swaps.size,
-        settings.goalSessionMinutes?.let { reclaimed / it }, trend, peakHours, thisWeek, previousWeek,
-        records, badges, highRiskTrends)
+    return DashboardSummary(
+        reclaimedMinutes = reclaimed,
+        urgesResisted = resisted.count { it.occurredAt.date() in sevenDayStart..today },
+        swaps = swaps.size,
+        goalEquivalent = settings.goalSessionMinutes?.let { reclaimed / it },
+        trend = trend,
+        peakHours = peakHours,
+        currentWeekPatterns = thisWeek,
+        previousWeekPatterns = previousWeek,
+        records = records,
+        badges = badges,
+        highRiskTrends = highRiskTrends,
+        trickyHeatmap = trickyHeatmap,
+        trickyHoursSummary = trickyHoursSummary,
+        appsToWatch = appsToWatch,
+        tonightSwaps = tonightSwaps,
+        calmNightStreak = calmNightStreak(recentEvents, today, zone),
+    )
+}
+
+/** Consecutive nights (most recent first, capped to the tracked window) with no late-night pattern. */
+private fun calmNightStreak(recentEvents: List<PatternEvent>, today: LocalDate, zone: ZoneId): Int {
+    val lateNightDates = recentEvents.filter { it.patternCode == PatternCodes.LATE_NIGHT }
+        .map { it.occurredAt.atZone(zone).toLocalDate() }.toSet()
+    var streak = 0
+    var day = today
+    while (day !in lateNightDates && streak < TRACKED_WINDOW_DAYS) {
+        streak++
+        day = day.minusDays(1)
+    }
+    return streak
+}
+
+private const val TRACKED_WINDOW_DAYS = 14
+
+private fun buildHeatmap(events: List<PatternEvent>, zone: ZoneId): List<List<Int>> {
+    val grid = Array(7) { IntArray(8) }
+    for (event in events) {
+        val local = event.occurredAt.atZone(zone)
+        val dayIndex = local.dayOfWeek.value - 1
+        val bucketIndex = local.hour / 3
+        grid[dayIndex][bucketIndex]++
+    }
+    return grid.map { it.toList() }
+}
+
+private fun summarizeTrickyHours(heatmap: List<List<Int>>): String? {
+    val bucketTotals = (0 until 8).map { bucket -> heatmap.sumOf { row -> row[bucket] } }
+    val maxTotal = bucketTotals.maxOrNull() ?: 0
+    if (maxTotal == 0) return null
+    val peakBucket = bucketTotals.indexOfFirst { it == maxTotal }
+    val startHour = peakBucket * 3
+    val endHour = (startHour + 3) % 24
+    return "Most patterns happen between ${"%02d".format(startHour)}:00 and ${"%02d".format(endHour)}:00."
+}
+
+private fun buildAppsToWatch(
+    recentEvents: List<PatternEvent>,
+    apps: List<ClassifiedApp>,
+    zone: ZoneId,
+): List<WatchedAppInsight> {
+    if (recentEvents.isEmpty()) return emptyList()
+    val appsById = apps.associateBy { it.app.id }
+    return recentEvents
+        .groupBy { it.appId }
+        .entries
+        .sortedByDescending { it.value.size }
+        .take(4)
+        .map { (appId, appEvents) ->
+            val classified = appsById[appId]
+            val trackedApp = classified?.app ?: TrackedApp(
+                id = appId,
+                platform = AppPlatform.ANDROID,
+                externalAppId = appId.substringAfter(':'),
+                displayName = appId.substringAfter(':'),
+            )
+            val dominantCode = appEvents.groupingBy { it.patternCode }.eachCount().maxBy { it.value }.key
+            val uniqueDays = appEvents.map { it.occurredAt.atZone(zone).toLocalDate() }.distinct().size
+            WatchedAppInsight(
+                app = trackedApp,
+                patternSummary = formatPatternInsight(dominantCode, appEvents.size, uniqueDays),
+                riskBadge = riskBadgeFor(classified),
+                eventCount = appEvents.size,
+            )
+        }
+}
+
+private fun formatPatternInsight(code: String, count: Int, days: Int): String {
+    val dayWord = if (days == 1) "day" else "days"
+    val nightWord = if (days == 1) "night" else "nights"
+    val timeWord = if (count == 1) "time" else "times"
+    return when (code) {
+        PatternCodes.CHECK_AND_CLOSE -> "Check-and-close · $count $timeWord"
+        PatternCodes.LATE_NIGHT -> "Late night · $days $nightWord"
+        PatternCodes.LONG_SCROLL -> "Long scroll · $count $timeWord"
+        PatternCodes.WAKE_UP_CHECK -> "Wake-up check · $days $dayWord"
+        PatternCodes.WORK_AFTER_HOURS -> "After work hours · $days $dayWord"
+        PatternCodes.MONEY_APP -> "Money check · $count $timeWord"
+        PatternCodes.APP_SWITCHING -> "Fast switching · $count $timeWord"
+        else -> "$count $timeWord across $days $dayWord"
+    }
+}
+
+private fun riskBadgeFor(classified: ClassifiedApp?): WatchRiskBadge {
+    val appClass = classified?.appClass
+    return when {
+        appClass?.riskLevel == RiskLevel.MONEY || appClass?.categoryCode == AppCategories.MONEY -> WatchRiskBadge.MONEY
+        appClass?.riskLevel == RiskLevel.WORK || appClass?.categoryCode == AppCategories.WORK -> WatchRiskBadge.WORK
+        appClass?.riskLevel == RiskLevel.HIGH -> WatchRiskBadge.HIGH
+        appClass?.riskLevel == RiskLevel.MEDIUM -> WatchRiskBadge.MEDIUM
+        else -> WatchRiskBadge.SAFE
+    }
+}
+
+private fun buildTonightSwaps(settings: UserSettings, actions: List<ProgressAction>): List<SwapSuggestion> {
+    val suggestions = mutableListOf<SwapSuggestion>()
+    val seen = mutableSetOf<String>()
+    fun addUnique(title: String, minutes: Int) {
+        val clean = title.trim()
+        if (clean.isNotEmpty() && seen.add(clean.lowercase())) {
+            suggestions.add(SwapSuggestion(clean, minutes.coerceIn(5, 120)))
+        }
+    }
+
+    settings.goalActivity?.let { goal ->
+        addUnique(goal, settings.goalSessionMinutes ?: 20)
+    }
+
+    actions.filter { it.type == ProgressActionType.HABIT_SWAP && !it.activity.isNullOrBlank() }
+        .groupBy { it.activity!!.trim().lowercase() }
+        .values
+        .sortedByDescending { it.size }
+        .forEach { group ->
+            val sample = group.first()
+            val avgMinutes = group.mapNotNull { it.minutes }.average().takeIf { !it.isNaN() }?.toInt() ?: 15
+            addUnique(sample.activity!!, avgMinutes)
+        }
+
+    val defaults = listOf(
+        SwapSuggestion("Read 10 pages", 15),
+        SwapSuggestion("Short walk", 15),
+        SwapSuggestion("Stretch", 10),
+    )
+    for (fallback in defaults) {
+        if (suggestions.size >= 3) break
+        addUnique(fallback.title, fallback.minutes)
+    }
+    return suggestions.take(3)
 }
 
 private fun swapsFrom(actions: List<ProgressAction>) =

@@ -27,9 +27,11 @@ data class ProgressAction(
     /** A completed alternative activity; this is the only source of the reclaimed-time metric. */
     val activity: String? = null,
     val minutes: Int? = null,
+    /** Optional app the user chose this activity instead of (e.g. "TikTok"). */
+    val replacedAppName: String? = null,
 ) {
     init {
         require(type != ProgressActionType.HABIT_SWAP || (!activity.isNullOrBlank() && minutes != null && minutes > 0))
-        require(type != ProgressActionType.URGE_RESISTED || (activity == null && minutes == null))
+        require(type != ProgressActionType.URGE_RESISTED || (activity == null && minutes == null && replacedAppName == null))
     }
 }

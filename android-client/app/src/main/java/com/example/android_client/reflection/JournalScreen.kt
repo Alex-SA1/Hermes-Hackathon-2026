@@ -4,15 +4,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,9 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.android_client.apps.AppRepository
+import com.example.android_client.patterns.PatternEventRepository
 import com.example.android_client.ui.components.ClemScreen
 import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
@@ -40,14 +48,30 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 private val contexts = mapOf("ALONE" to "Alone", "FRIENDS" to "With friends", "WORK" to "At work", "HOBBY" to "Doing a hobby")
-private val moods = mapOf("AWFUL" to "Awful", "MEH" to "Meh", "OKAY" to "Okay", "GOOD" to "Good")
 private val localDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-private val localDateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+private val localTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+private const val EVENING_HOUR = 20
+private const val INSIGHT_MIN_COUNT = 3
+
+private fun moodOf(code: String?) = Mood.entries.find { it.code == code }
 
 @Composable
-fun JournalScreen(journal: JournalRepository, checkIns: CheckInRepository) {
+fun JournalScreen(
+    journal: JournalRepository,
+    checkIns: CheckInRepository,
+    patternEvents: PatternEventRepository,
+    apps: AppRepository,
+    onOpenSwaps: () -> Unit,
+) {
     val notes by remember(journal) { journal.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val answers by remember(checkIns) { checkIns.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val events by remember(patternEvents) { patternEvents.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE)) }
+        .collectAsStateWithLifecycle(emptyList())
+    val trackedApps by remember(apps) { apps.observeAll() }.collectAsStateWithLifecycle(emptyList())
+    val appNameByEventId = remember(events, trackedApps) {
+        val displayNames = trackedApps.associate { it.app.id to it.app.displayName }
+        events.associate { it.id to displayNames[it.appId] }
+    }
     val today = LocalDate.now()
     val todayNote = notes?.firstOrNull { it.entryDate == today }
     val scope = rememberCoroutineScope()
@@ -75,38 +99,43 @@ fun JournalScreen(journal: JournalRepository, checkIns: CheckInRepository) {
     }
 
     ClemScreen(title = "Journal") {
-        Button(onClick = { error = false; editor = "check_in" }) { Text("Check in") }
-        Button(
-            onClick = { error = false; editor = "journal" },
-            enabled = notes != null,
-        ) { Text(if (todayNote == null) "Write today's entry" else "Edit today's entry") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { error = false; editor = "check_in" }) { Text("Check in") }
+            Button(
+                onClick = { error = false; editor = "journal" },
+                enabled = notes != null,
+            ) { Text(if (todayNote == null) "Write today's entry" else "Edit today's entry") }
+        }
 
-        SectionTitle("Journal entries")
-        notes?.let { entries ->
-            if (entries.isEmpty()) Text("Your journal is empty.")
-            entries.forEach { entry ->
-                Text(
-                    if (entry.isPrivate) "${entry.entryDate.format(localDate)} · Private" else entry.entryDate.format(localDate),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                entry.title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
-                Text(entry.body, modifier = Modifier.padding(bottom = 12.dp))
+        val insightText = remember(answers) { insight(answers) }
+        insightText?.let { text ->
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            ) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        TextButton(onClick = onOpenSwaps, contentPadding = PaddingValues(0.dp)) {
+                            Text("Set it up")
+                        }
+                    }
+                }
             }
         }
-        SectionTitle("Past answers")
-        if (answers.isEmpty()) Text("Your check-ins will appear here.")
-        answers.forEach { answer ->
-            Text(
-                answer.occurredAt.atZone(ZoneId.systemDefault()).format(localDateTime),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            val selections = listOfNotNull(
-                answer.contextCode?.let { contexts[it] ?: it },
-                answer.moodCode?.let { moods[it] ?: it },
-            )
-            if (selections.isNotEmpty()) Text(selections.joinToString(" · "))
-            answer.answerText?.let { Text(it) }
-            Text(if (answer.isPrivate) "Private" else "Check-in", modifier = Modifier.padding(bottom = 12.dp))
+
+        SectionTitle("History")
+        val groups = remember(notes, answers, appNameByEventId) { groupHistory(notes.orEmpty(), answers, appNameByEventId) }
+        if (notes != null && groups.isEmpty()) Text("Your journal is empty.")
+        groups.forEach { group ->
+            Text(group.label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            group.items.forEach { item ->
+                when (item) {
+                    is HistoryItem.Journal -> JournalRow(item.entry)
+                    is HistoryItem.Check -> CheckInRow(item.checkIn, item.appName)
+                }
+            }
         }
     }
 
@@ -123,16 +152,102 @@ fun JournalScreen(journal: JournalRepository, checkIns: CheckInRepository) {
                 runCatching { SyncScheduler.signal(appContext) }
             }
         }
-        "journal" -> if (notes != null) JournalEditor(todayNote, saving, error, dismiss) { body, private ->
+        "journal" -> if (notes != null) JournalEditor(todayNote, saving, error, dismiss) { body, mood, private ->
             save {
                 val now = Instant.now()
                 journal.save(
-                    todayNote?.copy(body = body, isPrivate = private, updatedAt = now)
-                        ?: JournalEntry(entryDate = today, body = body, isPrivate = private, createdAt = now, updatedAt = now),
+                    todayNote?.copy(body = body, moodCode = mood, isPrivate = private, updatedAt = now)
+                        ?: JournalEntry(
+                            entryDate = today, body = body, moodCode = mood, isPrivate = private,
+                            createdAt = now, updatedAt = now,
+                        ),
                 )
                 runCatching { SyncScheduler.signal(appContext) }
             }
         }
+    }
+}
+
+private sealed interface HistoryItem {
+    val at: Instant
+    data class Journal(val entry: JournalEntry) : HistoryItem { override val at: Instant get() = entry.updatedAt }
+    data class Check(val checkIn: CheckIn, val appName: String?) : HistoryItem { override val at: Instant get() = checkIn.occurredAt }
+}
+
+private class HistoryGroup(val label: String, val items: List<HistoryItem>)
+
+private fun groupHistory(
+    notes: List<JournalEntry>,
+    answers: List<CheckIn>,
+    appNameByEventId: Map<String, String?>,
+): List<HistoryGroup> {
+    val zone = ZoneId.systemDefault()
+    val items = notes.map(HistoryItem::Journal) +
+        answers.map { HistoryItem.Check(it, it.patternEventId?.let(appNameByEventId::get)) }
+    val today = LocalDate.now()
+    return items.sortedByDescending { it.at }
+        .groupBy { it.at.atZone(zone).toLocalDate() }
+        .toSortedMap(compareByDescending { it })
+        .map { (date, dayItems) ->
+            val label = when (date) {
+                today -> "Tonight"
+                today.minusDays(1) -> "Yesterday"
+                else -> date.format(localDate)
+            }
+            HistoryGroup(label, dayItems)
+        }
+}
+
+/** "You often say X after 8pm when you're Y", when the same mood+context repeats at night. */
+private fun insight(answers: List<CheckIn>): String? {
+    val evening = answers.filter { it.occurredAt.atZone(ZoneId.systemDefault()).hour >= EVENING_HOUR }
+    val (mood, context) = evening
+        .filter { it.moodCode != null && it.contextCode != null }
+        .groupingBy { it.moodCode to it.contextCode }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.takeIf { it.value >= INSIGHT_MIN_COUNT }
+        ?.key ?: return null
+    val moodLabel = moodOf(mood)?.label?.lowercase() ?: return null
+    val contextLabel = contexts[context]?.lowercase() ?: return null
+    return "You often feel $moodLabel after 8pm when you're $contextLabel. Want a bedtime swap ready for that?"
+}
+
+@Composable
+private fun JournalRow(entry: JournalEntry) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            moodOf(entry.moodCode)?.let {
+                Icon(painterResource(it.icon), contentDescription = it.label, modifier = Modifier.padding(top = 2.dp))
+            }
+            Text(
+                if (entry.isPrivate) "Journal · Private" else "Journal",
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        entry.title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+        Text(entry.body)
+    }
+}
+
+@Composable
+private fun CheckInRow(answer: CheckIn, appName: String?) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            moodOf(answer.moodCode)?.let {
+                Icon(painterResource(it.icon), contentDescription = it.label, modifier = Modifier.padding(top = 2.dp))
+            }
+            Text(
+                "${appName ?: "Check-in"} · ${answer.occurredAt.atZone(ZoneId.systemDefault()).format(localTime)}",
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val selections = listOfNotNull(
+            answer.contextCode?.let { contexts[it] ?: it },
+            CheckInOutcome.label(answer.outcomeCode),
+        )
+        if (selections.isNotEmpty()) Text(selections.joinToString(" · "))
+        answer.answerText?.let { Text("“$it”") }
     }
 }
 
@@ -150,7 +265,7 @@ private fun CheckInEditor(
     onSave: (String, String) -> Unit,
 ) {
     var context by rememberSaveable { mutableStateOf<String?>(null) }
-    var mood by rememberSaveable { mutableStateOf<String?>(null) }
+    var mood by rememberSaveable { mutableStateOf<Mood?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Check in") },
@@ -163,18 +278,14 @@ private fun CheckInEditor(
                     }
                 }
                 Text("How did you feel?")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    moods.forEach { (code, label) ->
-                        FilterChip(selected = code == mood, onClick = { mood = code }, label = { Text(label) })
-                    }
-                }
+                MoodPicker(mood) { mood = it }
                 if (error) Text("Couldn't save your check-in. Try again.", color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
             TextButton(
                 enabled = !saving && context != null && mood != null,
-                onClick = { onSave(requireNotNull(context), requireNotNull(mood)) },
+                onClick = { onSave(requireNotNull(context), requireNotNull(mood).code) },
             ) { Text("Save check-in") }
         },
         dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } },
@@ -187,16 +298,23 @@ private fun JournalEditor(
     saving: Boolean,
     error: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, Boolean) -> Unit,
+    onSave: (String, String?, Boolean) -> Unit,
 ) {
     var body by rememberSaveable { mutableStateOf(entry?.body.orEmpty()) }
+    var mood by rememberSaveable { mutableStateOf(moodOf(entry?.moodCode)) }
     var private by rememberSaveable { mutableStateOf(entry?.isPrivate ?: true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Today's journal") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(body, { body = it }, label = { Text("Journal note") }, minLines = 3, maxLines = 6)
+                Text("Today, overall", style = MaterialTheme.typography.labelLarge)
+                MoodPicker(mood) { mood = it }
+                OutlinedTextField(
+                    body, { body = it },
+                    label = { Text("What pulled you to your phone today, and what pulled you away?") },
+                    minLines = 3, maxLines = 6,
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth().toggleable(
                         value = private,
@@ -207,14 +325,14 @@ private fun JournalEditor(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Private entry")
+                    Text("Keep private — never in a therapist report")
                     Switch(checked = private, onCheckedChange = null)
                 }
                 if (error) Text("Couldn't save your entry. Try again.", color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            TextButton(enabled = !saving && body.isNotBlank(), onClick = { onSave(body.trim(), private) }) {
+            TextButton(enabled = !saving && body.isNotBlank(), onClick = { onSave(body.trim(), mood?.code, private) }) {
                 Text("Save entry")
             }
         },

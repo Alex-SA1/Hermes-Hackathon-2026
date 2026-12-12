@@ -5,6 +5,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 
 @Dao
 interface AppDao {
@@ -25,5 +26,22 @@ interface AppDao {
     @Transaction
     suspend fun upsertClassUnlessUserChose(appClass: AppClass) {
         if (findClass(appClass.appId)?.source != ClassificationSource.USER) upsertClass(appClass)
+    }
+
+    /** Saves all discovered device apps in a single transaction without overwriting user choices. */
+    @Transaction
+    suspend fun syncInstalled(apps: List<DeviceApp>, now: Instant) {
+        for (deviceApp in apps) {
+            upsert(deviceApp.app)
+            upsertClassUnlessUserChose(
+                AppClass(
+                    appId = deviceApp.app.id,
+                    riskLevel = deviceApp.defaultClass.riskLevel,
+                    categoryCode = deviceApp.defaultClass.categoryCode,
+                    source = ClassificationSource.DEFAULT,
+                    updatedAt = now,
+                )
+            )
+        }
     }
 }

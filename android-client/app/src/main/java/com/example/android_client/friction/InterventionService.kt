@@ -19,21 +19,25 @@ import com.example.android_client.MainActivity
 import com.example.android_client.R
 import com.example.android_client.auth.SecureSessionStore
 import com.example.android_client.core.AccountData
+import com.example.android_client.core.AppContainer
+import com.example.android_client.dashboard.ProgressAction
+import com.example.android_client.dashboard.ProgressActionType
 import com.example.android_client.detection.AndroidUsageEventSource
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.buildVisits
+import com.example.android_client.reflection.JournalEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.LocalDate
 
 /** Reads saved patterns; detection remains the only writer of real PatternEvents. */
 class InterventionService : Service() {
@@ -41,19 +45,31 @@ class InterventionService : Service() {
     private lateinit var overlay: InterventionOverlay
     private var intervention: Intervention? = null
     private var store: InterventionStore? = null
+    private var preferences: FrictionPreferences? = null
+    private var activeUserId: String? = null
     private val seenIds = mutableSetOf<String>()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        overlay = InterventionOverlay(this, ::stay, ::leave, ::emergencyExit)
+        overlay = InterventionOverlay(
+            context = this,
+            onStay = ::stay,
+            onLeave = ::leave,
+            onEmergencyExit = ::emergencyExit,
+            onReflection = ::recordReflection,
+            onStartSwap = ::startSwap,
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!Settings.canDrawOverlays(this)) return START_NOT_STICKY
         val userId = SecureSessionStore(this).readUser()?.id ?: return START_NOT_STICKY
-        if (store != null) return START_STICKY
+        if (store != null) {
+            preferences?.let { overlay.setPersonalization(it.personalization()) }
+            return START_STICKY
+        }
         createChannels()
         try {
             val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
@@ -62,7 +78,11 @@ class InterventionService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        activeUserId = userId
         store = InterventionStore(this, userId)
+        preferences = FrictionPreferences(this, userId).also {
+            overlay.setPersonalization(it.personalization())
+        }
         intervention = store?.load()
         val container = (application as ClementineApplication).container
         val data = container.accountData(userId)
@@ -71,7 +91,7 @@ class InterventionService : Service() {
         return START_STICKY
     }
 
-    private suspend fun watchEvents(container: com.example.android_client.core.AppContainer, realData: AccountData) {
+    private suspend fun watchEvents(container: AppContainer, realData: AccountData) {
         var previousDemoMode: Boolean? = null
         container.demoMode.enabled.collectLatest { demo ->
             if (previousDemoMode != null && previousDemoMode != demo) {
@@ -80,6 +100,7 @@ class InterventionService : Service() {
             }
             previousDemoMode = demo
             val data = if (demo) container.demoMode.data else realData
+            refreshSwapSuggestion(data)
             val since = Instant.now()
             data.patternEvents.observeBetween(since, Instant.ofEpochMilli(Long.MAX_VALUE)).collect { events ->
                 events.asReversed().forEach { event ->
@@ -87,6 +108,7 @@ class InterventionService : Service() {
                     if (!demo && activeAppId(realData, Instant.now()) != event.appId) return@forEach
                     val name = data.apps.observeAll().first().find { it.app.id == event.appId }
                         ?.app?.displayName ?: "this app"
+                    refreshSwapSuggestion(data)
                     intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now())
                         ?: Intervention.start(event.id, event.appId, name))
                     changed(notify = true)
@@ -95,7 +117,28 @@ class InterventionService : Service() {
         }
     }
 
-    private suspend fun tick(realData: AccountData, container: com.example.android_client.core.AppContainer) {
+    private suspend fun refreshSwapSuggestion(data: AccountData) {
+        val actions = data.progressActions.observeAll().first()
+        val settings = data.settings.observe().first()
+        val topSwap = actions
+            .filter { it.type == ProgressActionType.HABIT_SWAP && !it.activity.isNullOrBlank() }
+            .groupBy { it.activity!!.trim().lowercase() }
+            .values
+            .maxByOrNull { it.size }
+        val suggestion = when {
+            topSwap != null -> {
+                val sample = topSwap.first()
+                val avgMinutes = topSwap.mapNotNull { it.minutes }.average().takeIf { !it.isNaN() }?.toInt() ?: 15
+                PauseSwapSuggestion(sample.activity!!.trim(), avgMinutes.coerceIn(5, 60), topSwap.size)
+            }
+            !settings.goalActivity.isNullOrBlank() ->
+                PauseSwapSuggestion(settings.goalActivity.trim(), (settings.goalSessionMinutes ?: 15).coerceIn(5, 60), 0)
+            else -> PauseSwapSuggestion("a short walk", 15, 0)
+        }
+        overlay.setSwapSuggestion(suggestion)
+    }
+
+    private suspend fun tick(realData: AccountData, container: AppContainer) {
         while (scope.isActive) {
             if (!Settings.canDrawOverlays(this)) {
                 stopSelf()
@@ -137,21 +180,80 @@ class InterventionService : Service() {
         store?.save(current)
         overlay.render(current?.takeIf { it.visible })
         if (notify && current?.stage == Intervention.Stage.FIRST_WARNING) warn(
-            "A pattern is building in ${current.appName}", "You can leave now. Continuing may lead to a pause.")
+            "A pattern is building in ${current.appName}",
+            "Loop ${current.loopCount} of ${current.maxLoops}. Continuing may lead to a pause.",
+        )
         if (notify && current?.stage == Intervention.Stage.FINAL_WARNING) warn(
-            "One last heads-up for ${current.appName}", "If you keep going, a 15-minute pause follows in 2 minutes.")
+            "One last heads-up for ${current.appName}",
+            "Loop ${current.loopCount} of ${current.maxLoops}. A 15-minute pause follows in 2 minutes.",
+        )
     }
 
     private fun stay(minutes: Int) {
-        intervention = intervention?.dismiss(Instant.now(), minutes)
+        val now = Instant.now()
+        intervention = when (intervention?.stage) {
+            Intervention.Stage.INTENTION -> if (intervention?.isReminder == true)
+                intervention?.dismiss(now, minutes)
+            else intervention?.beginWaiting(
+                now, minutes,
+                preferences?.upcomingOpening() ?: 1,
+                preferences?.nextChallenge() ?: 0,
+            )
+            Intervention.Stage.WAITING -> intervention?.continueAfterWait(now)
+            Intervention.Stage.CHALLENGE -> intervention?.completeChallenge(now).also {
+                preferences?.recordUnlock()
+            }
+            else -> intervention?.dismiss(now, minutes)
+        }
         changed()
+    }
+
+    private fun recordReflection(reflection: ChallengeReflection) {
+        val userId = activeUserId ?: return
+        val appName = intervention?.appName ?: "this app"
+        val container = (application as ClementineApplication).container
+        scope.launch {
+            val data = container.visibleData(userId).first()
+            val now = Instant.now()
+            data.journal.save(
+                JournalEntry(
+                    entryDate = LocalDate.now(),
+                    title = "Reflection before $appName",
+                    body = reflection.formatForJournal(appName),
+                    isPrivate = true,
+                    createdAt = now,
+                    updatedAt = now,
+                )
+            )
+        }
+    }
+
+    private fun startSwap(swap: PauseSwapSuggestion) {
+        val userId = activeUserId
+        if (userId != null) {
+            val container = (application as ClementineApplication).container
+            scope.launch {
+                val data = container.visibleData(userId).first()
+                data.progressActions.record(
+                    ProgressAction(
+                        type = ProgressActionType.HABIT_SWAP,
+                        occurredAt = Instant.now(),
+                        activity = swap.title,
+                        minutes = swap.minutes,
+                    )
+                )
+            }
+        }
+        leave()
     }
 
     private fun leave() {
         intervention = null
         changed()
-        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     private fun emergencyExit() {
@@ -161,10 +263,12 @@ class InterventionService : Service() {
 
     private fun createChannels() {
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(SERVICE_CHANNEL,
-            "Habit interventions", NotificationManager.IMPORTANCE_LOW))
-        manager.createNotificationChannel(NotificationChannel(WARNING_CHANNEL,
-            "Pattern warnings", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(
+            NotificationChannel(SERVICE_CHANNEL, "Habit interventions", NotificationManager.IMPORTANCE_LOW)
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(WARNING_CHANNEL, "Pattern warnings", NotificationManager.IMPORTANCE_HIGH)
+        )
     }
 
     private fun serviceNotification(): Notification = NotificationCompat.Builder(this, SERVICE_CHANNEL)
@@ -177,17 +281,22 @@ class InterventionService : Service() {
 
     private fun warn(title: String, message: String) {
         if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
-        getSystemService(NotificationManager::class.java).notify(WARNING_NOTIFICATION,
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        getSystemService(NotificationManager::class.java).notify(
+            WARNING_NOTIFICATION,
             NotificationCompat.Builder(this, WARNING_CHANNEL)
                 .setSmallIcon(R.drawable.ic_today)
                 .setContentTitle(title).setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(openApp()).setAutoCancel(true).build())
+                .setContentIntent(openApp()).setAutoCancel(true).build(),
+        )
     }
 
-    private fun openApp() = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun openApp() = PendingIntent.getActivity(
+        this, 0, Intent(this, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
     override fun onDestroy() {
         overlay.close()

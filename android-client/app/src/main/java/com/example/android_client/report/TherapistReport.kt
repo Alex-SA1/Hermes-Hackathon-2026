@@ -22,10 +22,11 @@ data class Period(val from: LocalDate, val to: LocalDate) {
     operator fun contains(date: LocalDate) = date in from..to
 }
 
-enum class ReportSection(val label: String) {
-    PATTERNS("Patterns and trend"),
-    TIMES("Times of day"),
-    CHECK_INS("Check-in answers"),
+enum class ReportSection(val label: String, val detail: String) {
+    PATTERNS("Patterns and times of day", "Loops, late nights, after-hours work"),
+    TRENDS("Trends", "Patterns over time"),
+    CHECK_INS("Check-in answers", "Why, mood, who you were with"),
+    JOURNAL("Journal excerpts", "Only entries you pick"),
 }
 
 enum class PartOfDay(val label: String, val hours: IntRange) {
@@ -94,8 +95,9 @@ fun buildReport(
         }.sortedByDescending { it.count },
         moods = sharedCheckIns.mapNotNull { it.moodCode }.countBy { it },
         notableDays = notableDays(events.groupBy { it.occurredAt.day() }, sharedCheckIns.groupBy { it.occurredAt.day() }),
-        journal = source.journal.filter { !it.isPrivate && it.id in journalIds && it.entryDate in period }
-            .sortedBy { it.entryDate },
+        journal = if (ReportSection.JOURNAL !in sections) emptyList() else
+            source.journal.filter { !it.isPrivate && it.id in journalIds && it.entryDate in period }
+                .sortedBy { it.entryDate },
     )
 }
 

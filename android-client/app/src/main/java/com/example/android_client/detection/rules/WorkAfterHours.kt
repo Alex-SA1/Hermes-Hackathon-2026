@@ -1,6 +1,7 @@
 package com.example.android_client.detection.rules
 
 import com.example.android_client.apps.AppCategories
+import com.example.android_client.apps.RiskLevel
 import com.example.android_client.detection.Usage
 import com.example.android_client.detection.nightAboutToStart
 import com.example.android_client.patterns.PatternCodes
@@ -23,7 +24,7 @@ private val WRAP_UP: Duration = Duration.ofMinutes(25)
 fun workAfterHours(usage: Usage): List<PatternEvent> {
     val work = usage.settings.work ?: return emptyList()
     val freeSince = usage.freeTimeSince(work) ?: return emptyList()
-    val visits = usage.opens.filter { it.category == AppCategories.WORK && it.isRisky && it.start >= freeSince }
+    val visits = usage.opens.filter { (it.risk == RiskLevel.WORK || it.category == AppCategories.WORK) && it.isRisky && it.start >= freeSince }
     if (visits.isEmpty()) return emptyList()
 
     val keepsComingBack = visits.size >= MIN_SESSIONS &&

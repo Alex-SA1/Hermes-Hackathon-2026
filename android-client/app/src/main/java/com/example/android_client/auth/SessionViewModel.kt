@@ -11,6 +11,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.android_client.core.AccountPreferences
 import com.example.android_client.device.DeviceApi
 import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.device.DeviceIdentityStore
@@ -18,6 +19,7 @@ import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.network.ApiClient
 import com.example.android_client.network.ApiException
+import com.example.android_client.onboarding.ONBOARDING_DONE_FLAG
 import com.example.android_client.sync.SyncScheduler
 import com.example.android_client.sync.SyncSocket
 import com.example.android_client.sync.RelayKeys
@@ -272,7 +274,13 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     /** Debug builds only: shows the signed-in app without Google or a server, for UI tests. */
     fun openTestAccount() {
         devices = DeviceUiState(loading = false)
-        state = SessionState.SignedIn(RegisteredUser(TEST_USER_ID, "Test account", null))
+        // UI tests should land on Today, not the onboarding wizard.
+        AccountPreferences(getApplication(), TEST_USER_ID).setFlag(ONBOARDING_DONE_FLAG, true)
+        val user = RegisteredUser(TEST_USER_ID, "Test account", null)
+        // InterventionService and UsageCollectorService both gate startup on a persisted session;
+        // without this they silently never start under a test account (no overlay, no detection).
+        sessionStore.saveUser(user)
+        state = SessionState.SignedIn(user)
     }
 
     /** Forgets the session on this phone. The account's database stays: it is the only copy of their data. */

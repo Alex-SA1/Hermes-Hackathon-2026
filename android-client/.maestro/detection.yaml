@@ -10,9 +10,11 @@ name: Detection settings
       testAccount: true
 - tapOn: "Settings"
 
-# Bedtime starts empty. The picker suggests one.
+# Bedtime and wake up start empty. The picker suggests one for each.
 - tapOn: "Sleep and work"
 - tapOn: "Bedtime"
+- tapOn: "Save"
+- tapOn: "Wake up"
 - tapOn: "Save"
 - assertNotVisible: "Not set"
 
@@ -29,17 +31,17 @@ name: Detection settings
 - assertVisible: "Open Android settings"
 - tapOn: "Not now"
 
-# Without usage access there are no apps yet, so borrow the sample ones.
+# Apps installed on this phone appear right away, even before usage access is granted.
 - tapOn: "Apps to watch"
-- assertVisible: "No apps yet"
+- assertVisible: "This is my first guess. You know better, so change what's off."
 - tapOn: "Back"
 - tapOn: "Demo mode"
 - tapOn: "Show sample data"
 - assertVisible: "24 patterns"
 - tapOn: "Back"
 - tapOn: "Apps to watch"
-- assertNotVisible: "Fine"
+- assertNotVisible: "Safe"
 - tapOn: "Gmail"
 - assertVisible: "How is Gmail for you?"
 - tapOn: "Never count it."
-- assertVisible: "Fine"
+- assertVisible: "Safe"

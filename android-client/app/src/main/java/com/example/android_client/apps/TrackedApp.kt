@@ -8,7 +8,7 @@ import androidx.room.Relation
 import java.time.Instant
 
 enum class AppPlatform { ANDROID, CHROME_EXTENSION }
-enum class RiskLevel { HIGH, MEDIUM, SAFE }
+enum class RiskLevel { HIGH, MONEY, MEDIUM, WORK, SAFE }
 enum class ClassificationSource { DEFAULT, USER }
 
 /**

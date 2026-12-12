@@ -48,10 +48,10 @@ private val knownApps: Map<String, DefaultClass> = buildMap {
     add(RiskLevel.MEDIUM, AppCategories.MESSAGING,
         "com.whatsapp", "com.facebook.orca", "org.telegram.messenger", "com.discord",
         "org.thoughtcrime.securesms", "com.google.android.apps.messaging")
-    add(RiskLevel.MEDIUM, AppCategories.WORK,
+    add(RiskLevel.WORK, AppCategories.WORK,
         "com.google.android.gm", "com.microsoft.office.outlook", "com.microsoft.teams", "com.Slack",
         "com.google.android.apps.dynamite", "us.zoom.videomeetings", "com.linkedin.android")
-    add(RiskLevel.MEDIUM, AppCategories.MONEY,
+    add(RiskLevel.MONEY, AppCategories.MONEY,
         "com.robinhood.android", "com.coinbase.android", "com.binance.dev", "com.etoro.openbook",
         "com.avuscapital.trading212", "co.mona.android")
     add(RiskLevel.MEDIUM, AppCategories.BROWSER,
