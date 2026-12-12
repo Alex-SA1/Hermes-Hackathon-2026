@@ -8,26 +8,33 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.os.Build
+import androidx.compose.ui.graphics.toArgb
 import com.example.android_client.MainActivity
 import com.example.android_client.R
 import com.example.android_client.core.AccountData
+import com.example.android_client.ui.theme.Clementine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 
 internal class PatternNudges(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val preferences = context.getSharedPreferences("pattern_nudges", Context.MODE_PRIVATE)
 
-    suspend fun observe(sources: Flow<AccountData>, onNewPattern: () -> Unit) {
+    suspend fun observe(userId: String, sources: Flow<AccountData>, onNudge: (Nudge) -> Unit) {
         sources.collectLatest { source ->
             // Each account or demo database starts with its own live observation window.
             val from = Instant.ofEpochMilli(System.currentTimeMillis() + 1)
             val seen = mutableSetOf<String>()
             source.patternEvents.observeBetween(from, Instant.ofEpochMilli(Long.MAX_VALUE)).collect { events ->
-                val newCount = events.count { seen.add(it.id) }
-                if (newCount > 0) onNewPattern()
+                // Several rules can fire together: one nudge, about the latest.
+                val latest = events.filter { seen.add(it.id) }.maxByOrNull { it.occurredAt } ?: return@collect
+                val appName = source.apps.observeAll().first()
+                    .find { it.app.id == latest.appId }?.app?.displayName ?: "this app"
+                onNudge(Nudge(userId, latest.id, latest.appId, appName, nudgeTitle(latest, appName)))
             }
         }
     }
@@ -41,28 +48,51 @@ internal class PatternNudges(private val context: Context) {
         return true
     }
 
-    fun post() {
+    fun post(nudge: Nudge) {
         if (needsPermission() || !manager.areNotificationsEnabled()) return
+        // A channel's importance can't be raised later, so the quieter first channel is replaced.
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, context.getString(R.string.nudge_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.nudge_channel), NotificationManager.IMPORTANCE_HIGH),
         )
-        val openApp = PendingIntent.getActivity(
+        val message = context.getString(R.string.nudge_message)
+        val openCheckIn = PendingIntent.getActivity(
             context, 0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
+            nudge.writeTo(Intent(context, MainActivity::class.java))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            FLAGS,
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_today_filled)
-            .setContentTitle(context.getString(R.string.nudge_title))
-            .setContentText(context.getString(R.string.nudge_message))
+            .setSmallIcon(R.drawable.ic_nudge)
+            .setColor(Clementine.toArgb())
+            .setContentTitle(nudge.title)
+            .setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setContentIntent(openApp)
+            .setContentIntent(openCheckIn)
             .setAutoCancel(true)
-            .build()
-        manager.notify(1, notification)
+        NudgeAnswer.entries.forEach { notification.addAction(action(nudge, it)) }
+        manager.notify(NOTIFICATION_ID, notification.build())
     }
 
-    private companion object {
-        const val CHANNEL_ID = "pattern_nudges"
+    private fun action(nudge: Nudge, answer: NudgeAnswer): Notification.Action {
+        val target = if (answer == NudgeAnswer.WILL_STOP) NudgeStopActivity::class.java else NudgeAnswerReceiver::class.java
+        val intent = nudge.writeTo(Intent(context, target)).putExtra(EXTRA_ANSWER, answer.name)
+        // A distinct request code per answer, or Android would reuse one intent's extras for all three.
+        val code = answer.ordinal + 1
+        val pending = if (answer == NudgeAnswer.WILL_STOP) {
+            PendingIntent.getActivity(context, code, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), FLAGS)
+        } else {
+            PendingIntent.getBroadcast(context, code, intent, FLAGS)
+        }
+        val icon = Icon.createWithResource(context, R.drawable.ic_nudge)
+        return Notification.Action.Builder(icon, answer.label, pending).build()
+    }
+
+    companion object {
+        internal const val NOTIFICATION_ID = 1
+        private const val OLD_CHANNEL_ID = "pattern_nudges"
+        private const val CHANNEL_ID = "pattern_nudges_heads_up"
+        private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     }
 }
