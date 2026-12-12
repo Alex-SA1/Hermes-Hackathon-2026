@@ -75,18 +75,19 @@ fun CheckInHost(
     }
 
     if (request != null) {
-        fun finish(answers: QuickAnswers, leave: (Context) -> Unit) {
-            if (!answers.isEmpty) save(CheckIn(
+        fun finish(answers: QuickAnswers, outcome: String, leave: (Context) -> Unit) {
+            save(CheckIn(
                 promptCode = "QUICK", patternEventId = request.patternEventId, contextCode = answers.contextCode,
-                moodCode = answers.moodCode, answerText = answers.answerText, occurredAt = Instant.now(),
+                moodCode = answers.moodCode, answerText = answers.answerText, outcomeCode = outcome,
+                occurredAt = Instant.now(),
             ))
             onRequestDone()
             leave(context)
         }
         QuickCheckInSheet(
             appName = request.appName,
-            onBackToApp = { finish(it) { context -> openApp(context, request.appId) } },
-            onCloseApp = { finish(it, ::goHome) },
+            onBackToApp = { finish(it, CheckInOutcome.KEPT_GOING) { context -> openApp(context, request.appId) } },
+            onCloseApp = { finish(it, CheckInOutcome.CLOSED, ::goHome) },
             onDismiss = onRequestDone,
         )
     } else if (askedByTime || askNow) {

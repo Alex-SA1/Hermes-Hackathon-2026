@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Log
 import com.example.android_client.ClementineApplication
 import com.example.android_client.reflection.CheckIn
+import com.example.android_client.reflection.CheckInOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,9 +36,14 @@ private fun saveAnswer(context: Context, intent: Intent, onDone: () -> Unit = {}
     answerScope.launch {
         try {
             // The same data the nudge came from: the sample one while demo mode is on.
+            val outcome = when (answer) {
+                NudgeAnswer.WILL_STOP -> CheckInOutcome.CLOSED
+                NudgeAnswer.WAS_FINE -> CheckInOutcome.FINE
+                NudgeAnswer.JUST_BORED -> null
+            }
             container.visibleData(nudge.userId).first().checkIns.save(
                 CheckIn(promptCode = "NUDGE", patternEventId = nudge.eventId,
-                    answerText = answer.label, occurredAt = Instant.now()),
+                    answerText = answer.label, outcomeCode = outcome, occurredAt = Instant.now()),
             )
         } catch (cancelled: CancellationException) {
             throw cancelled

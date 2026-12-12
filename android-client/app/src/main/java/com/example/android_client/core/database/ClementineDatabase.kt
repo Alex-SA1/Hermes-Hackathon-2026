@@ -32,9 +32,9 @@ import com.example.android_client.swaps.SwapCompletionDao
         CheckIn::class, JournalEntry::class, UserSettings::class, AppSession::class,
         SwapCompletion::class, ProgressAction::class,
     ],
-    version = 7,
+    version = 8,
     // 2 adds app sessions; 3 adds swap completions; 4 adds progress actions and goals; 5 adds wake time;
-    // 6 adds a journal entry mood; 7 adds swap helpfulness and replaced-app link.
+    // 6 adds a journal entry mood; 7 adds swap helpfulness and replaced-app link; 8 adds a check-in outcome.
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -42,6 +42,7 @@ import com.example.android_client.swaps.SwapCompletionDao
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @TypeConverters(Converters::class)
