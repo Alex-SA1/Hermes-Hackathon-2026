@@ -38,11 +38,14 @@ import com.example.android_client.detection.UsageCollectorService
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.reflection.JournalScreen
+import com.example.android_client.report.ReportScreen
+import com.example.android_client.report.ReportViewModel
 import com.example.android_client.settings.ScheduleScreen
 import com.example.android_client.settings.ScheduleViewModel
 import com.example.android_client.settings.SettingsScreen
 import com.example.android_client.swaps.SwapsScreen
 import com.example.android_client.today.TodayScreen
+import java.io.File
 
 private const val SETTINGS = "settings"
 private const val ACCOUNT = "account"
@@ -50,6 +53,7 @@ private const val DEMO_MODE = "demo-mode"
 private const val SCHEDULE = "schedule"
 private const val APP_CLASSES = "app-classes"
 private const val USAGE_ACCESS = "usage-access"
+private const val THERAPIST_REPORT = "therapist-report"
 
 /** The signed-in app. Signing out removes all of it, so Back can never return to a signed-in screen. */
 @Composable
@@ -106,6 +110,7 @@ fun MainNavigation(
                     onOpenUsageAccess = { navController.openOnce(USAGE_ACCESS) },
                     onOpenAccount = { navController.openOnce(ACCOUNT) },
                     onOpenDemoMode = { navController.openOnce(DEMO_MODE) },
+                    onOpenReport = { navController.openOnce(THERAPIST_REPORT) },
                 )
             }
             composable(SCHEDULE) {
@@ -116,6 +121,12 @@ fun MainNavigation(
             }
             composable(USAGE_ACCESS) { UsageAccessScreen(onBack = navController::navigateUp) }
             composable(DEMO_MODE) { DemoModeScreen(onBack = navController::navigateUp) }
+            composable(THERAPIST_REPORT) {
+                ReportScreen(
+                    viewModel { ReportViewModel(container, userId, File(context.cacheDir, "reports")) },
+                    onBack = navController::navigateUp,
+                )
+            }
             composable(ACCOUNT) {
                 AccountScreen(session, devices, onBack = navController::navigateUp,
                     onSignOut, onRefreshDevices, onRemoveDevice)

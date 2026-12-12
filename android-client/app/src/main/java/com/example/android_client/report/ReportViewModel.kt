@@ -25,6 +25,7 @@ import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 enum class ReportRange(val label: String) { SINCE_SESSION("Since last session"), CUSTOM("Custom"), ALL("All") }
 
@@ -67,6 +68,8 @@ class ReportViewModel(container: AppContainer, userId: String, private val folde
     val preview = _preview.asStateFlow()
     private val _failed = MutableStateFlow(false)
     val failed = _failed.asStateFlow()
+    private val _generating = MutableStateFlow(false)
+    val generating = _generating.asStateFlow()
 
     fun change(change: (ReportChoices) -> ReportChoices) = choices.update(change)
 
@@ -80,18 +83,22 @@ class ReportViewModel(container: AppContainer, userId: String, private val folde
     fun openPreview() {
         val ready = state.value ?: return
         val period = ready.period ?: return
+        if (!_generating.compareAndSet(false, true)) return
+        _failed.value = false
         viewModelScope.launch {
-            val report = buildReport(source.first(), period, ready.choices.sections, ready.choices.journalIds, zone)
             try {
+                val latest = source.first()
                 _preview.value = withContext(Dispatchers.IO) {
-                    // Only the newest report is kept.
-                    folder.deleteRecursively()
-                    writeReportPdf(report.lines(), File(folder, "ClemenTime ${period.from} to ${period.to}.pdf"))
+                    val report = buildReport(latest, period, ready.choices.sections, ready.choices.journalIds, zone)
+                    val destination = File(File(folder, UUID.randomUUID().toString()), "ClemenTime ${period.from} to ${period.to}.pdf")
+                    writeReportPdf(report.lines(), destination)
                 }
                 _failed.value = false
             } catch (error: IOException) {
                 Log.e("ClemReport", "Could not write the report", error)
                 _failed.value = true
+            } finally {
+                _generating.value = false
             }
         }
     }

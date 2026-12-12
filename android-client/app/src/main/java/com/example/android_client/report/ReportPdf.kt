@@ -55,9 +55,9 @@ private class Layout {
             val baseline = y + lines.getLineBaseline(i) - lines.getLineTop(i)
             val line = text.substring(lines.getLineStart(i), lines.getLineEnd(i)).trimEnd()
             pages.last().drawings += { it.drawText(line, MARGIN, baseline, paint) }
+            pages.last().text.appendLine(line)
             y += height
         }
-        pages.last().text.appendLine(text)
     }
 
     fun bar(bar: ReportLine.Bar, text: TextPaint, fill: Paint) {
