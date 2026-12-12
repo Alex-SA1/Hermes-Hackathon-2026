@@ -86,6 +86,33 @@ class AppClassesTest {
         assertEquals(ClassificationSource.USER, updated.appClass?.source)
     }
 
+    @Test
+    fun `groups apps by category in fixed order with higher risk first`() {
+        val teams = ClassifiedApp(
+            TrackedApp(AppPlatform.ANDROID, "com.microsoft.teams", "Microsoft Teams"),
+            AppClass("ANDROID:com.microsoft.teams", RiskLevel.MEDIUM, AppCategories.WORK, ClassificationSource.DEFAULT, Instant.EPOCH),
+        )
+        val instagram = ClassifiedApp(
+            TrackedApp(AppPlatform.ANDROID, "com.instagram.android", "Instagram"),
+            AppClass("ANDROID:com.instagram.android", RiskLevel.HIGH, AppCategories.SOCIAL, ClassificationSource.DEFAULT, Instant.EPOCH),
+        )
+        val pinterest = ClassifiedApp(
+            TrackedApp(AppPlatform.ANDROID, "com.pinterest", "Pinterest"),
+            AppClass("ANDROID:com.pinterest", RiskLevel.SAFE, AppCategories.SOCIAL, ClassificationSource.USER, Instant.EPOCH),
+        )
+        val calculator = ClassifiedApp(
+            TrackedApp(AppPlatform.ANDROID, "com.google.android.calculator", "Calculator"),
+            null,
+        )
+
+        val groups = groupAppsByCategory(listOf(calculator, teams, pinterest, instagram))
+
+        assertEquals(listOf("Social media", "Work", "Other"), groups.map { it.title })
+        assertEquals(listOf("Instagram", "Pinterest"), groups[0].apps.map { it.app.displayName })
+        assertEquals(listOf("Microsoft Teams"), groups[1].apps.map { it.app.displayName })
+        assertEquals(listOf("Calculator"), groups[2].apps.map { it.app.displayName })
+    }
+
     private class FakeAppRepository : AppRepository {
         private val apps = linkedMapOf<String, TrackedApp>()
         private val classes = linkedMapOf<String, AppClass>()
