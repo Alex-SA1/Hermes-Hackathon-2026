@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Detection: the user switches usage access on in Android's settings. -->
     <uses-permission
@@ -46,6 +48,14 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Digital wellbeing: notices compulsive phone use as it happens, on the device, so the user can be nudged in time." />
+        </service>
+        <service
+            android:name=".friction.InterventionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows user-approved pauses over apps when locally detected patterns recur." />
         </service>
         <receiver android:name=".detection.StartCollectorReceiver" android:exported="false">
             <intent-filter>
