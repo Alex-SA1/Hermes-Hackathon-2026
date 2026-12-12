@@ -1,0 +1,24 @@
+appId: com.example.android_client
+name: Demo mode
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+
+# Off at first, so there is nothing to trigger.
+- assertNotVisible: "Trigger a pattern"
+
+# Turning it on fills two weeks of sample history.
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- assertVisible: "11 check-ins"
+
+# A triggered pattern shows up straight away.
+- tapOn: "Instagram loop"
+- assertVisible: "25 patterns"
+
+- tapOn: "Show sample data"
+- assertNotVisible: "Trigger a pattern"
