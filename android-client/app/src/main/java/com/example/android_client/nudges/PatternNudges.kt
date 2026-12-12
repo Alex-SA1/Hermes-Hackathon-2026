@@ -26,7 +26,7 @@ internal class PatternNudges(private val context: Context) {
             val from = Instant.ofEpochMilli(System.currentTimeMillis() + 1)
             val seen = mutableSetOf<String>()
             source.patternEvents.observeBetween(from, Instant.ofEpochMilli(Long.MAX_VALUE)).collect { events ->
-                val newCount = events.count { seen.add(it.id) }
+                val newCount = events.count { seen.add(it.id) && it.appId.startsWith("ANDROID:") }
                 if (newCount > 0) onNewPattern()
             }
         }

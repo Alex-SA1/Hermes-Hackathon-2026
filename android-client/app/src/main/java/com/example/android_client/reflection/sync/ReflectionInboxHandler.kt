@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.example.android_client.device.DeviceApi
 import com.example.android_client.network.ApiClient
+import com.example.android_client.patterns.PatternEventRepository
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.reflection.CheckInRepository
 import com.example.android_client.reflection.JournalEntry
@@ -25,6 +26,7 @@ class ReflectionInboxHandler(
     private val inbox: RelayInboxDao,
     private val checkIns: CheckInRepository,
     private val journal: JournalRepository,
+    private val patterns: PatternEventRepository,
     private val devices: DeviceApi = DeviceApi(ApiClient()),
     private val relay: RelayApi = RelayApi(),
     private val keys: RelayKeys = RelayKeys(context),
@@ -95,6 +97,25 @@ class ReflectionInboxHandler(
                 require(json.get("isPrivate") is Boolean)
                 journal.createIfAbsent(JournalEntry(id = id, entryDate = date, body = body,
                     isPrivate = json.getBoolean("isPrivate"), createdAt = timestamp, updatedAt = timestamp))
+            }
+            "NUDGE_RESPONSE" -> {
+                require(fields == setOf("version", "type", "id", "recordType", "occurredAt",
+                    "patternEventId", "site", "choice"))
+                require(json.get("patternEventId") is String && json.get("site") is String && json.get("choice") is String)
+                val eventId = UUID.fromString(json.getString("patternEventId")).toString()
+                val site = json.getString("site")
+                require(site.length in 1..253 && site.contains('.') && site.matches(Regex("[a-z0-9.-]+"))
+                    && !site.startsWith('.') && !site.endsWith('.') && !site.contains(".."))
+                val choice = json.getString("choice")
+                require(choice == "CONTINUE" || choice == "TAKE_BREAK")
+                val answer = if (choice == "CONTINUE") "Continued intentionally after a browser prompt for $site"
+                    else "Chose a break after a browser prompt for $site"
+                val related = patterns.find(eventId)?.takeIf {
+                    it.appId == "CHROME_EXTENSION:$site" && it.ruleVersion == "chrome-1"
+                }
+                checkIns.createIfAbsent(CheckIn(id = id, promptCode = "BROWSER_PAUSE",
+                    patternEventId = related?.id, answerText = answer,
+                    occurredAt = timestamp, isPrivate = true))
             }
             else -> throw IllegalArgumentException("Unknown reflection record")
         }

@@ -54,7 +54,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 ProgressActionInboxHandler(inbox, account.progressActions,
                     receipts = ActionReceiptSender(applicationContext))
                     .applyAvailable(userId, token, deviceId)
-                ReflectionInboxHandler(applicationContext, inbox, account.checkIns, account.journal)
+                ReflectionInboxHandler(applicationContext, inbox, account.checkIns, account.journal, account.patternEvents)
                     .applyAvailable(userId, token, deviceId)
                 DashboardRelayPublisher(applicationContext).publish(userId, token, deviceId, account)
                 ReflectionRelayPublisher(applicationContext).publish(userId, token, deviceId, account)

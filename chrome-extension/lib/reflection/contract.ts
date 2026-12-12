@@ -2,7 +2,9 @@ export type ReflectionWrite =
   | { version: 1; type: 'REFLECTION_WRITE'; id: string; recordType: 'CHECK_IN'; occurredAt: string;
       contextCode: string; moodCode: string }
   | { version: 1; type: 'REFLECTION_WRITE'; id: string; recordType: 'JOURNAL'; occurredAt: string;
-      entryDate: string; body: string; isPrivate: boolean };
+      entryDate: string; body: string; isPrivate: boolean }
+  | { version: 1; type: 'REFLECTION_WRITE'; id: string; recordType: 'NUDGE_RESPONSE'; occurredAt: string;
+      patternEventId: string; site: string; choice: 'CONTINUE' | 'TAKE_BREAK' };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const contexts = ['ALONE', 'FRIENDS', 'WORK', 'HOBBY'];
@@ -29,6 +31,14 @@ export function makeReflectionWrite(input: unknown, id: string, occurredAt: stri
       && typeof row.isPrivate === 'boolean') {
     return { version: 1, type: 'REFLECTION_WRITE', id, recordType: 'JOURNAL', occurredAt,
       entryDate: row.entryDate, body: row.body.trim(), isPrivate: row.isPrivate };
+  }
+  if (row.recordType === 'NUDGE_RESPONSE' && typeof row.patternEventId === 'string'
+      && uuid.test(row.patternEventId) && typeof row.site === 'string'
+      && /^[a-z0-9.-]{1,253}$/.test(row.site) && row.site.includes('.')
+      && !row.site.includes('..') && !row.site.startsWith('.') && !row.site.endsWith('.')
+      && (row.choice === 'CONTINUE' || row.choice === 'TAKE_BREAK')) {
+    return { version: 1, type: 'REFLECTION_WRITE', id, recordType: 'NUDGE_RESPONSE', occurredAt,
+      patternEventId: row.patternEventId, site: row.site, choice: row.choice };
   }
   throw new Error('Complete the reflection before saving');
 }

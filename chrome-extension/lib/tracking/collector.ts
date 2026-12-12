@@ -4,6 +4,7 @@ import { advanceTracking, emptyTracking, type BrowserPatternEvent, type Tracking
 import { siteFromUrl } from './sites';
 import { classifySite } from './sites';
 import { parseSettingsCache } from '../settings/contract';
+import { offerNudges } from '../nudges/queue';
 
 const STATE_KEY = 'clemTrackingState';
 const PENDING_KEY = 'clemTrackingPending';
@@ -62,6 +63,14 @@ export async function observeBrowser(): Promise<void> {
       host => classifySite(host, classes));
     await browser.storage.local.set({ [STATE_KEY]: result.state,
       [PENDING_KEY]: [...pending, ...result.events] });
+    if (result.events.length) {
+      try {
+        await offerNudges(session.user.id, result.events, site,
+          result.state.active?.startedAt ?? null, settings?.nudgePolicy ?? null);
+      } catch (error) {
+        console.warn(`[ClemNudges] stage=offer type=${error instanceof Error ? error.name : 'Unknown'}`);
+      }
+    }
     await flushInside();
   });
 }

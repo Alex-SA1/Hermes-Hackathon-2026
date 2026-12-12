@@ -3,6 +3,8 @@ import { flushPatternEvents, observeBrowser } from '../lib/tracking/collector';
 import { receiveRelay } from '../lib/relay-inbox';
 import { createProgressAction, flushProgressActions } from '../lib/actions/queue';
 import { createReflection, flushReflections } from '../lib/reflection/queue';
+import { chooseNudge, chooseNudgeNotification, dismissNudgeNotification,
+  openNudgeNotification, reconcileNudgeNotifications, retryNudgeResponses } from '../lib/nudges/queue';
 
 export default defineBackground(() => {
   const report = (stage: string) => (error: unknown) => {
@@ -18,6 +20,8 @@ export default defineBackground(() => {
       void receiveRelay().catch(report('alarm-receive'));
       void flushProgressActions().catch(report('alarm-actions'));
       void flushReflections().catch(report('alarm-reflections'));
+      void retryNudgeResponses().catch(report('alarm-nudge-responses'));
+      void reconcileNudgeNotifications().catch(report('alarm-nudge-notifications'));
     }
   });
   browser.tabs.onActivated.addListener(() => { void observeBrowser().catch(report('tab-activated')); });
@@ -33,6 +37,17 @@ export default defineBackground(() => {
   void receiveRelay().catch(report('startup-receive'));
   void flushProgressActions().catch(report('startup-actions'));
   void flushReflections().catch(report('startup-reflections'));
+  void retryNudgeResponses().catch(report('startup-nudge-responses'));
+  void reconcileNudgeNotifications().catch(report('startup-nudge-notifications'));
+  browser.notifications.onClicked.addListener(id => {
+    void openNudgeNotification(id).catch(report('open-nudge'));
+  });
+  browser.notifications.onButtonClicked.addListener((id, index) => {
+    void chooseNudgeNotification(id, index).catch(report('choose-nudge'));
+  });
+  browser.notifications.onClosed.addListener(id => {
+    void dismissNudgeNotification(id).catch(report('dismiss-nudge'));
+  });
   browser.runtime.onMessage.addListener(message => {
     if (message && typeof message === 'object' && 'type' in message && message.type === 'dashboard-sync') {
       void receiveRelay().catch(report('popup-receive'));
@@ -46,6 +61,14 @@ export default defineBackground(() => {
       return createReflection('reflection' in message ? message.reflection : null)
         .then(id => ({ ok: true, id }), error => ({ ok: false,
           error: error instanceof Error ? error.message : 'Could not save this reflection' }));
+    }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'nudge-choice') {
+      const eventId = 'eventId' in message ? message.eventId : null;
+      const choice = 'choice' in message ? message.choice : null;
+      if (typeof eventId !== 'string' || (choice !== 'CONTINUE' && choice !== 'TAKE_BREAK'))
+        return Promise.resolve({ ok: false, error: 'Invalid pause choice' });
+      return chooseNudge(eventId, choice).then(() => ({ ok: true }), error => ({ ok: false,
+        error: error instanceof Error ? error.message : 'Could not save your choice' }));
     }
   });
 });

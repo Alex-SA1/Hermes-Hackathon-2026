@@ -31,12 +31,17 @@ async function saved(accountId: string): Promise<Saved> {
 export async function visibleReflections(accountId: string): Promise<Pending[]> {
   return (await saved(accountId)).items.slice(-12).reverse();
 }
-export function createReflection(input: unknown): Promise<string> {
+export async function reflectionStage(accountId: string, id: string): Promise<Pending['stage'] | null> {
+  return (await saved(accountId)).items.find(item => item.payload.id === id)?.stage ?? null;
+}
+export function createReflection(input: unknown, stableId: string = crypto.randomUUID(),
+    occurredAt = new Date().toISOString()): Promise<string> {
   return serialize(async () => {
-    const payload = makeReflectionWrite(input, crypto.randomUUID(), new Date().toISOString());
+    const payload = makeReflectionWrite(input, stableId, occurredAt);
     const { session, confirmation } = await authState();
     if (!session || confirmation) throw new Error('Finish connecting this browser first');
     const state = await saved(session.user.id);
+    if (state.items.some(item => item.payload.id === stableId)) return stableId;
     if (state.items.filter(item => item.stage !== 'CONFIRMED').length >= 100)
       throw new Error('Too many reflections are waiting for your phone');
     state.items = state.items.filter(item => item.stage !== 'CONFIRMED').slice(-100);

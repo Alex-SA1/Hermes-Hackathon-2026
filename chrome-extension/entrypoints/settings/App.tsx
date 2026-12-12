@@ -56,8 +56,9 @@ export default function App() {
                   ? `${displayTime(cache.settings.work.start)}–${displayTime(cache.settings.work.end)}` : 'Off'}</dd></div>
                 {cache.settings.work && <div><dt>Work days</dt><dd>{cache.settings.work.days.map(day => dayLabels[day]).join(' · ')}</dd></div>}
                 <div><dt>Personal goal</dt><dd>{cache.settings.goalActivity && cache.settings.goalSessionMinutes
-                  ? `${cache.settings.goalActivity} · ${cache.settings.goalSessionMinutes} min/session` : 'Not set'}</dd></div></dl>}
-            <p className="hint">To change these, open Android → Settings → Sleep and work, or edit your goal on Today.</p></section>
+                  ? `${cache.settings.goalActivity} · ${cache.settings.goalSessionMinutes} min/session` : 'Not set'}</dd></div>
+                <div><dt>Browser pause prompts</dt><dd>{cache.nudgePolicy?.enabled ? 'On' : 'Off'}</dd></div></dl>}
+            <p className="hint">To change your schedule, open Android → Settings → Sleep and work; edit your goal on Today. Android manages which browser patterns may prompt.</p></section>
           <section className="panel"><div className="section-head"><h2>Browser site classes</h2><span>Read-only</span></div>
             <p>These classes guide Chrome pattern detection. Your phone's choices take priority over built-in guesses.</p>
             <div className="controls"><label htmlFor="site-search">Find a site<input id="site-search" type="search"

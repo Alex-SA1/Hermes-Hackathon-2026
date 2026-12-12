@@ -16,7 +16,7 @@ The extension cannot create a ClemenTime account. The server stores a hash of th
 
 `wxt.config.ts` contains the public Chrome OAuth client ID and extension public key. The backend checks that the Google access token was issued to this client. Override `GOOGLE_CHROME_CLIENT_ID` if the Chrome OAuth client changes. A different published extension ID may need a corresponding OAuth client registration.
 
-The default API base is `http://127.0.0.1:8080` for local development. Set `WXT_API_BASE_URL=https://your-api-host` for another environment. WXT uses that origin for the manifest host permission and the API client. Non-local HTTP URLs are rejected. The extension requests `identity`, `storage`, `alarms`, `tabs`, `idle`, and the selected API origin.
+The default API base is `http://127.0.0.1:8080` for local development. Set `WXT_API_BASE_URL=https://your-api-host` for another environment. WXT uses that origin for the manifest host permission and the API client. Non-local HTTP URLs are rejected. The extension requests `identity`, `storage`, `alarms`, `tabs`, `idle`, `notifications`, and the selected API origin.
 
 Run `npm run compile`, `npm test`, and `npm run build`. Backend pairing and relay integration tests run with `mvn -Dintegration=true test` when PostgreSQL is available. The live Google chooser, browser tracking, and Android approval have not been tested end to end on devices.
 
@@ -51,3 +51,9 @@ Android sends a separate encrypted `REFLECTION_SNAPSHOT` with the latest ten jou
 **View phone settings and site classes** in the popup or connection page opens the read-only `settings.html` page. Android sends bedtime, work hours, personal goal, and observed browser site classes as an encrypted `SETTINGS_SNAPSHOT`. The page shows built-in browser guesses for sites the phone has not seen, and marks choices changed on Android. Changes are made on Android under **Settings → Sleep and work**, **Settings → Apps to watch**, or the Today goal editor; a successful edit requests another phone sync.
 
 Chrome validates the snapshot and uses phone site classes in pattern detection. A **Fine** choice on Android suppresses future Chrome events for that site and its subdomains after the update arrives. A **Compulsive** or **Sometimes** choice replaces Chrome's built-in guess. Until the first update, Chrome uses its bundled site classes. The encrypted update includes up to 500 observed sites, prioritizing user choices; the page indicates when the phone has more. Sign-out clears the local settings cache. The server stores only ciphertext.
+
+## Gentle browser pauses
+
+Android includes an explicit browser prompt policy in the encrypted settings update. Chrome shows a local notification only for an active pattern that the phone policy allows: the first 15-minute high-risk browsing event or an eligible switching event. A later 30-minute browsing event is still recorded but does not produce a second prompt under the current phone policy. The notification offers **Continue intentionally** and **Take a break**; opening it shows a calm pause page. A break opens that page automatically. No site is blocked and no page content is read or injected.
+
+An explicit choice is saved locally, then encrypted as a private browser pause check-in for Android Room. Android links it to the matching PatternEvent when that event has arrived, and returns an encrypted confirmation. The choice appears in Android's journal history. Dismissing a notification records no answer. Chrome keeps the local pending choice until it can sync, and clears pause data and notifications on sign-out. Phone site classes, the prompt policy, and Android's PatternEvent history remain authoritative.

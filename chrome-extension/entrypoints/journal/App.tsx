@@ -65,8 +65,8 @@ export default function App() {
             <p className="hint">Private entries stay out of shared reports. All entries use encrypted device sync.</p>
             <button type="submit" disabled={saving || !body.trim()}>{saving ? 'Saving…' : 'Save entry'}</button>
           </form>{error && <p className="error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}</section>
-          {pending.filter(item => item.stage !== 'CONFIRMED').length > 0 && <section className="panel"><h2>Waiting for your phone</h2>
-            <ul>{pending.filter(item => item.stage !== 'CONFIRMED').map(item => <li key={item.payload.id}>
+          {pending.filter(item => item.stage !== 'CONFIRMED' && item.payload.recordType !== 'NUDGE_RESPONSE').length > 0 && <section className="panel"><h2>Waiting for your phone</h2>
+            <ul>{pending.filter(item => item.stage !== 'CONFIRMED' && item.payload.recordType !== 'NUDGE_RESPONSE').map(item => <li key={item.payload.id}>
               {item.payload.recordType === 'JOURNAL' ? 'Journal entry' : 'Check-in'} · {item.stage === 'DRAFT' ? 'Queued for encrypted sync' : 'Awaiting phone confirmation'}
             </li>)}</ul></section>}
           <section className="panel"><h2>Recent entries</h2>{!cache ? <p>Open ClemenTime on Android to send your private journal view.</p>

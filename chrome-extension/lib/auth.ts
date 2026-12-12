@@ -10,6 +10,13 @@ const RECEIVED_KEYS = ['clemRelayInbox', 'clemRelayCursor', 'clemDashboardSummar
 const ACTION_KEY = 'clemProgressActions';
 const REFLECTION_KEYS = ['clemReflectionQueue', 'clemReflectionCache'];
 const SETTINGS_KEY = 'clemSettingsCache';
+const NUDGE_KEY = 'clemNudgeState';
+
+async function clearNudgeNotifications(): Promise<void> {
+  const active = await browser.notifications.getAll();
+  await Promise.all(Object.keys(active).filter(id => id.startsWith('clem-pause:'))
+    .map(id => browser.notifications.clear(id)));
+}
 
 export type Pairing = {
   pairingId: string;
@@ -60,6 +67,8 @@ export async function authState(): Promise<AuthState> {
     await browser.storage.local.remove(ACTION_KEY);
     await browser.storage.local.remove(REFLECTION_KEYS);
     await browser.storage.local.remove(SETTINGS_KEY);
+    await browser.storage.local.remove(NUDGE_KEY);
+    await clearNudgeNotifications().catch(() => undefined);
     saved[SESSION_KEY] = null;
   }
   const confirmation = saved[CONFIRMATION_KEY] ? object(saved[CONFIRMATION_KEY]) : null;
@@ -137,6 +146,8 @@ export async function verifySession(session: Session): Promise<boolean> {
       await browser.storage.local.remove(ACTION_KEY);
       await browser.storage.local.remove(REFLECTION_KEYS);
       await browser.storage.local.remove(SETTINGS_KEY);
+      await browser.storage.local.remove(NUDGE_KEY);
+      await clearNudgeNotifications().catch(() => undefined);
       return false;
     }
     return true; // Offline: keep the local device session and retry later.
@@ -154,5 +165,7 @@ export async function signOut(session: Session): Promise<void> {
   await browser.storage.local.remove(ACTION_KEY);
   await browser.storage.local.remove(REFLECTION_KEYS);
   await browser.storage.local.remove(SETTINGS_KEY);
+  await browser.storage.local.remove(NUDGE_KEY);
+  await clearNudgeNotifications().catch(() => undefined);
   await browser.identity.clearAllCachedAuthTokens();
 }

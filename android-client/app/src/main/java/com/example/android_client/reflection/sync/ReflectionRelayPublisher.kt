@@ -31,7 +31,7 @@ class ReflectionRelayPublisher(
                 .put("isPrivate", entry.isPrivate).put("updatedAt", entry.updatedAt.toString()))
         }
         val checkIns = JSONArray()
-        account.checkIns.observeAll().first().take(20).forEach { answer ->
+        account.checkIns.observeAll().first().filter { it.promptCode == "REFLECTION" }.take(20).forEach { answer ->
             checkIns.put(JSONObject().put("id", answer.id).put("occurredAt", answer.occurredAt.toString())
                 .put("contextCode", answer.contextCode ?: JSONObject.NULL)
                 .put("moodCode", answer.moodCode ?: JSONObject.NULL))

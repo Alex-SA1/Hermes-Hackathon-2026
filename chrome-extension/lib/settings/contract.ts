@@ -2,8 +2,10 @@ export type SiteSetting = { site: string; riskLevel: 'HIGH' | 'MEDIUM' | 'SAFE';
   categoryCode: string; source: 'DEFAULT' | 'USER' };
 export type PhoneSettings = { bedtime: string | null; work: { start: string; end: string; days: string[] } | null;
   goalActivity: string | null; goalSessionMinutes: number | null };
+export type NudgePolicy = { enabled: boolean; ruleVersion: 'chrome-1'; maxSeverity: 1 | 2;
+  patterns: Array<'LONG_BROWSE' | 'BROWSER_SWITCHING'> };
 export type SettingsSnapshot = { generatedAt: string; settings: PhoneSettings; sites: SiteSetting[];
-  totalSites: number; partial: boolean };
+  totalSites: number; partial: boolean; nudgePolicy: NudgePolicy | null };
 export type SettingsCache = SettingsSnapshot & { accountId: string; senderDeviceId: string;
   sequence: number; receivedAt: string };
 
@@ -25,6 +27,17 @@ export function parseSettingsSnapshot(value: unknown): SettingsSnapshot {
       || typeof message.generatedAt !== 'string' || Number.isNaN(Date.parse(message.generatedAt)))
     throw new Error('Invalid settings snapshot');
   const snapshot = record(message.snapshot);
+  let nudgePolicy: NudgePolicy | null = null;
+  if (snapshot.nudgePolicy !== undefined && snapshot.nudgePolicy !== null) {
+    const policy = record(snapshot.nudgePolicy);
+    if (typeof policy.enabled !== 'boolean' || policy.ruleVersion !== 'chrome-1'
+        || (policy.maxSeverity !== 1 && policy.maxSeverity !== 2)
+        || !Array.isArray(policy.patterns) || policy.patterns.length > 2
+        || !policy.patterns.every(code => code === 'LONG_BROWSE' || code === 'BROWSER_SWITCHING')
+        || new Set(policy.patterns).size !== policy.patterns.length) throw new Error('Invalid prompt policy');
+    nudgePolicy = { enabled: policy.enabled, ruleVersion: 'chrome-1',
+      maxSeverity: policy.maxSeverity, patterns: policy.patterns };
+  }
   const rawSettings = record(snapshot.settings);
   const bedtime = nullableClock(rawSettings.bedtime);
   let work: PhoneSettings['work'] = null;
@@ -64,7 +77,7 @@ export function parseSettingsSnapshot(value: unknown): SettingsSnapshot {
   });
   return { generatedAt: message.generatedAt, settings: { bedtime, work,
     goalActivity: goalActivity as string | null, goalSessionMinutes: goalSessionMinutes as number | null },
-    sites, totalSites: snapshot.totalSites, partial: snapshot.partial };
+    sites, totalSites: snapshot.totalSites, partial: snapshot.partial, nudgePolicy };
 }
 
 export function parseSettingsCache(value: unknown, accountId: string): SettingsCache | null {
@@ -75,7 +88,7 @@ export function parseSettingsCache(value: unknown, accountId: string): SettingsC
         || typeof row.receivedAt !== 'string' || Number.isNaN(Date.parse(row.receivedAt))) return null;
     const parsed = parseSettingsSnapshot({ version: 1, type: 'SETTINGS_SNAPSHOT',
       generatedAt: row.generatedAt, snapshot: { settings: row.settings, sites: row.sites,
-        totalSites: row.totalSites, partial: row.partial } });
+        totalSites: row.totalSites, partial: row.partial, nudgePolicy: row.nudgePolicy } });
     return { accountId, senderDeviceId: row.senderDeviceId, sequence: row.sequence,
       receivedAt: row.receivedAt, ...parsed };
   } catch { return null; }

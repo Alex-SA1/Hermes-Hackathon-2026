@@ -36,6 +36,9 @@ class SettingsRelayPublisher(
         val values = JSONObject().put("bedtime", settings.bedtime?.toString() ?: JSONObject.NULL)
             .put("work", schedule).put("goalActivity", settings.goalActivity?.take(240) ?: JSONObject.NULL)
             .put("goalSessionMinutes", settings.goalSessionMinutes ?: JSONObject.NULL)
+        // Android owns the browser prompt policy. Chrome only interprets supported rule versions.
+        val nudgePolicy = JSONObject().put("enabled", true).put("ruleVersion", "chrome-1")
+            .put("maxSeverity", 1).put("patterns", JSONArray(listOf("LONG_BROWSE", "BROWSER_SWITCHING")))
         val allSites = account.apps.observeAll().first().filter { it.app.platform == AppPlatform.CHROME_EXTENSION }
             .sortedWith(compareByDescending<ClassifiedApp> {
                 it.appClass?.source == ClassificationSource.USER
@@ -47,7 +50,7 @@ class SettingsRelayPublisher(
                 .put("categoryCode", site.appClass?.categoryCode ?: "OTHER")
                 .put("source", site.appClass?.source?.name ?: "DEFAULT"))
         }
-        val snapshot = JSONObject().put("settings", values).put("sites", sites)
+        val snapshot = JSONObject().put("settings", values).put("nudgePolicy", nudgePolicy).put("sites", sites)
             .put("totalSites", allSites.size).put("partial", allSites.size > sites.length())
         val hash = MessageDigest.getInstance("SHA-256").digest(snapshot.toString().toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
