@@ -20,6 +20,7 @@ import com.example.android_client.auth.SessionState
 import com.example.android_client.auth.SessionViewModel
 import com.example.android_client.auth.WelcomeScreen
 import com.example.android_client.core.navigation.MainNavigation
+import com.example.android_client.detection.UsageAccess
 import com.example.android_client.ui.theme.ClemTheme
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -67,7 +68,11 @@ class MainActivity : ComponentActivity() {
         }
         // After a rotation the session is already there. Loading means a first start, or a sign-in the rotation cut off.
         if (session.state != SessionState.Loading) return
-        if (BuildConfig.DEBUG && intent.getBooleanExtra("testAccount", false)) session.openTestAccount() else restore()
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("testAccount", false)) {
+            // UI tests should land on Today, not on the usage access introduction.
+            UsageAccess(this).markIntroduced()
+            session.openTestAccount()
+        } else restore()
     }
 
     private fun restore() {
