@@ -17,9 +17,8 @@ import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
 import com.example.android_client.network.ApiClient
 import com.example.android_client.network.ApiException
-import com.example.android_client.sync.SyncScheduler
-import com.example.android_client.sync.SyncSocket
-import com.example.android_client.sync.SyncStore
+import com.example.android_client.relay.RelayScheduler
+import com.example.android_client.relay.RelaySocket
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CancellationException
@@ -34,8 +33,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     private val deviceApi = DeviceApi(apiClient)
     private val deviceIdentity = DeviceIdentityStore(application)
     private val sessionStore = SecureSessionStore(application)
-    private val syncStore = SyncStore(application)
-    private val syncSocket = SyncSocket(application)
+    private val relaySocket = RelaySocket(application)
     private val credentials = CredentialManager.create(application)
 
     var state by mutableStateOf<SessionState>(SessionState.Loading)
@@ -71,7 +69,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
             if (sessionStore.read() != token) return // Signed out while we were asking.
             sessionStore.saveUser(user)
             state = SessionState.SignedIn(user)
-            startSync(user.id, token)
+            startRelay(token)
             refreshDevices()
             Log.i(TAG, "Session restore finished result=authenticated")
         } catch (ex: CancellationException) {
@@ -97,7 +95,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         devices = devices.copy(loading = false, error = "Could not load devices. Please try again.")
-        startSync(signedIn.user.id, token)
+        startRelay(token)
     }
 
     fun showSignInError(message: String, mode: GoogleAuthMode) {
@@ -128,7 +126,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
             sessionStore.save(session.accessToken)
             sessionStore.saveUser(session.user)
             state = SessionState.SignedIn(session.user)
-            startSync(session.user.id, session.accessToken)
+            startRelay(session.accessToken)
             refreshDevices()
             Log.i(TAG, "requestId=$requestId flow=$flow completed")
         } catch (ex: CancellationException) {
@@ -240,7 +238,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     /** Forgets the session on this phone. The account's database stays: it is the only copy of their data. */
     private fun closeSession() {
         sessionStore.clear()
-        stopSync()
+        stopRelay()
         devices = DeviceUiState()
         state = SessionState.SignedOut
     }
@@ -249,10 +247,9 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         try { credentials.clearCredentialState(ClearCredentialStateRequest()) } catch (_: Exception) { }
     }
 
-    private fun startSync(userId: String, token: String) {
-        syncStore.activate(userId)
-        SyncScheduler.start(getApplication())
-        syncSocket.start(token)
+    private fun startRelay(token: String) {
+        RelayScheduler.start(getApplication())
+        relaySocket.start(token)
         if (FirebaseApp.getApps(getApplication()).isNotEmpty()) {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { pushToken ->
                 viewModelScope.launch {
@@ -260,22 +257,20 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                         apiClient.request("PUT", "/api/v1/devices/current/push-token",
                             JSONObject().put("token", pushToken), bearer = token)
                     } catch (ex: Exception) {
-                        Log.w("ClemSync", "push token registration failed type=${ex.javaClass.simpleName}")
+                        Log.w("ClemRelay", "push token registration failed type=${ex.javaClass.simpleName}")
                     }
                 }
             }
         }
     }
 
-    private fun stopSync() {
-        syncSocket.stop()
-        syncStore.deactivate()
-        SyncScheduler.stop(getApplication())
+    private fun stopRelay() {
+        relaySocket.stop()
+        RelayScheduler.stop(getApplication())
     }
 
     override fun onCleared() {
-        syncSocket.stop()
-        syncStore.close()
+        relaySocket.stop()
     }
 
     private companion object {

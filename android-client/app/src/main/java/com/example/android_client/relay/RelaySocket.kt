@@ -1,4 +1,4 @@
-package com.example.android_client.sync
+package com.example.android_client.relay
 
 import android.content.Context
 import android.util.Log
@@ -10,8 +10,8 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.net.URI
 
-/** Foreground cursor hint channel. WorkManager REST catch-up remains authoritative. */
-class SyncSocket(private val context: Context) {
+/** Hears that something is waiting while the app is open. Only a hint: [RelayWorker] does the fetching. */
+class RelaySocket(private val context: Context) {
     private val client = OkHttpClient()
     private var socket: WebSocket? = null
 
@@ -27,12 +27,12 @@ class SyncSocket(private val context: Context) {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val frame = text.trimStart('\n', '\r')
                 when {
-                    frame.startsWith("CONNECTED") -> webSocket.send("SUBSCRIBE\nid:sync\ndestination:/user/queue/sync\n\n\u0000")
-                    frame.startsWith("MESSAGE") -> SyncScheduler.signal(context)
+                    frame.startsWith("CONNECTED") -> webSocket.send("SUBSCRIBE\nid:relay\ndestination:/user/queue/relay\n\n\u0000")
+                    frame.startsWith("MESSAGE") -> RelayScheduler.signal(context)
                 }
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                Log.w("ClemSync", "WebSocket disconnected type=${t.javaClass.simpleName}")
+                Log.w("ClemRelay", "WebSocket disconnected type=${t.javaClass.simpleName}")
             }
         })
     }

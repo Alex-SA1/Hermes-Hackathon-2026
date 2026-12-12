@@ -1,4 +1,4 @@
-package com.example.android_client.sync
+package com.example.android_client.relay
 
 import android.util.Log
 import com.example.android_client.auth.SecureSessionStore
@@ -10,9 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-class SyncMessagingService : FirebaseMessagingService() {
+class RelayMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data["type"] == "sync") SyncScheduler.signal(applicationContext)
+        if (message.data["type"] == "relay") RelayScheduler.signal(applicationContext)
     }
     override fun onNewToken(token: String) {
         registerToken(token)
@@ -24,7 +24,7 @@ class SyncMessagingService : FirebaseMessagingService() {
                 ApiClient().request("PUT", "/api/v1/devices/current/push-token",
                     JSONObject().put("token", pushToken), bearer = session)
             } catch (ex: Exception) {
-                Log.w("ClemSync", "push token registration failed type=${ex.javaClass.simpleName}")
+                Log.w("ClemRelay", "push token registration failed type=${ex.javaClass.simpleName}")
             }
         }
     }
