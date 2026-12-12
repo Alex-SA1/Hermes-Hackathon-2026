@@ -1,0 +1,49 @@
+appId: com.example.android_client
+name: Track D reflection and swaps
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+- tapOn: "Journal"
+- tapOn: "Check in"
+- tapOn: "With friends"
+- tapOn: "Good"
+- tapOn: "Save check-in"
+- assertVisible: "With friends · Good"
+- tapOn: "Write today's entry"
+- tapOn: "Journal note"
+- inputText: "I noticed when I reached for my phone."
+- hideKeyboard
+- tapOn: "Save entry"
+- assertVisible: "I noticed when I reached for my phone."
+- assertVisible: ".* · Private"
+- tapOn: "Edit today's entry"
+- tapOn: "Private entry"
+- tapOn: "Save entry"
+- assertNotVisible: ".* · Private"
+- tapOn: "Swaps"
+- tapOn: "Mark Stretch complete"
+- tapOn: "Mark Drink water complete"
+- tapOn: "Mark Drink water complete"
+- assertVisible: "Suggested swap: Drink water"
+- stopApp
+- launchApp:
+    arguments:
+      testAccount: true
+- tapOn: "Swaps"
+- assertVisible: "Suggested swap: Drink water"
+- tapOn: "Journal"
+- assertVisible: "I noticed when I reached for my phone."
+- assertVisible: "With friends · Good"
+- tapOn: "Today"
+- tapOn: "Settings"
+- tapOn: "Demo mode"
+- tapOn: "Show sample data"
+- assertVisible: "24 patterns"
+- pressKey: Back
+- pressKey: Back
+- tapOn: "Journal"
+- assertNotVisible: "I noticed when I reached for my phone."
+- tapOn: "Swaps"
+- assertNotVisible: "Suggested swap: Drink water"

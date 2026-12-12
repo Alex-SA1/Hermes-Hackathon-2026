@@ -11,10 +11,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -63,6 +66,8 @@ fun MainNavigation(
     val container = (context.applicationContext as ClementineApplication).container
     val userId = session.user.id
     val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
+    val source = remember(container, userId) { container.visibleData(userId) }
+    val visibleData by source.collectAsStateWithLifecycle(initialValue = null)
 
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
@@ -86,8 +91,12 @@ fun MainNavigation(
             composable(TopLevelDestination.TODAY.route) {
                 TodayScreen(onOpenSettings = { navController.openOnce(SETTINGS) })
             }
-            composable(TopLevelDestination.SWAPS.route) { SwapsScreen() }
-            composable(TopLevelDestination.JOURNAL.route) { JournalScreen() }
+            composable(TopLevelDestination.SWAPS.route) {
+                visibleData?.let { data -> key(data) { SwapsScreen(data.swapCompletions) } }
+            }
+            composable(TopLevelDestination.JOURNAL.route) {
+                visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
+            }
             composable(TopLevelDestination.BADGES.route) { BadgesScreen() }
             composable(SETTINGS) {
                 SettingsScreen(

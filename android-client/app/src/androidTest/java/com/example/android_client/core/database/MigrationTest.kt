@@ -46,6 +46,24 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun updatingFrom2KeepsDetectionHistoryAndAddsSwapCompletions() = runBlocking {
+        createDatabase(version = 2).use {
+            it.execSQL("INSERT INTO apps VALUES ('ANDROID:a', 'ANDROID', 'a', 'App')")
+            it.execSQL("INSERT INTO app_sessions (appId, startedAt, endedAt) VALUES ('ANDROID:a', 1000, 2000)")
+        }
+
+        val database = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME).build()
+        try {
+            val data = AccountData(database)
+            assertEquals(2_000L, data.appSessions.all().single().endedAt.toEpochMilli())
+            data.swapCompletions.complete("STRETCH")
+            assertEquals(1, data.swapCompletions.observeCounts().first().single().completions)
+        } finally {
+            database.close()
+        }
+    }
+
     /** Builds the database as an older version of the app left it, from the schema file we committed. */
     private fun createDatabase(version: Int): SQLiteDatabase {
         context.deleteDatabase(NAME)
