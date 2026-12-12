@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.example.android_client.core.database.ClementineDatabase
 import com.example.android_client.demo.DemoMode
+import com.example.android_client.ui.theme.ThemePreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -13,6 +14,7 @@ class AppContainer(private val context: Context) {
     private val openAccounts = mutableMapOf<UUID, AccountData>()
 
     val demoMode by lazy { DemoMode(context, openDatabase("clementine-demo.db")) }
+    val themePreferences by lazy { ThemePreferences(context) }
 
     /**
      * The user's real data. Anything that records real behavior writes here, even in demo mode.

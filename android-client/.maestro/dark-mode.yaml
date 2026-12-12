@@ -1,0 +1,24 @@
+appId: com.example.android_client
+name: Dark mode switch
+---
+- launchApp:
+    clearState: true
+    arguments:
+      testAccount: true
+
+# Light mode is the default in Settings.
+- tapOn: "Settings"
+- assertVisible: "Dark mode"
+- assertVisible: "Using warm light colors"
+
+# Switching to dark mode updates the setting and stays active across navigation.
+- tapOn: "Dark mode"
+- assertVisible: "Using warm dark colors"
+- tapOn: "Back"
+- assertVisible: "Time reclaimed this week"
+- tapOn: "Settings"
+- assertVisible: "Using warm dark colors"
+
+# Switching back returns to light mode.
+- tapOn: "Dark mode"
+- assertVisible: "Using warm light colors"

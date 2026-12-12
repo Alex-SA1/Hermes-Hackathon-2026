@@ -29,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.android_client.ui.theme.AccentOrange
 import com.example.android_client.ui.theme.Clementine
-import com.example.android_client.ui.theme.Peach
 
 /** Everything before the user is in: loading, the two Google buttons, or what went wrong. */
 @Composable
@@ -45,7 +44,7 @@ fun WelcomeScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(color = Peach, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.size(208.dp)) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.size(208.dp)) {
                 Box(contentAlignment = Alignment.Center) { ClementineIllustration() }
             }
             Spacer(Modifier.height(32.dp))
