@@ -1,8 +1,8 @@
-# Clementine: Master Context
+# ClemenTime: Master Context
 
 > Blockers stop the scroll. We find out why it started.
 
-Working name: **Clementine** (nickname "Clem"). Hermes is the hackathon, not the app. Note: a hypnotherapy app named Clementine already exists, so check the name before committing.
+Name: **ClemenTime** (clementine + time; logo is half clementine, half clock). Hermes is the hackathon, not the app.
 
 ---
 
@@ -176,7 +176,7 @@ Pomodoro/focus mode · YouTube thumbnail overlay · habits/sleep/water · points
 ## 10. Open items
 
 - [ ] Decide AI hosting: small on-device model vs company-hosted "processed, never stored"
-- [ ] Confirm the name "Clementine"
+- [ ] Trademark check for "ClemenTime" (Play Store, EUIPO)
 - [ ] Remove "points" from ARCHITECTURE.md (deferred)
 - [ ] Fill in the business canvas
 - [ ] Build the animated slide deck

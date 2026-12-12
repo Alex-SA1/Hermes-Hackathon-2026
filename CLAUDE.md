@@ -1,4 +1,4 @@
-# Clementine (Hermes Hackathon 2026)
+# ClemenTime (Hermes Hackathon 2026)
 
 @master-prompt.md
 
