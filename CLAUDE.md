@@ -1,0 +1,38 @@
+# Clementine (Hermes Hackathon 2026)
+
+@master-prompt.md
+
+`master-prompt.md` is the team's shared product context. Repo docs: [ARCHITECTURE.md](ARCHITECTURE.md), [TECHNOLOGY-STACK.md](TECHNOLOGY-STACK.md), [DATA-MODEL.md](DATA-MODEL.md), [DESIGN-GUIDELINES.md](DESIGN-GUIDELINES.md).
+
+## How we build
+
+- **Feature-driven.** Each feature is built end to end on the backend and Android; the Chrome extension ports it last.
+- **Low coupling, high cohesion.** Each feature owns its API, logic and persistence. Features talk through application APIs or events, never through each other's repositories or entities.
+- **Material Design 3** on Android, orange palette, per DESIGN-GUIDELINES.md.
+- **No bloat.** Build what the task asks. No speculative abstractions, no extra libraries without a reason.
+- **Feature branches.** Work on a branch per feature (`feat/<name>`), open a PR, and squash-merge into `main`. `main` only accepts changes through PRs.
+- **No arbitrary thresholds.** Detection numbers come from the research in master-prompt.md.
+
+## We must understand the code
+
+This is not blind vibe coding. Everyone on the team has to be able to explain what they merge.
+
+- Before writing code for a feature, give a short plan (`/plan`) and wait for a yes.
+- After a change, explain in plain language what each changed file does and why.
+- Prefer small, readable steps over large generated dumps. If something is unclear, ask instead of guessing.
+- To learn existing code, ask the `code-explorer` agent to trace how a feature works.
+
+## Stack and commands
+
+| Part | Where | Test / build |
+|---|---|---|
+| Backend: Spring Boot 4, Java 21, PostgreSQL, Flyway, JPA | `backend/` | `./mvnw test` |
+| Android: Kotlin, Jetpack Compose, M3 | `android-client/` | `./gradlew test`, `./gradlew assembleDebug` |
+| Chrome extension: WXT, React, TypeScript | `chrome-extension/` | `npm run compile`, `npm run build` |
+| Local database | `compose.yaml` | `docker compose up -d` |
+
+Backend packages: `backend/src/main/java/system/backend/<feature>/{api,application,domain,persistence/entity,persistence/repository}`. Controllers don't touch persistence, services don't embed SQL, API responses are DTOs, never JPA entities. Flyway owns the schema.
+
+## Claude Code setup
+
+`.claude/` holds a trimmed set of agents, commands, skills and rules from Everything Claude Code. See [.claude/README.md](.claude/README.md).
