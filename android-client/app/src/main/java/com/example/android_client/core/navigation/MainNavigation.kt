@@ -119,7 +119,12 @@ fun MainNavigation(
                 visibleData?.let { data -> key(data) { SwapsScreen(data.swapCompletions, dashboardState) } }
             }
             composable(TopLevelDestination.JOURNAL.route) {
-                visibleData?.let { data -> key(data) { JournalScreen(data.journal, data.checkIns) } }
+                visibleData?.let { data ->
+                    key(data) {
+                        JournalScreen(data.journal, data.checkIns, data.patternEvents, data.apps,
+                            onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) })
+                    }
+                }
             }
             composable(TopLevelDestination.BADGES.route) {
                 BadgesScreen(dashboardState) { badge -> navController.openOnce("badge/${badge.name}") }
