@@ -3,7 +3,7 @@ package com.example.android_client.demo
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -20,7 +20,7 @@ data class DemoUiState(
 )
 
 class DemoModeViewModel(application: Application) : AndroidViewModel(application) {
-    private val demo = (application as ClementineApplication).container.demoMode
+    private val demo = (application as ClemenTimeApplication).container.demoMode
     private val busy = MutableStateFlow(false)
 
     val state = combine(

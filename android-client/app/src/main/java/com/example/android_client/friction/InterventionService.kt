@@ -14,7 +14,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.MainActivity
 import com.example.android_client.R
 import com.example.android_client.auth.SecureSessionStore
@@ -85,7 +85,7 @@ class InterventionService : Service() {
             overlay.setPersonalization(it.personalization())
         }
         intervention = store?.load()
-        val container = (application as ClementineApplication).container
+        val container = (application as ClemenTimeApplication).container
         val data = container.accountData(userId)
         scope.launch { watchEvents(container, data) }
         scope.launch { tick(data, container) }
@@ -212,7 +212,7 @@ class InterventionService : Service() {
     private fun recordReflection(reflection: ChallengeReflection) {
         val userId = activeUserId ?: return
         val appName = intervention?.appName ?: "this app"
-        val container = (application as ClementineApplication).container
+        val container = (application as ClemenTimeApplication).container
         scope.launch {
             val data = container.visibleData(userId).first()
             val now = Instant.now()
@@ -232,7 +232,7 @@ class InterventionService : Service() {
     private fun startSwap(swap: PauseSwapSuggestion) {
         val userId = activeUserId
         if (userId != null) {
-            val container = (application as ClementineApplication).container
+            val container = (application as ClemenTimeApplication).container
             scope.launch {
                 val data = container.visibleData(userId).first()
                 data.progressActions.record(
@@ -252,7 +252,7 @@ class InterventionService : Service() {
         val current = intervention
         val userId = activeUserId
         if (current != null && userId != null) {
-            val container = (application as ClementineApplication).container
+            val container = (application as ClemenTimeApplication).container
             scope.launch {
                 val data = container.visibleData(userId).first()
                 data.progressActions.record(

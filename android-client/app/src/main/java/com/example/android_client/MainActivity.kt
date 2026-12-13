@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         else savedInstanceState.getBoolean(ASK_HOW_ARE_YOU, false)
         enableEdgeToEdge()
         setContent {
-            val container = (application as ClementineApplication).container
+            val container = (application as ClemenTimeApplication).container
             val darkMode by container.themePreferences.darkMode.collectAsStateWithLifecycle()
             DisposableEffect(darkMode) {
                 val barStyle = if (darkMode) {

@@ -73,7 +73,7 @@ fun PermissionsStep(onFinish: () -> Unit) {
     Column {
         Text("A few switches to flip", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
-        Text("Clementine needs these to notice patterns and nudge you in the moment.",
+        Text("ClemenTime needs these to notice patterns and nudge you in the moment.",
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
         PermissionRow(Icons.Rounded.QueryStats, "Usage access", "See which apps you open and when",
