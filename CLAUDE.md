@@ -1,17 +1,17 @@
 # ClemenTime (Hermes Hackathon 2026)
 
-@master-prompt.md
+@docs/master-prompt.md
 
-`master-prompt.md` is the team's shared product context. Repo docs: [ARCHITECTURE.md](ARCHITECTURE.md), [TECHNOLOGY-STACK.md](TECHNOLOGY-STACK.md), [DATA-MODEL.md](DATA-MODEL.md), [DESIGN-GUIDELINES.md](DESIGN-GUIDELINES.md), [DETECTION.md](DETECTION.md).
+`docs/master-prompt.md` is the team's shared product context. Repo docs: [ARCHITECTURE.md](docs/ARCHITECTURE.md), [TECHNOLOGY-STACK.md](docs/TECHNOLOGY-STACK.md), [DATA-MODEL.md](docs/DATA-MODEL.md), [DESIGN-GUIDELINES.md](docs/DESIGN-GUIDELINES.md), [DETECTION.md](docs/DETECTION.md).
 
 ## How we build
 
 - **Feature-driven.** Each feature is built end to end on Android (Room and on-device logic); the backend changes only for sign-in, devices, the relay and the AI coach. The Chrome extension is a port.
 - **Low coupling, high cohesion.** Each feature owns its API, logic and persistence. Features talk through application APIs or events, never through each other's repositories or entities.
-- **Material Design 3** on Android, orange palette, per DESIGN-GUIDELINES.md.
+- **Material Design 3** on Android, orange palette, per docs/DESIGN-GUIDELINES.md.
 - **No bloat.** Build what the task asks. No speculative abstractions, no extra libraries without a reason.
 - **Feature branches.** Work on a branch per feature (`feat/<name>`), open a PR, and squash-merge into `main`. `main` only accepts changes through PRs.
-- **No arbitrary thresholds.** Detection numbers come from the research in master-prompt.md.
+- **No arbitrary thresholds.** Detection numbers come from the research in docs/master-prompt.md.
 
 ## We must understand the code
 

@@ -18,4 +18,4 @@ ClemenTime is an Android-first digital wellbeing app for people under 30. It spo
 
 ## Repo
 
-`android-client/` Android app · `backend/` sign-in and encrypted relay · `chrome-extension/` browser extension. Details in [ARCHITECTURE.md](ARCHITECTURE.md).
+`android-client/` Android app · `backend/` sign-in and encrypted relay · `chrome-extension/` browser extension. Details in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
