@@ -93,6 +93,7 @@ class InterventionService : Service() {
         scope.launch { watchEvents(container, data) }
         scope.launch { tick(data, container) }
         scope.launch { watchDemoPause(container) }
+        scope.launch { watchDemoChallenge(container) }
         return START_STICKY
     }
 
@@ -103,6 +104,18 @@ class InterventionService : Service() {
             intervention = Intervention.start("", app.id, app.displayName).pauseNow(Instant.now())
             changed()
             container.demoMode.pauseShown()
+        }
+    }
+
+    private suspend fun watchDemoChallenge(container: AppContainer) {
+        container.demoMode.challengeRequested.collect { requested ->
+            if (!requested || !container.demoMode.enabled.value) return@collect
+            val app = DemoApp.INSTAGRAM.app
+            // Each press shows the next kind of challenge.
+            intervention = Intervention.start("", app.id, app.displayName)
+                .challengeNow(preferences?.nextChallenge() ?: 0)
+            changed()
+            container.demoMode.challengeShown()
         }
     }
 
