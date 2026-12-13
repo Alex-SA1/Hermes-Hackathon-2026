@@ -31,7 +31,7 @@ Opens under 2 seconds never count. "Risky" means high or medium. Sources are in 
 
 ## Browser detection
 
-The Chrome extension observes the active tab's hostname, focused window, and idle state. It does not collect paths, queries, titles, page content, or keystrokes. Unknown sites start as safe. The browser has separate `LONG_BROWSE` (15 and 30 minutes on a known high-risk site) and `BROWSER_SWITCHING` (8 short switches across 3 risky sites in 5 minutes, at least 1.5 times the seven-day same-hour baseline) rules. Gaps longer than 90 seconds do not count as continuous browsing. Chrome encrypts each resulting `PATTERN_EVENT`; Android validates it and merges it into Room by stable event ID. A user-selected Android Safe class suppresses imported events for that hostname. See [chrome-extension/README.md](chrome-extension/README.md).
+The Chrome extension observes the active tab's hostname, focused window, and idle state. It does not collect paths, queries, titles, page content, or keystrokes. Unknown sites start as safe. The browser has separate `LONG_BROWSE` (15 and 30 minutes on a known high-risk site) and `BROWSER_SWITCHING` (8 short switches across 3 risky sites in 5 minutes, at least 1.5 times the seven-day same-hour baseline) rules. Gaps longer than 90 seconds do not count as continuous browsing. Chrome encrypts each resulting `PATTERN_EVENT`; Android validates it and merges it into Room by stable event ID. A user-selected Android Safe class suppresses imported events for that hostname. See [chrome-extension/README.md](../chrome-extension/README.md).
 
 ## Our own choices
 

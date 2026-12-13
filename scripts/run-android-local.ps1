@@ -3,7 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repoRoot = $PSScriptRoot
+$repoRoot = Split-Path $PSScriptRoot -Parent
 $androidRoot = Join-Path $repoRoot 'android-client'
 $sdkProperty = Get-Content (Join-Path $androidRoot 'local.properties') |
     Where-Object { $_ -match '^sdk.dir=' } | Select-Object -First 1
