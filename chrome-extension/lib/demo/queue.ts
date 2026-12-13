@@ -9,5 +9,7 @@ export async function triggerDemoPattern(trigger: DemoTrigger): Promise<{ notifi
   if (!session || confirmation) throw new Error('Connect and confirm this browser with Android first');
   const event = demoPattern(trigger, crypto.randomUUID(), new Date().toISOString());
   await enqueueForAndroid(event);
-  return { notificationShown: await offerDemoNudge(session.user.id, event) };
+  const notificationShown = await offerDemoNudge(session.user.id, event);
+  await browser.tabs.create({ url: `${browser.runtime.getURL('/pause.html')}?event=${encodeURIComponent(event.id)}` });
+  return { notificationShown };
 }

@@ -14,8 +14,8 @@ export default function DemoTriggers() {
       const response = await browser.runtime.sendMessage({ type: 'demo-trigger', trigger: kind }) as DemoResponse;
       if (!response?.ok) throw new Error(response?.error ?? 'Could not queue the sample pattern');
       setStatus(response.notificationShown
-        ? 'Sample queued for your phone. The browser pause is ready.'
-        : 'Sample queued for your phone. Allow Chrome notifications to see the browser pause.');
+        ? 'Sample pause opened in a tab and queued for your phone. A Chrome notification was also sent.'
+        : 'Sample pause opened in a tab and queued for your phone.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not queue the sample pattern');
     } finally { setBusy(false); }

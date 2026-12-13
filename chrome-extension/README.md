@@ -14,9 +14,10 @@ The extension cannot create a ClemenTime account. The server stores a hash of th
 
 ## Live demo triggers
 
-After Android approves the extension and the phone key is confirmed, open the popup's **Live demo** section. **Sample Instagram browse** and **Sample rapid site switching** send explicitly marked `chrome-demo-1` PatternEvents through the same encrypted relay as real browser events. If Chrome notifications are allowed, each button also shows an interactive sample pause. The popup reports when the event is queued; Android adds it to the same signed-in account after its next sync. The dashboard updates only after Android sends a new encrypted snapshot. Android's **Settings → Demo mode → Remove sample account data** removes these marked browser events along with the account's Android sample history.
+After Android approves the extension and the phone key is confirmed, open the popup's **Live demo** section. **Sample Instagram browse** and **Sample rapid site switching** send explicitly marked `chrome-demo-1` PatternEvents through the same encrypted relay as real browser events. Each button opens an interactive sample pause in a new tab; Chrome also shows a notification when allowed. The popup reports when the event is queued; Android adds it to the same signed-in account after its next sync. The dashboard updates only after Android sends a new encrypted snapshot. Android's **Settings → Demo mode → Remove sample account data** removes these marked browser events along with the account's Android sample history.
 
 The extension must be signed in and approved as a device of the same account. Android's sample history does not appear automatically in a new browser session; the phone sends it in a snapshot after pairing and sync.
+The browser pause asks **Take a break** or **Continue intentionally**. Android's timed cognitive challenges are not part of this browser flow.
 
 ## Configuration and checks
 

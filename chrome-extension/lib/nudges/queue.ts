@@ -27,7 +27,8 @@ function validTicket(value: unknown): value is NudgeTicket {
       || ((row.choice === 'CONTINUE' || row.choice === 'TAKE_BREAK')
         && typeof row.responseId === 'string' && typeof row.chosenAt === 'string'
         && !Number.isNaN(Date.parse(row.chosenAt))))
-    && typeof row.dismissed === 'boolean';
+    && typeof row.dismissed === 'boolean'
+    && (row.isDemo === undefined || typeof row.isDemo === 'boolean');
 }
 async function saved(accountId: string): Promise<Saved> {
   const value: unknown = (await browser.storage.local.get(NUDGE_KEY))[NUDGE_KEY];
@@ -67,8 +68,13 @@ function offer(accountId: string, events: BrowserPatternEvent[], activeSite: str
     visitStartedAt: number | null, policy: NudgePolicy | null, demo: boolean): Promise<boolean> {
   return serialize(async () => {
     const { session, confirmation } = await authState();
-    if ((!policy && !demo) || !session || session.user.id !== accountId || confirmation
-        || await browser.notifications.getPermissionLevel() !== 'granted') return false;
+    if (!session || session.user.id !== accountId || confirmation) {
+      if (demo) throw new Error('Connect and confirm this browser with Android first');
+      return false;
+    }
+    const notificationsAllowed = await browser.notifications.getPermissionLevel()
+      .then(level => level === 'granted', () => false);
+    if (!demo && (!policy || !notificationsAllowed)) return false;
     const state = await saved(accountId);
     const cutoff = Date.now() - 7 * 24 * 60 * 60_000;
     state.tickets = state.tickets.filter(row => Date.parse(row.occurredAt) >= cutoff).slice(-99);
@@ -86,9 +92,10 @@ function offer(accountId: string, events: BrowserPatternEvent[], activeSite: str
           && row.site === event.app.site && row.visitStartedAt === visitStartedAt)) continue;
       const ticket: NudgeTicket = { eventId: event.id, site: event.app.site,
         patternCode: event.patternCode, occurredAt: event.occurredAt, visitStartedAt,
-        responseId: null, choice: null, chosenAt: null, dismissed: false };
+        responseId: null, choice: null, chosenAt: null, dismissed: false, isDemo: demo };
       state.tickets.push(ticket);
       await browser.storage.local.set({ [NUDGE_KEY]: state });
+      if (!notificationsAllowed) return false;
       try {
         await browser.notifications.create(notificationId(event.id), {
           type: 'basic', iconUrl: browser.runtime.getURL('/icon/128.png'),
@@ -104,8 +111,10 @@ function offer(accountId: string, events: BrowserPatternEvent[], activeSite: str
         });
         return true;
       } catch (error) {
-        state.tickets = state.tickets.filter(row => row.eventId !== event.id);
-        await browser.storage.local.set({ [NUDGE_KEY]: state });
+        if (!demo) {
+          state.tickets = state.tickets.filter(row => row.eventId !== event.id);
+          await browser.storage.local.set({ [NUDGE_KEY]: state });
+        }
         console.warn(`[ClemNudges] stage=show type=${error instanceof Error ? error.name : 'Unknown'}`);
       }
       break; // One gentle prompt per observation, even if several rules fired.
