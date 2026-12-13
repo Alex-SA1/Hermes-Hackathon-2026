@@ -26,30 +26,31 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.android_client.dashboard.BadgeId
-import com.example.android_client.dashboard.DashboardViewModel
-import com.example.android_client.badges.BadgeDetailScreen
 import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.apps.AppClassesScreen
 import com.example.android_client.apps.AppClassesViewModel
 import com.example.android_client.auth.AccountScreen
 import com.example.android_client.auth.SessionState
+import com.example.android_client.badges.BadgeDetailScreen
 import com.example.android_client.badges.BadgesScreen
 import com.example.android_client.badges.WeeklyRecapScreen
 import com.example.android_client.coach.CoachDemoScreen
+import com.example.android_client.dashboard.BadgeId
+import com.example.android_client.dashboard.DashboardViewModel
 import com.example.android_client.demo.DemoModeScreen
 import com.example.android_client.nudges.Nudge
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.UsageAccessScreen
 import com.example.android_client.detection.UsageCollectorService
+import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.device.DeviceUiState
 import com.example.android_client.device.RegisteredDevice
-import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.friction.PauseScreenSettings
 import com.example.android_client.reflection.DailyCheckInScheduler
 import com.example.android_client.reflection.DayReflectionSection
+import com.example.android_client.reflection.JournalScreen
 import com.example.android_client.report.ReportScreen
 import com.example.android_client.report.ReportViewModel
 import com.example.android_client.settings.ScheduleScreen
@@ -161,6 +162,19 @@ fun MainNavigation(
                             completions = data.swapCompletions,
                             state = dashboardState,
                             onLogHobby = dashboard::recordSwap,
+                        )
+                    }
+                }
+            }
+            composable(TopLevelDestination.JOURNAL.route) {
+                visibleData?.let { data ->
+                    key(data) {
+                        JournalScreen(
+                            journal = data.journal,
+                            checkIns = data.checkIns,
+                            patternEvents = data.patternEvents,
+                            apps = data.apps,
+                            onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) },
                         )
                     }
                 }

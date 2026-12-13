@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.MainActivity
 import com.example.android_client.R
+import com.example.android_client.apps.CategoryPrompts
 import com.example.android_client.auth.SecureSessionStore
 import com.example.android_client.core.AccountData
 import com.example.android_client.core.AppContainer
@@ -107,18 +108,20 @@ class InterventionService : Service() {
                 events.asReversed().forEach { event ->
                     if (!seenIds.add(event.id)) return@forEach
                     if (!demo && activeAppId(realData, Instant.now()) != event.appId) return@forEach
-                    val name = data.apps.observeAll().first().find { it.app.id == event.appId }
-                        ?.app?.displayName ?: "this app"
-                    refreshSwapSuggestion(data)
-                    intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now())
-                        ?: Intervention.start(event.id, event.appId, name))
+                    val classified = data.apps.observeAll().first().find { it.app.id == event.appId }
+                    val name = classified?.app?.displayName ?: "this app"
+                    val category = classified?.appClass?.categoryCode
+                        ?: CategoryPrompts.fallbackCategory(event.appId)
+                    refreshSwapSuggestion(data, category)
+                    intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now(), category)
+                        ?: Intervention.start(event.id, event.appId, name, category))
                     changed(notify = true)
                 }
             }
         }
     }
 
-    private suspend fun refreshSwapSuggestion(data: AccountData) {
+    private suspend fun refreshSwapSuggestion(data: AccountData, categoryCode: String? = null) {
         val actions = data.progressActions.observeAll().first()
         val settings = data.settings.observe().first()
         val topSwap = actions
@@ -134,7 +137,9 @@ class InterventionService : Service() {
             }
             !settings.goalActivity.isNullOrBlank() ->
                 PauseSwapSuggestion(settings.goalActivity.trim(), (settings.goalSessionMinutes ?: 15).coerceIn(5, 60), 0)
-            else -> PauseSwapSuggestion("a short walk", 15, 0)
+            else -> CategoryPrompts.fallbackSwap(categoryCode).let { (title, minutes) ->
+                PauseSwapSuggestion(title, minutes, 0)
+            }
         }
         overlay.setSwapSuggestion(suggestion)
     }
@@ -289,7 +294,7 @@ class InterventionService : Service() {
     }
 
     private fun serviceNotification(): Notification = NotificationCompat.Builder(this, SERVICE_CHANNEL)
-        .setSmallIcon(R.drawable.ic_today)
+        .setSmallIcon(R.drawable.ic_stat_clementime)
         .setContentTitle("ClemenTime can help you pause")
         .setContentText("Interventions are ready when a pattern appears.")
         .setContentIntent(openApp())
@@ -303,7 +308,7 @@ class InterventionService : Service() {
         getSystemService(NotificationManager::class.java).notify(
             WARNING_NOTIFICATION,
             NotificationCompat.Builder(this, WARNING_CHANNEL)
-                .setSmallIcon(R.drawable.ic_today)
+                .setSmallIcon(R.drawable.ic_stat_clementime)
                 .setContentTitle(title).setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(openApp()).setAutoCancel(true).build(),

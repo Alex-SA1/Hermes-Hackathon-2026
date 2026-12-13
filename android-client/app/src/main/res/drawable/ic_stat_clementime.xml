@@ -1,0 +1,9 @@
+<!-- ClemenTime: left half a clementine, right half a clock. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M11,5A8.5,8.5 0 0,0 11,22Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:pathData="M12,6A7.5,7.5 0 0,1 12,21"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M13,9.5V13.5H16.5"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,5C12,2.5 14.5,1.5 17,2C16.5,4.5 14.5,5.5 12,5Z"/>
+</vector>
