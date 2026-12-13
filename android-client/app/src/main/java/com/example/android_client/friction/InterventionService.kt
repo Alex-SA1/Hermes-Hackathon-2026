@@ -27,6 +27,7 @@ import com.example.android_client.demo.DemoApp
 import com.example.android_client.detection.AndroidUsageEventSource
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.buildVisits
+import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.reflection.JournalEntry
 import com.example.android_client.sync.SyncScheduler
 import java.time.Instant
@@ -125,7 +126,8 @@ class InterventionService : Service() {
                     val category = classified?.appClass?.categoryCode
                         ?: CategoryPrompts.fallbackCategory(event.appId)
                     refreshSwapSuggestion(data, category)
-                    intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now(), category, demo)
+                    intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now(), category, demo,
+                        carryOver = demo && event.patternCode == PatternCodes.APP_SWITCHING)
                         ?: Intervention.start(event.id, event.appId, name, category))
                     changed(notify = true)
                 }

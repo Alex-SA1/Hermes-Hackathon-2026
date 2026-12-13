@@ -38,12 +38,13 @@ data class Intervention(
         now: Instant,
         categoryCode: String = this.categoryCode,
         demo: Boolean = false,
+        carryOver: Boolean = false,
     ): Intervention {
         // A batch of detector rules must never skip the user's chance to read and dismiss a step.
         if (eventId == lastEventId || visible || stage == Stage.PAUSE || stage == Stage.FINAL_WARNING ||
             stage == Stage.WAITING || stage == Stage.CHALLENGE) return this
-        // In demo mode the warning level follows the user to the next app.
-        if (appId != this.appId && !demo) return start(eventId, appId, appName, categoryCode)
+        // Only the demo's app hopping takes the warning level to the next app; other apps start at the gate.
+        if (appId != this.appId && !carryOver) return start(eventId, appId, appName, categoryCode)
         val here = if (appId == this.appId) this
             else copy(appId = appId, appName = appName, categoryCode = categoryCode)
         val countdown = if (demo) DEMO_WARNING_DURATION else FINAL_WARNING_DURATION
