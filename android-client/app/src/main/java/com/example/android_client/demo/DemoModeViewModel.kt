@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.ClementineApplication
+import com.example.android_client.sync.SyncScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -19,9 +21,19 @@ data class DemoUiState(
     val journalEntries: Int = 0,
 )
 
+data class AccountDemoUiState(
+    val loading: Boolean = true,
+    val busy: Boolean = false,
+    val seeded: Boolean = false,
+    val message: String? = null,
+    val error: String? = null,
+)
+
 class DemoModeViewModel(application: Application) : AndroidViewModel(application) {
-    private val demo = (application as ClementineApplication).container.demoMode
+    private val container = (application as ClementineApplication).container
+    private val demo = container.demoMode
     private val busy = MutableStateFlow(false)
+    val accountState = MutableStateFlow(AccountDemoUiState())
 
     val state = combine(
         demo.enabled,
@@ -44,6 +56,53 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
 
     fun trigger(trigger: DemoTrigger) {
         viewModelScope.launch { demo.trigger(trigger) }
+    }
+
+    fun bindAccount(userId: String) {
+        viewModelScope.launch {
+            try {
+                accountState.value = AccountDemoUiState(seeded = container.accountData(userId).demoSeed.isSeeded(),
+                    loading = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                accountState.value = AccountDemoUiState(loading = false, error = "Could not read account demo data.")
+            }
+        }
+    }
+
+    fun seedAccount(userId: String) = runAccount(userId) { seeder ->
+        if (seeder.seed()) "Sample history added to this account." else "Sample history is already here."
+    }
+
+    fun clearAccount(userId: String) = runAccount(userId) { seeder ->
+        seeder.clear()
+        "Sample account history removed. Your own records are still here."
+    }
+
+    fun triggerAccount(userId: String, trigger: DemoTrigger) = runAccount(userId) { seeder ->
+        check(!demo.enabled.value) { "Switch off separate sample mode to show this account's nudge." }
+        seeder.trigger(trigger)
+        "${trigger.label} added. Watch for the nudge notification."
+    }
+
+    private fun runAccount(userId: String, action: suspend (AccountDemoSeeder) -> String) {
+        if (accountState.value.busy) return
+        viewModelScope.launch {
+            accountState.value = accountState.value.copy(busy = true, message = null, error = null)
+            try {
+                val seeder = container.accountData(userId).demoSeed
+                val message = action(seeder)
+                runCatching { SyncScheduler.signal(getApplication()) }
+                accountState.value = AccountDemoUiState(loading = false, seeded = seeder.isSeeded(), message = message)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                accountState.value = accountState.value.copy(loading = false, error = error.message ?: "Demo action failed.")
+            } finally {
+                accountState.value = accountState.value.copy(busy = false)
+            }
+        }
     }
 
     private companion object {

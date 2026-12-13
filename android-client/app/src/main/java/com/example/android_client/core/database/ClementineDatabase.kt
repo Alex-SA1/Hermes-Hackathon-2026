@@ -9,6 +9,7 @@ import com.example.android_client.apps.AppDao
 import com.example.android_client.apps.TrackedApp
 import com.example.android_client.dashboard.ProgressAction
 import com.example.android_client.dashboard.ProgressActionDao
+import com.example.android_client.demo.AccountDemoDao
 import com.example.android_client.detection.AppSession
 import com.example.android_client.detection.AppSessionDao
 import com.example.android_client.patterns.PatternEvent
@@ -60,4 +61,5 @@ abstract class ClementineDatabase : RoomDatabase() {
     abstract fun appSessions(): AppSessionDao
     abstract fun swapCompletions(): SwapCompletionDao
     abstract fun relayInbox(): RelayInboxDao
+    abstract fun accountDemo(): AccountDemoDao
 }

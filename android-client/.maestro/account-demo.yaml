@@ -1,0 +1,17 @@
+appId: com.example.android_client
+name: Show an account demo nudge after seeding
+---
+- launchApp
+- tapOn:
+    text: "Not now"
+    optional: true
+- tapOn: "Settings"
+- scroll
+- scroll
+- tapOn: "Demo mode"
+- assertVisible: "Sample history added"
+- tapOn: "Instagram loop"
+- swipe:
+    start: 50%, 0%
+    end: 50%, 75%
+- assertVisible: "6 Instagram checks in 20 minutes"

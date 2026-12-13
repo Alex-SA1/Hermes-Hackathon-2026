@@ -210,7 +210,8 @@ fun MainNavigation(
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
             composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
             composable(DEMO_MODE) {
-                DemoModeScreen(onBack = navController::navigateUp, onAskHowAreYou = onAskHowAreYou)
+                DemoModeScreen(userId = userId, onBack = navController::navigateUp,
+                    onAskHowAreYou = onAskHowAreYou)
             }
             composable(COACH_DEMO) {
                 CoachDemoScreen(onBack = navController::navigateUp)

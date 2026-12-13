@@ -1,0 +1,51 @@
+package com.example.android_client.demo
+
+import androidx.room.withTransaction
+import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.patterns.PatternEvent
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Imports removable sample history into one account database, without changing its personal settings. */
+class AccountDemoSeeder(private val database: ClementineDatabase) {
+    private val dao = database.accountDemo()
+
+    suspend fun isSeeded(): Boolean = dao.eventCount(ACCOUNT_DEMO_RULE_VERSION) > 0
+
+    suspend fun seed(today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        database.withTransaction {
+            if (isSeeded()) return@withTransaction false
+            val history = accountDemoHistory(today, zone)
+            dao.insertApps(history.apps)
+            dao.insertClasses(history.classes)
+            dao.insertEvents(history.events)
+            dao.insertSessions(history.sessions)
+            dao.insertActions(history.actions)
+            dao.insertCheckIns(history.checkIns)
+            dao.insertJournal(history.journal)
+            true
+        }
+
+    suspend fun trigger(trigger: DemoTrigger) {
+        database.withTransaction {
+            check(isSeeded()) { "Add the sample history first" }
+            val app = accountDemoHistory(LocalDate.now(), ZoneId.systemDefault()).apps
+                .first { it.displayName == trigger.app.app.displayName }
+            dao.insertEvent(PatternEvent(appId = app.id, patternCode = trigger.code,
+                occurredAt = Instant.now(), severity = trigger.severity,
+                ruleVersion = ACCOUNT_DEMO_RULE_VERSION, evidence = trigger.evidence))
+        }
+    }
+
+    suspend fun clear() {
+        database.withTransaction {
+            val history = accountDemoHistory(LocalDate.now(), ZoneId.systemDefault())
+            dao.deleteActions(history.actions.map { it.id }, ACCOUNT_DEMO_RULE_VERSION)
+            dao.deleteCheckIns(history.checkIns.map { it.id }, ACCOUNT_DEMO_RULE_VERSION)
+            dao.deleteJournal(history.journal.map { it.id })
+            dao.deleteEvents(ACCOUNT_DEMO_RULE_VERSION)
+            dao.deleteApps(history.apps.map { it.id }) // Cascades only the synthetic app sessions and classes.
+        }
+    }
+}
