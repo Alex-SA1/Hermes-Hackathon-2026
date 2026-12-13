@@ -148,7 +148,7 @@ fun MainNavigation(
                 ThisWeekScreen(
                     state = dashboardState,
                     onBack = navController::navigateUp,
-                    onLogTimedSession = dashboard::recordSwap,
+                    onLogSwap = dashboard::recordSwap,
                 )
             }
             composable(TopLevelDestination.SWAPS.route) {

@@ -30,4 +30,12 @@ class CheckInHostTest {
         assertNull(QuickAnswers(note = "  ").answerText)
         assertTrue(QuickAnswers().isEmpty)
     }
+
+    @Test
+    fun closingAnAppFromCheckInCountsAsAnUrgeResisted() {
+        assertTrue(shouldRecordUrgeResisted(CheckInOutcome.CLOSED))
+        assertFalse(shouldRecordUrgeResisted(CheckInOutcome.KEPT_GOING))
+        assertFalse(shouldRecordUrgeResisted(CheckInOutcome.FINE))
+        assertFalse(shouldRecordUrgeResisted(null))
+    }
 }

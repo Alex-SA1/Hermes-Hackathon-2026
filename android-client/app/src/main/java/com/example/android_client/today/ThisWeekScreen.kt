@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,9 +36,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.android_client.apps.AppIcon
 import com.example.android_client.dashboard.DashboardUiState
+import com.example.android_client.dashboard.StartSwapDialog
 import com.example.android_client.dashboard.SwapSuggestion
 import com.example.android_client.dashboard.WatchRiskBadge
 import com.example.android_client.dashboard.WatchedAppInsight
+import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.ui.components.ClemScreen
 import com.example.android_client.ui.theme.ClemTheme
 import java.time.format.DateTimeFormatter
@@ -52,10 +55,11 @@ private val BUCKET_HOURS = listOf("00", "03", "06", "09", "12", "15", "18", "21"
 fun ThisWeekScreen(
     state: DashboardUiState,
     onBack: () -> Unit,
-    onLogTimedSession: (String, Int, String?) -> Unit,
+    onLogSwap: (String, Int, String?, () -> Unit) -> Unit,
 ) {
-    var timerActivity by rememberSaveable { mutableStateOf<String?>(null) }
-    var timerMinutes by rememberSaveable { mutableIntStateOf(15) }
+    val context = LocalContext.current
+    var startSwapActivity by rememberSaveable { mutableStateOf<String?>(null) }
+    var startSwapMinutes by rememberSaveable { mutableIntStateOf(15) }
     val summary = state.summary
     val weekRange = remember(summary?.weekStart, summary?.weekEnd) {
         val start = summary?.weekStart ?: return@remember null
@@ -128,7 +132,7 @@ fun ThisWeekScreen(
         WeekSectionCard(
             eyebrow = "SWAP IDEAS",
             title = "Try tonight instead",
-            subtitle = "Tap an idea to start a focused timer right now.",
+            subtitle = "Tap an idea when you're ready to put the phone down.",
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -136,8 +140,8 @@ fun ThisWeekScreen(
             ) {
                 summary.tonightSwaps.forEach { suggestion ->
                     TonightSwapChip(suggestion) {
-                        timerActivity = suggestion.title
-                        timerMinutes = suggestion.minutes
+                        startSwapActivity = suggestion.title
+                        startSwapMinutes = suggestion.minutes
                     }
                 }
             }
@@ -192,14 +196,16 @@ fun ThisWeekScreen(
         Spacer(Modifier.height(24.dp))
     }
 
-    timerActivity?.let { active ->
-        ActivityTimerDialog(
+    startSwapActivity?.let { active ->
+        StartSwapDialog(
             activity = active,
-            plannedMinutes = timerMinutes,
-            onDismiss = { timerActivity = null },
-            onFinishAndLog = { name, mins ->
-                onLogTimedSession(name, mins, null)
-                timerActivity = null
+            minutes = startSwapMinutes,
+            onCancel = { startSwapActivity = null },
+            onLogAndClose = {
+                startSwapActivity = null
+                onLogSwap(active, startSwapMinutes, null) {
+                    closeAppToHome(context)
+                }
             },
         )
     }
