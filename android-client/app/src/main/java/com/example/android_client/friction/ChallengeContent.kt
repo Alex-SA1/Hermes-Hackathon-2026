@@ -1,12 +1,17 @@
 package com.example.android_client.friction
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -26,13 +31,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 
 /** Answers from the short questionnaire challenge, saved privately to the journal. */
 data class ChallengeReflection(
@@ -198,17 +207,20 @@ fun ChallengeContent(
                         for (column in 0..3) {
                             val cell = row * 4 + column
                             val highlighted = if (showingPattern) cell in listOf(1, 6, 9) else cell in chosen
-                            OutlinedButton(
-                                onClick = {
-                                    if (!showingPattern) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        if (highlighted) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.primaryContainer,
+                                    )
+                                    .toggleable(value = highlighted, enabled = !showingPattern, role = Role.Checkbox) {
                                         if (cell in chosen) chosen.remove(cell) else chosen.add(cell)
                                     }
-                                },
-                                modifier = Modifier.weight(1f),
-                                enabled = !showingPattern,
-                            ) {
-                                Text(if (highlighted) "●" else "·")
-                            }
+                                    .semantics { contentDescription = "Square ${cell + 1}" },
+                            )
                         }
                     }
                 }

@@ -65,7 +65,7 @@ internal class PatternNudges(private val context: Context) {
             FLAGS,
         )
         val notification = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nudge)
+            .setSmallIcon(R.drawable.ic_stat_clementime)
             .setColor(Clementine.toArgb())
             .setContentTitle(nudge.title)
             .setContentText(message)

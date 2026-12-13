@@ -87,7 +87,7 @@ class DailyCheckInWorker(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = Notification.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nudge)
+            .setSmallIcon(R.drawable.ic_stat_clementime)
             .setColor(Clementine.toArgb())
             .setContentTitle(slot.title)
             .setContentText(slot.message)

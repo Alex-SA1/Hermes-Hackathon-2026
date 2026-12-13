@@ -101,7 +101,7 @@ class UsageCollectorService : Service() {
         val openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_today)
+            .setSmallIcon(R.drawable.ic_stat_clementime)
             .setContentTitle("ClemenTime is noticing your habits")
             .setContentText("What it sees stays on this phone.")
             .setContentIntent(openApp)
