@@ -481,10 +481,17 @@ private fun JournalEditor(
                         role = Role.Switch,
                         onValueChange = { private = it },
                     ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Keep private — never in a therapist report")
+                    Column(Modifier.weight(1f)) {
+                        Text("Keep private")
+                        Text(
+                            "Never in a therapist report",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Switch(checked = private, onCheckedChange = null)
                 }
                 if (error) Text("Couldn't save your entry. Try again.", color = MaterialTheme.colorScheme.error)

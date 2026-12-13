@@ -11,6 +11,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -74,9 +75,9 @@ import com.example.android_client.ui.theme.AccentOrange
 import com.example.android_client.ui.theme.ClemTheme
 import com.example.android_client.ui.theme.PauseBackground
 import com.example.android_client.ui.theme.WarmBackground
-import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.delay
 
 data class PauseSwapSuggestion(
     val title: String,
@@ -412,7 +413,12 @@ private fun InterventionContent(
                     Button(onClick = { emergencyStep = 2 }, modifier = Modifier.fillMaxWidth()) {
                         Text("Yes, it's urgent")
                     }
-                    OutlinedButton(onClick = { emergencyStep = 0 }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { emergencyStep = 0 },
+                        colors = if (pause) lightOutlinedColors() else ButtonDefaults.outlinedButtonColors(),
+                        border = if (pause) lightOutline() else ButtonDefaults.outlinedButtonBorder(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Text("I can wait")
                     }
                 } else {
@@ -457,7 +463,12 @@ private fun InterventionContent(
                         )
                     }
                 } else {
-                    OutlinedButton(onClick = { emergencyStep = 1 }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { emergencyStep = 1 },
+                        colors = lightOutlinedColors(),
+                        border = lightOutline(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Text("Emergency exit")
                     }
                 }
@@ -465,6 +476,12 @@ private fun InterventionContent(
         }
     }
 }
+
+/** For buttons on the dark pause screen, where the default orange outline is unreadable. */
+@Composable
+private fun lightOutlinedColors() = ButtonDefaults.outlinedButtonColors(contentColor = WarmBackground)
+
+private fun lightOutline() = BorderStroke(1.dp, WarmBackground.copy(alpha = 0.7f))
 
 @Composable
 private fun WarningLadderMeter(

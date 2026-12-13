@@ -294,7 +294,7 @@ class InterventionService : Service() {
     }
 
     private fun serviceNotification(): Notification = NotificationCompat.Builder(this, SERVICE_CHANNEL)
-        .setSmallIcon(R.drawable.ic_today)
+        .setSmallIcon(R.drawable.ic_stat_clementime)
         .setContentTitle("ClemenTime can help you pause")
         .setContentText("Interventions are ready when a pattern appears.")
         .setContentIntent(openApp())
@@ -308,7 +308,7 @@ class InterventionService : Service() {
         getSystemService(NotificationManager::class.java).notify(
             WARNING_NOTIFICATION,
             NotificationCompat.Builder(this, WARNING_CHANNEL)
-                .setSmallIcon(R.drawable.ic_today)
+                .setSmallIcon(R.drawable.ic_stat_clementime)
                 .setContentTitle(title).setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(openApp()).setAutoCancel(true).build(),
