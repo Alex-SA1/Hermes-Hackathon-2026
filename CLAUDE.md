@@ -6,7 +6,7 @@
 
 ## How we build
 
-- **Feature-driven.** Each feature is built end to end on the backend and Android; the Chrome extension ports it last.
+- **Feature-driven.** Each feature is built end to end on Android (Room and on-device logic); the backend changes only for sign-in, devices, the relay and the AI coach. The Chrome extension is a port.
 - **Low coupling, high cohesion.** Each feature owns its API, logic and persistence. Features talk through application APIs or events, never through each other's repositories or entities.
 - **Material Design 3** on Android, orange palette, per DESIGN-GUIDELINES.md.
 - **No bloat.** Build what the task asks. No speculative abstractions, no extra libraries without a reason.
