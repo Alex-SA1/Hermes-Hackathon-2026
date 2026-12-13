@@ -14,21 +14,21 @@ export default function DemoTriggers() {
       const response = await browser.runtime.sendMessage({ type: 'demo-trigger', trigger: kind }) as DemoResponse;
       if (!response?.ok) throw new Error(response?.error ?? 'Could not queue the sample pattern');
       setStatus(response.notificationShown
-        ? 'Sample pause opened in a tab and queued for your phone. A Chrome notification was also sent.'
-        : 'Sample pause opened in a tab and queued for your phone.');
+        ? 'The browser pause opened. Your activity is queued for Android; tap Sync now on Today to see it there. A Chrome notification was also sent.'
+        : 'The browser pause opened. Your activity is queued for Android; tap Sync now on Today to see it there.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not queue the sample pattern');
     } finally { setBusy(false); }
   }
 
   return <details className="card demo-triggers">
-    <summary>Live demo</summary>
-    <p>Send a marked sample pattern to your Android account and show a browser pause.</p>
+    <summary>Try a browser pause</summary>
+    <p>Try the same pause used for browser patterns. Your choice and a marked demo activity sync to Android.</p>
     <button type="button" disabled={busy} onClick={() => { void trigger('LONG_BROWSE'); }}>
-      Sample Instagram browse
+      Long Instagram visit
     </button>
     <button type="button" className="secondary" disabled={busy}
-      onClick={() => { void trigger('BROWSER_SWITCHING'); }}>Sample rapid site switching</button>
+      onClick={() => { void trigger('BROWSER_SWITCHING'); }}>Rapid site switching</button>
     {status && <p role="status">{status}</p>}
     {error && <p role="alert" className="error">{error}</p>}
   </details>;

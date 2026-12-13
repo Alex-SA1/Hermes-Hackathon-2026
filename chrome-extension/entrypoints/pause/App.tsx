@@ -30,14 +30,10 @@ export default function App() {
   return <main className="page"><div className="brand">◒ ClemenTime</div>
     {loading ? <p role="status">Opening your pause…</p> : !view ? <section className="card">
       <h1>This pause has passed</h1><p>Your phone still keeps any pattern already recorded.</p></section>
-      : <section className="card"><span className="eyebrow">{view.ticket.isDemo ? 'SAMPLE PAUSE' : 'A MOMENT TO CHOOSE'}</span>
+      : <section className="card"><span className="eyebrow">A MOMENT TO CHOOSE{view.ticket.isDemo ? ' · DEMO' : ''}</span>
         <h1>{view.ticket.choice === 'TAKE_BREAK' ? 'A little room to breathe' : 'You get to choose what happens next'}</h1>
-        <p>{view.ticket.isDemo
-          ? view.ticket.patternCode === 'LONG_BROWSE'
-            ? 'Imagine you have been browsing Instagram for a while. Would a pause help?'
-            : 'Imagine you have been switching sites quickly. Would a pause help?'
-          : view.ticket.patternCode === 'LONG_BROWSE'
-          ? `You have spent a while on ${view.ticket.site}. Is this where you want your time to go?`
+        <p>{view.ticket.patternCode === 'LONG_BROWSE'
+          ? `A long visit to ${view.ticket.site} can become automatic. Is this where you want your time to go?`
           : 'You have moved between sites quickly. A moment of space can help you decide what comes next.'}</p>
         {!view.ticket.choice ? <div className="actions">
           <button type="button" disabled={busy} onClick={() => { void choose('TAKE_BREAK'); }}>Take a break</button>

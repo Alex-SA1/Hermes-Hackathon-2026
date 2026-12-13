@@ -130,6 +130,7 @@ fun MainNavigation(
                     onSaveGoal = dashboard::saveGoal,
                     onSwap = dashboard::recordSwap,
                     onClearError = dashboard::clearError,
+                    onSyncNow = dashboard::syncNow,
                     dayReflectionSection = {
                         visibleData?.let { data ->
                             key(data, dashboardState.selectedDate) {
