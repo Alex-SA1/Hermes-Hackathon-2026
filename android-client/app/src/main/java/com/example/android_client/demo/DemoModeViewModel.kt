@@ -116,6 +116,15 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
         return true
     }
 
+    /** False when "Pause over apps" isn't allowed. */
+    fun showChallenge(): Boolean {
+        val context = getApplication<Application>()
+        if (!Settings.canDrawOverlays(context)) return false
+        demo.requestChallenge()
+        InterventionService.startIfReady(context)
+        return true
+    }
+
     private companion object {
         val FAR_FUTURE: Instant = Instant.ofEpochMilli(Long.MAX_VALUE)
     }

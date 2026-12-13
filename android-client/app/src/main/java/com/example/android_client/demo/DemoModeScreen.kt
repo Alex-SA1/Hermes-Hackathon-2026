@@ -66,7 +66,7 @@ fun DemoModeScreen(
                 Switch(checked = state.enabled, onCheckedChange = null, enabled = !state.busy)
             }
         }
-        if (state.enabled) DemoControls(state, viewModel::trigger, viewModel::simulatePause, onOpenReport, onAskHowAreYou)
+        if (state.enabled) DemoControls(state, viewModel::trigger, viewModel::simulatePause, viewModel::showChallenge, onOpenReport, onAskHowAreYou)
         if (BuildConfig.DEBUG) {
             Spacer(Modifier.height(12.dp))
             SectionCard(SectionTone.GOOD, Icons.Rounded.AccountCircle, "This account", "Marked sample history") {
@@ -110,6 +110,7 @@ private fun DemoControls(
     state: DemoUiState,
     onTrigger: (DemoTrigger) -> Unit,
     onSimulatePause: () -> Boolean,
+    onShowChallenge: () -> Boolean,
     onOpenReport: () -> Unit,
     onAskHowAreYou: () -> Unit,
 ) {
@@ -125,6 +126,9 @@ private fun DemoControls(
         val button = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)
         DemoTrigger.entries.forEach { trigger ->
             FilledTonalButton(onClick = { onTrigger(trigger) }, modifier = button) { Text(trigger.label) }
+        }
+        FilledTonalButton(onClick = { overlayMissing = !onShowChallenge() }, modifier = button) {
+            Text("Show a challenge")
         }
         FilledTonalButton(onClick = { overlayMissing = !onSimulatePause() }, modifier = button) {
             Text("Simulate 15-min pause")
