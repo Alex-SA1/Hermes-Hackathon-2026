@@ -1,6 +1,7 @@
 package com.example.android_client.friction
 
 import android.content.Context
+import com.example.android_client.apps.AppCategories
 import java.time.Instant
 
 /** Keeps a warning or pause deadline across process restarts without storing reflection answers. */
@@ -26,6 +27,7 @@ class InterventionStore(context: Context, userId: String) {
             loopCount = preferences.getInt("loopCount", 1),
             maxLoops = preferences.getInt("maxLoops", Intervention.DEFAULT_MAX_LOOPS),
             waitingDurationSeconds = preferences.getInt("waitingDurationSeconds", 30),
+            categoryCode = preferences.getString("categoryCode", null) ?: AppCategories.OTHER,
         )
     }
 
@@ -44,6 +46,7 @@ class InterventionStore(context: Context, userId: String) {
             .putInt("loopCount", value.loopCount)
             .putInt("maxLoops", value.maxLoops)
             .putInt("waitingDurationSeconds", value.waitingDurationSeconds)
+            .putString("categoryCode", value.categoryCode)
             .apply()
     }
 }

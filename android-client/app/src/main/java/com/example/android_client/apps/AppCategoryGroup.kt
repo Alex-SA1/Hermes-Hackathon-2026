@@ -16,6 +16,7 @@ private val CATEGORY_ORDER = listOf(
     AppCategories.BROWSER to "Browsers",
     AppCategories.GAME to "Games",
     AppCategories.NEWS to "News",
+    AppCategories.SHOPPING to "Shopping",
     AppCategories.OTHER to "Other",
 )
 

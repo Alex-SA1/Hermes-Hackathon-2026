@@ -1,0 +1,769 @@
+{
+  "title": "Audit of the most-downloaded Google Play apps and their ClemenTime categories",
+  "generated": "2026-12-13",
+  "method": "Most-installed apps on Google Play (social, video, messaging, games, shopping, tools). play_category is the genre shown on the app's Google Play listing; a sample was checked against the live listing. clementime_category and risk are the defaults ClemenTime gives the app; the user can change both.",
+  "category_rules": {
+    "SOCIAL": "endless feeds and dating: HIGH",
+    "VIDEO": "endless video (YouTube, Twitch): HIGH; subscription streaming: MEDIUM",
+    "MESSAGING": "MEDIUM",
+    "WORK": "WORK",
+    "MONEY": "trading and crypto: MONEY (banking and payments stay SAFE)",
+    "BROWSER": "MEDIUM",
+    "GAME": "MEDIUM",
+    "NEWS": "MEDIUM",
+    "SHOPPING": "MEDIUM",
+    "OTHER": "tools, music, maps, learning: SAFE"
+  },
+  "count": 107,
+  "apps": [
+    {
+      "package": "com.google.android.youtube",
+      "name": "YouTube",
+      "play_category": "Video Players & Editors",
+      "clementime_category": "VIDEO",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.zhiliaoapp.musically",
+      "name": "TikTok",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.ss.android.ugc.trill",
+      "name": "TikTok (Asia)",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.instagram.android",
+      "name": "Instagram",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.instagram.barcelona",
+      "name": "Threads",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.facebook.katana",
+      "name": "Facebook",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.facebook.lite",
+      "name": "Facebook Lite",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.twitter.android",
+      "name": "X",
+      "play_category": "News & Magazines",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.snapchat.android",
+      "name": "Snapchat",
+      "play_category": "Communication",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.reddit.frontpage",
+      "name": "Reddit",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.pinterest",
+      "name": "Pinterest",
+      "play_category": "Lifestyle",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.tumblr",
+      "name": "Tumblr",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.bereal.ft",
+      "name": "BeReal",
+      "play_category": "Social",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.lemon.lvoverseas",
+      "name": "CapCut",
+      "play_category": "Video Players & Editors",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "tv.twitch.android.app",
+      "name": "Twitch",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.google.android.youtube.tv",
+      "name": "YouTube for Android TV",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.netflix.mediaclient",
+      "name": "Netflix",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.amazon.avod.thirdpartyclient",
+      "name": "Prime Video",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.disney.disneyplus",
+      "name": "Disney+",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.wbd.stream",
+      "name": "HBO Max",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.hulu.plus",
+      "name": "Hulu",
+      "play_category": "Entertainment",
+      "clementime_category": "VIDEO",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.vimeo.android.videoapp",
+      "name": "Vimeo",
+      "play_category": "Video Players & Editors",
+      "clementime_category": "VIDEO",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.whatsapp",
+      "name": "WhatsApp Messenger",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.whatsapp.w4b",
+      "name": "WhatsApp Business",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.facebook.orca",
+      "name": "Messenger",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.facebook.mlite",
+      "name": "Messenger Lite",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "org.telegram.messenger",
+      "name": "Telegram",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.discord",
+      "name": "Discord",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "org.thoughtcrime.securesms",
+      "name": "Signal",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.google.android.apps.messaging",
+      "name": "Google Messages",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.samsung.android.messaging",
+      "name": "Samsung Messages",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.viber.voip",
+      "name": "Viber",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "jp.naver.line.android",
+      "name": "LINE",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.tencent.mm",
+      "name": "WeChat",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.skype.raider",
+      "name": "Skype",
+      "play_category": "Communication",
+      "clementime_category": "MESSAGING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.google.android.gm",
+      "name": "Gmail",
+      "play_category": "Communication",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.microsoft.office.outlook",
+      "name": "Microsoft Outlook",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.microsoft.teams",
+      "name": "Microsoft Teams",
+      "play_category": "Business",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.Slack",
+      "name": "Slack",
+      "play_category": "Business",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.google.android.apps.dynamite",
+      "name": "Google Chat",
+      "play_category": "Communication",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "us.zoom.videomeetings",
+      "name": "Zoom",
+      "play_category": "Business",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.google.android.apps.meetings",
+      "name": "Google Meet",
+      "play_category": "Communication",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.linkedin.android",
+      "name": "LinkedIn",
+      "play_category": "Business",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.google.android.apps.docs",
+      "name": "Google Drive",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.google.android.apps.docs.editors.docs",
+      "name": "Google Docs",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.google.android.apps.docs.editors.sheets",
+      "name": "Google Sheets",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.microsoft.office.officehubrow",
+      "name": "Microsoft 365 (Office)",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "notion.id",
+      "name": "Notion",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.trello",
+      "name": "Trello",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.atlassian.android.jira.core",
+      "name": "Jira Cloud",
+      "play_category": "Productivity",
+      "clementime_category": "WORK",
+      "risk": "WORK"
+    },
+    {
+      "package": "com.robinhood.android",
+      "name": "Robinhood",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "com.coinbase.android",
+      "name": "Coinbase",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "com.binance.dev",
+      "name": "Binance",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "com.etoro.openbook",
+      "name": "eToro",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "com.avuscapital.trading212",
+      "name": "Trading 212",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "co.mona.android",
+      "name": "Crypto.com",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "com.revolut.revolut",
+      "name": "Revolut",
+      "play_category": "Finance",
+      "clementime_category": "MONEY",
+      "risk": "MONEY"
+    },
+    {
+      "package": "com.paypal.android.p2pmobile",
+      "name": "PayPal",
+      "play_category": "Finance",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.android.chrome",
+      "name": "Google Chrome",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "org.mozilla.firefox",
+      "name": "Firefox",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.sec.android.app.sbrowser",
+      "name": "Samsung Internet",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.opera.browser",
+      "name": "Opera",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.brave.browser",
+      "name": "Brave",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.microsoft.emmx",
+      "name": "Microsoft Edge",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.duckduckgo.mobile.android",
+      "name": "DuckDuckGo",
+      "play_category": "Communication",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.google.android.googlequicksearchbox",
+      "name": "Google",
+      "play_category": "Tools",
+      "clementime_category": "BROWSER",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.roblox.client",
+      "name": "Roblox",
+      "play_category": "Adventure",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.king.candycrushsaga",
+      "name": "Candy Crush Saga",
+      "play_category": "Casual",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.kiloo.subwaysurf",
+      "name": "Subway Surfers",
+      "play_category": "Arcade",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.supercell.clashofclans",
+      "name": "Clash of Clans",
+      "play_category": "Strategy",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.supercell.clashroyale",
+      "name": "Clash Royale",
+      "play_category": "Strategy",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.supercell.brawlstars",
+      "name": "Brawl Stars",
+      "play_category": "Action",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.mojang.minecraftpe",
+      "name": "Minecraft",
+      "play_category": "Arcade",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.dts.freefireth",
+      "name": "Free Fire",
+      "play_category": "Action",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.tencent.ig",
+      "name": "PUBG MOBILE",
+      "play_category": "Action",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.activision.callofduty.shooter",
+      "name": "Call of Duty: Mobile",
+      "play_category": "Action",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.innersloth.spacemafia",
+      "name": "Among Us",
+      "play_category": "Action",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.miHoYo.GenshinImpact",
+      "name": "Genshin Impact",
+      "play_category": "Adventure",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.outfit7.mytalkingtomfree",
+      "name": "My Talking Tom",
+      "play_category": "Casual",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.imangi.templerun2",
+      "name": "Temple Run 2",
+      "play_category": "Arcade",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.moonactive.coinmaster",
+      "name": "Coin Master",
+      "play_category": "Casual",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.playrix.township",
+      "name": "Township",
+      "play_category": "Casual",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.chess",
+      "name": "Chess.com",
+      "play_category": "Board",
+      "clementime_category": "GAME",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.duolingo",
+      "name": "Duolingo",
+      "play_category": "Education",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.google.android.apps.magazines",
+      "name": "Google News",
+      "play_category": "News & Magazines",
+      "clementime_category": "NEWS",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "flipboard.app",
+      "name": "Flipboard",
+      "play_category": "News & Magazines",
+      "clementime_category": "NEWS",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "bbc.mobile.news.ww",
+      "name": "BBC News",
+      "play_category": "News & Magazines",
+      "clementime_category": "NEWS",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.cnn.mobile.android.phone",
+      "name": "CNN",
+      "play_category": "News & Magazines",
+      "clementime_category": "NEWS",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.nytimes.android",
+      "name": "The New York Times",
+      "play_category": "News & Magazines",
+      "clementime_category": "NEWS",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.microsoft.amp.apps.bingnews",
+      "name": "Microsoft Start",
+      "play_category": "News & Magazines",
+      "clementime_category": "NEWS",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.amazon.mShop.android.shopping",
+      "name": "Amazon Shopping",
+      "play_category": "Shopping",
+      "clementime_category": "SHOPPING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.einnovation.temu",
+      "name": "Temu",
+      "play_category": "Shopping",
+      "clementime_category": "SHOPPING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.zzkko",
+      "name": "SHEIN",
+      "play_category": "Shopping",
+      "clementime_category": "SHOPPING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.alibaba.aliexpresshd",
+      "name": "AliExpress",
+      "play_category": "Shopping",
+      "clementime_category": "SHOPPING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.ebay.mobile",
+      "name": "eBay",
+      "play_category": "Shopping",
+      "clementime_category": "SHOPPING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "fr.vinted",
+      "name": "Vinted",
+      "play_category": "Shopping",
+      "clementime_category": "SHOPPING",
+      "risk": "MEDIUM"
+    },
+    {
+      "package": "com.tinder",
+      "name": "Tinder",
+      "play_category": "Dating",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.bumble.app",
+      "name": "Bumble",
+      "play_category": "Dating",
+      "clementime_category": "SOCIAL",
+      "risk": "HIGH"
+    },
+    {
+      "package": "com.spotify.music",
+      "name": "Spotify",
+      "play_category": "Music & Audio",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.google.android.apps.youtube.music",
+      "name": "YouTube Music",
+      "play_category": "Music & Audio",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.google.android.apps.maps",
+      "name": "Google Maps",
+      "play_category": "Travel & Local",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.waze",
+      "name": "Waze",
+      "play_category": "Maps & Navigation",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.ubercab",
+      "name": "Uber",
+      "play_category": "Maps & Navigation",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.google.android.apps.photos",
+      "name": "Google Photos",
+      "play_category": "Photography",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.google.android.apps.translate",
+      "name": "Google Translate",
+      "play_category": "Tools",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.openai.chatgpt",
+      "name": "ChatGPT",
+      "play_category": "Productivity",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    },
+    {
+      "package": "com.shazam.android",
+      "name": "Shazam",
+      "play_category": "Music & Audio",
+      "clementime_category": "OTHER",
+      "risk": "SAFE"
+    }
+  ]
+}
