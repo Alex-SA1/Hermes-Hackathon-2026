@@ -1,5 +1,6 @@
 package com.example.android_client.friction
 
+import com.example.android_client.apps.AppCategories
 import java.time.Duration
 import java.time.Instant
 
@@ -17,6 +18,8 @@ data class Intervention(
     val loopCount: Int = 1,
     val maxLoops: Int = DEFAULT_MAX_LOOPS,
     val waitingDurationSeconds: Int = 30,
+    /** The app's category, so the pause screen can ask questions that fit it. */
+    val categoryCode: String = AppCategories.OTHER,
 ) {
     enum class Stage { INTENTION, WAITING, CHALLENGE, FIRST_WARNING, FINAL_WARNING, PAUSE }
 
@@ -28,11 +31,17 @@ data class Intervention(
             else -> 1
         }
 
-    fun onPattern(eventId: String, appId: String, appName: String, now: Instant): Intervention {
+    fun onPattern(
+        eventId: String,
+        appId: String,
+        appName: String,
+        now: Instant,
+        categoryCode: String = this.categoryCode,
+    ): Intervention {
         // A batch of detector rules must never skip the user's chance to read and dismiss a step.
         if (eventId == lastEventId || visible || stage == Stage.PAUSE || stage == Stage.FINAL_WARNING ||
             stage == Stage.WAITING || stage == Stage.CHALLENGE) return this
-        if (appId != this.appId) return start(eventId, appId, appName)
+        if (appId != this.appId) return start(eventId, appId, appName, categoryCode)
         return when (stage) {
             Stage.INTENTION -> copy(
                 stage = Stage.FIRST_WARNING,
@@ -108,7 +117,7 @@ data class Intervention(
         val FINAL_WARNING_DURATION: Duration = Duration.ofMinutes(2)
         val PAUSE_DURATION: Duration = Duration.ofMinutes(15)
 
-        fun start(eventId: String, appId: String, appName: String) =
-            Intervention(appId, appName, Stage.INTENTION, eventId)
+        fun start(eventId: String, appId: String, appName: String, categoryCode: String = AppCategories.OTHER) =
+            Intervention(appId, appName, Stage.INTENTION, eventId, categoryCode = categoryCode)
     }
 }

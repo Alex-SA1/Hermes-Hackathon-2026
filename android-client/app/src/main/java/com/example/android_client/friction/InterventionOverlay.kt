@@ -69,6 +69,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.android_client.ClemenTimeApplication
+import com.example.android_client.apps.CategoryPrompts
 import com.example.android_client.ui.theme.AccentOrange
 import com.example.android_client.ui.theme.ClemTheme
 import com.example.android_client.ui.theme.PauseBackground
@@ -319,7 +320,7 @@ private fun InterventionContent(
 
             if (intervention.stage == Intervention.Stage.INTENTION && !intervention.isReminder) {
                 Spacer(Modifier.height(20.dp))
-                listOf("Reply to someone", "Watch one thing", "Just bored", "Not sure").forEach { option ->
+                CategoryPrompts.intentionReasons(intervention.categoryCode).forEach { option ->
                     FilterChip(
                         selected = reason == option,
                         onClick = { reason = option },
