@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -42,10 +45,12 @@ import com.example.android_client.dashboard.badgeProgressCelebration
 import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.sync.SyncScheduler
 import com.example.android_client.ui.components.ClemScreen
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal fun rankSwapsForMe(catalog: List<SwapIdea>, stats: Map<String, SwapStat>): List<Pair<SwapIdea, SwapStat>> =
     catalog
@@ -152,12 +157,7 @@ fun SwapsScreen(
 
         when (selectedTab) {
             SwapsTab.FOR_RIGHT_NOW -> {
-                Text(
-                    contextLine,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
+                SectionCard(SectionTone.GOOD, Icons.Rounded.SwapHoriz, "For right now", contextLine) {
                 catalog.forEach { idea ->
                     SwapIdeaCard(
                         idea = idea,
@@ -167,6 +167,7 @@ fun SwapsScreen(
                         onDidntHelp = { completeSwap(idea, helped = false) },
                     )
                     Spacer(Modifier.height(10.dp))
+                }
                 }
             }
             SwapsTab.WHAT_WORKS -> {
@@ -213,13 +214,10 @@ fun SwapsScreen(
         }
 
         Spacer(Modifier.height(20.dp))
-        Text("What you made room for", style = MaterialTheme.typography.titleLarge)
-        Text(
-            "Hobbies and swaps you logged count toward reclaimed time and badges.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(8.dp))
+        SectionCard(
+            SectionTone.GOOD, Icons.Rounded.Spa, "What you made room for",
+            "Logged swaps count toward time won back and badges",
+        ) {
         if (state.recentSwaps.isEmpty()) {
             Text(
                 if (state.loading) "Finding your activities…" else "No swaps yet.",
@@ -245,6 +243,7 @@ fun SwapsScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
+        }
         }
         Spacer(Modifier.height(88.dp))
     }
@@ -296,7 +295,7 @@ private fun SwapIdeaCard(
     val filledSegments = if (tried == 0) 0 else ((helped.toFloat() / tried.toFloat()) * segments).toInt().coerceIn(0, segments)
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.large,
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {

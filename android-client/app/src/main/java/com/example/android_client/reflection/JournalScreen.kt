@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,16 +45,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.apps.AppRepository
 import com.example.android_client.patterns.PatternEventRepository
-import com.example.android_client.ui.components.ClemScreen
 import com.example.android_client.sync.SyncScheduler
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private val contexts = mapOf("ALONE" to "Alone", "FRIENDS" to "With friends", "WORK" to "At work", "HOBBY" to "Doing a hobby")
 private val localDate = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
@@ -113,18 +117,8 @@ fun DayReflectionSection(
         }
     }
 
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                text = "Journal & check-ins",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(10.dp))
+    SectionCard(SectionTone.PROGRESS, Icons.Rounded.EditNote, "Journal & check-ins", "Write a few lines or answer in a tap") {
+        Column(Modifier.fillMaxWidth()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { error = false; editor = "check_in" }) {
                     Text("Check in")
@@ -258,12 +252,14 @@ fun JournalScreen(
     }
 
     ClemScreen(title = "Journal") {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { error = false; editor = "check_in" }) { Text("Check in") }
-            Button(
-                onClick = { error = false; editor = "journal" },
-                enabled = notes != null,
-            ) { Text(if (todayNote == null) "Write today's entry" else "Edit today's entry") }
+        SectionCard(SectionTone.PROGRESS, Icons.Rounded.EditNote, "Today", "Write a few lines or answer in a tap") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { error = false; editor = "check_in" }) { Text("Check in") }
+                Button(
+                    onClick = { error = false; editor = "journal" },
+                    enabled = notes != null,
+                ) { Text(if (todayNote == null) "Write today's entry" else "Edit today's entry") }
+            }
         }
 
         val insightText = remember(answers) { insight(answers) }
@@ -284,7 +280,8 @@ fun JournalScreen(
             }
         }
 
-        SectionTitle("History")
+        Spacer(Modifier.height(16.dp))
+        SectionCard(SectionTone.GOOD, Icons.Rounded.History, "History", "Your answers and entries, newest first") {
         val groups = remember(notes, answers, appNameByEventId) { groupHistory(notes.orEmpty(), answers, appNameByEventId) }
         if (notes != null && groups.isEmpty()) Text("Your journal is empty.")
         groups.forEach { group ->
@@ -295,6 +292,7 @@ fun JournalScreen(
                     is HistoryItem.Check -> CheckInRow(item.checkIn, item.appName)
                 }
             }
+        }
         }
     }
 

@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +47,8 @@ import com.example.android_client.dashboard.WatchRiskBadge
 import com.example.android_client.dashboard.WatchedAppInsight
 import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import com.example.android_client.ui.theme.ClemTheme
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -91,10 +98,11 @@ fun ThisWeekScreen(
         }
 
         // Section 1: Tricky hours heatmap
-        WeekSectionCard(
-            eyebrow = "PATTERNS BY HOUR",
+        SectionCard(
+            tone = SectionTone.WARNING,
+            icon = Icons.Rounded.Schedule,
             title = "Your tricky hours",
-            subtitle = summary.trickyHoursSummary ?: "No patterns recorded in this week.",
+            hint = summary.trickyHoursSummary ?: "No patterns recorded in this week.",
         ) {
             TrickyHoursHeatmap(summary.trickyHeatmap)
         }
@@ -102,10 +110,11 @@ fun ThisWeekScreen(
         Spacer(Modifier.height(20.dp))
 
         // Section 2: Apps to keep an eye on
-        WeekSectionCard(
-            eyebrow = "WATCHLIST",
+        SectionCard(
+            tone = SectionTone.RISK,
+            icon = Icons.Rounded.Visibility,
             title = "Apps to keep an eye on",
-            subtitle = "Apps with noticed patterns during this week.",
+            hint = "Apps with noticed patterns during this week.",
         ) {
             if (summary.appsToWatch.isEmpty()) {
                 Text(
@@ -129,10 +138,11 @@ fun ThisWeekScreen(
         Spacer(Modifier.height(20.dp))
 
         // Section 3: Try tonight instead
-        WeekSectionCard(
-            eyebrow = "SWAP IDEAS",
+        SectionCard(
+            tone = SectionTone.GOOD,
+            icon = Icons.Rounded.SwapHoriz,
             title = "Try tonight instead",
-            subtitle = "Tap an idea when you're ready to put the phone down.",
+            hint = "Tap an idea when you're ready to put the phone down.",
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -150,10 +160,11 @@ fun ThisWeekScreen(
         Spacer(Modifier.height(20.dp))
 
         // Section 4: Last two weeks trend
-        WeekSectionCard(
-            eyebrow = "TREND",
+        SectionCard(
+            tone = SectionTone.PROGRESS,
+            icon = Icons.Rounded.ShowChart,
             title = "Last two weeks",
-            subtitle = "This week: ${summary.currentWeekPatterns} noticed · Last week: ${summary.previousWeekPatterns} noticed",
+            hint = "This week: ${summary.currentWeekPatterns} noticed · Last week: ${summary.previousWeekPatterns} noticed",
         ) {
             val maxCount = (summary.trend.maxOfOrNull { it.patterns } ?: 0).coerceAtLeast(1)
             Row(
@@ -208,43 +219,6 @@ fun ThisWeekScreen(
                 }
             },
         )
-    }
-}
-
-@Composable
-private fun WeekSectionCard(
-    eyebrow: String,
-    title: String,
-    subtitle: String,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp)) {
-            Text(
-                text = eyebrow,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(14.dp))
-            content()
-        }
     }
 }
 

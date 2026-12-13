@@ -7,6 +7,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.ManageAccounts
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QueryStats
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -23,12 +43,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.android_client.R
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 
 private enum class SettingsDialog { GOAL, NUDGES, CHALLENGES, PRIVACY }
 
@@ -59,14 +82,17 @@ fun SettingsScreen(
 
     ClemScreen(title = "Settings", onBack = onBack) {
         SettingsToggleRow(
+            icon = Icons.Rounded.DarkMode,
             title = "Dark mode",
             description = if (darkMode) "Using warm dark colors" else "Using warm light colors",
             checked = darkMode,
             onCheckedChange = onDarkModeChange,
         )
 
-        SectionHeader("You")
+        Spacer(Modifier.height(12.dp))
+        SectionCard(SectionTone.PROGRESS, Icons.Rounded.Person, "You", "What your time is for") {
         SettingsRow(
+            icon = Icons.Rounded.Flag,
             title = "Goal",
             description = goalActivity ?: "What would you do with an extra hour?",
             onClick = {
@@ -76,46 +102,54 @@ fun SettingsScreen(
             },
         )
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Sleep and work", "Your bedtime and work hours", onOpenSchedule)
+        SettingsRow(Icons.Rounded.Bedtime, "Sleep and work", "Your bedtime and work hours", onOpenSchedule)
 
-        SectionHeader("Nudges")
-        SettingsRow("Apps to watch", "Which apps pull you in", onOpenApps)
+        }
+        Spacer(Modifier.height(12.dp))
+        SectionCard(SectionTone.WARNING, Icons.Rounded.NotificationsActive, "Nudges", "When and how I step in") {
+        SettingsRow(Icons.Rounded.Apps, "Apps to watch", "Which apps pull you in", onOpenApps)
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Nudges per day", "Up to 5 · one per app per hour") {
+        SettingsRow(Icons.Rounded.Notifications, "Nudges per day", "Up to 5 · one per app per hour") {
             activeDialog = SettingsDialog.NUDGES
         }
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Challenges", "Wait, arrows, colours, maths, memory, questions") {
+        SettingsRow(Icons.Rounded.Extension, "Challenges", "Wait, arrows, colours, maths, memory, questions") {
             activeDialog = SettingsDialog.CHALLENGES
         }
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Pause screen", "Your photo and message for a pause", onOpenPauseScreen)
+        SettingsRow(Icons.Rounded.Wallpaper, "Pause screen", "Your photo and message for a pause", onOpenPauseScreen)
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Usage access", "Lets me notice patterns", onOpenUsageAccess)
+        SettingsRow(Icons.Rounded.QueryStats, "Usage access", "Lets me notice patterns", onOpenUsageAccess)
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Pause over apps", "Let me show a pause when you need one", onOpenOverlayPermission)
+        SettingsRow(Icons.Rounded.Layers, "Pause over apps", "Let me show a pause when you need one", onOpenOverlayPermission)
 
-        SectionHeader("Privacy and data")
-        SettingsRow("Our promise", "No data selling. No targeted ads. Ever.") {
+        }
+        Spacer(Modifier.height(12.dp))
+        SectionCard(SectionTone.GOOD, Icons.Rounded.Shield, "Privacy and data", "What stays yours") {
+        SettingsRow(Icons.Rounded.VerifiedUser, "Our promise", "No data selling. No targeted ads. Ever.") {
             activeDialog = SettingsDialog.PRIVACY
         }
         Spacer(Modifier.height(8.dp))
         SettingsBadgeRow(
+            icon = Icons.Rounded.Memory,
             title = "AI coach (Premium)",
             description = "Opt-in. Messages are processed, never stored",
             badge = "Soon",
         )
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Therapist report", "Choose what to include in a PDF", onOpenReport)
+        SettingsRow(Icons.Rounded.Description, "Therapist report", "Choose what to include in a PDF", onOpenReport)
         Spacer(Modifier.height(8.dp))
-        SettingsRow("Demo mode", "Look around with sample data", onOpenDemoMode)
+        SettingsRow(Icons.Rounded.Science, "Demo mode", "Look around with sample data", onOpenDemoMode)
         if (onOpenCoachDemo != null) {
             Spacer(Modifier.height(8.dp))
-            SettingsRow("Coach demo", "Try a sample conversation and suggestion", onOpenCoachDemo)
+            SettingsRow(Icons.Rounded.Chat, "Coach demo", "Try a sample conversation and suggestion", onOpenCoachDemo)
         }
 
-        SectionHeader("Account")
-        SettingsRow("Account and devices", "Sign out, or remove a device", onOpenAccount)
+        }
+        Spacer(Modifier.height(12.dp))
+        SectionCard(SectionTone.PROGRESS, Icons.Rounded.ManageAccounts, "Account", "Sign-in and devices") {
+        SettingsRow(Icons.Rounded.AccountCircle, "Account and devices", "Sign out, or remove a device", onOpenAccount)
+        }
         Spacer(Modifier.height(16.dp))
     }
 
@@ -199,19 +233,8 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Spacer(Modifier.height(16.dp))
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
-    )
-}
-
-@Composable
 private fun SettingsToggleRow(
+    icon: ImageVector,
     title: String,
     description: String,
     checked: Boolean,
@@ -225,6 +248,7 @@ private fun SettingsToggleRow(
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
     ) {
         ListItem(
+            leadingContent = { Icon(icon, contentDescription = null) },
             headlineContent = { Text(title) },
             supportingContent = { Text(description) },
             trailingContent = { Switch(checked = checked, onCheckedChange = null) },
@@ -234,13 +258,14 @@ private fun SettingsToggleRow(
 }
 
 @Composable
-private fun SettingsBadgeRow(title: String, description: String, badge: String) {
+private fun SettingsBadgeRow(icon: ImageVector, title: String, description: String, badge: String) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
         ListItem(
+            leadingContent = { Icon(icon, contentDescription = null) },
             headlineContent = { Text(title) },
             supportingContent = { Text(description) },
             trailingContent = {
@@ -257,24 +282,25 @@ private fun SettingsBadgeRow(title: String, description: String, badge: String) 
                     )
                 }
             },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         )
     }
 }
 
 @Composable
-private fun SettingsRow(title: String, description: String, onClick: () -> Unit) {
+private fun SettingsRow(icon: ImageVector, title: String, description: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
         ListItem(
+            leadingContent = { Icon(icon, contentDescription = null) },
             headlineContent = { Text(title) },
             supportingContent = { Text(description) },
             trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         )
     }
 }

@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,6 +30,8 @@ import com.example.android_client.dashboard.BadgeKind
 import com.example.android_client.dashboard.BadgeProgress
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import com.example.android_client.ui.theme.ClemTheme
 import java.time.ZoneId
 
@@ -35,41 +42,27 @@ fun BadgesScreen(state: DashboardUiState, onOpenBadge: (BadgeId) -> Unit, onOpen
         if (state.loading) { Text("Finding your badges…"); return@ClemScreen }
         val streak = state.summary?.calmNightStreak ?: 0
         if (streak > 0) {
-            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.large) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("$streak calm ${if (streak == 1) "night" else "nights"} in a row",
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    Text("No late-night loops.", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+            SectionCard(
+                SectionTone.GOOD, Icons.Rounded.Bedtime,
+                "$streak calm ${if (streak == 1) "night" else "nights"} in a row", "No late-night loops.",
+            )
             Spacer(Modifier.height(12.dp))
         }
-        Surface(onClick = onOpenRecap, color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(20.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text("This week's recap", style = MaterialTheme.typography.titleMedium)
-                    Text("Time won back, urges skipped and your calmest day.", style = MaterialTheme.typography.bodySmall)
-                }
-            }
+        SectionCard(
+            SectionTone.PROGRESS, Icons.Rounded.CalendarMonth, "This week's recap",
+            "Time won back, urges skipped and your calmest day.", onClick = onOpenRecap,
+        )
+        Spacer(Modifier.height(12.dp))
+        SectionCard(
+            SectionTone.PROGRESS, Icons.Rounded.Stars, "Choices worth celebrating",
+            "${badges.count { it.unlocked }} of ${badges.size} discovered. No points, no perfect streaks.",
+        ) {
+        BadgeGrid(badges.filter { it.badge.kind == BadgeKind.BOUNCE }, onOpenBadge)
         }
         Spacer(Modifier.height(12.dp))
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("${badges.count { it.unlocked }} of ${badges.size} discovered",
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text("A little celebration and a little reflection. No points, no perfect streaks.",
-                    style = MaterialTheme.typography.bodyMedium)
-            }
+        SectionCard(SectionTone.WARNING, Icons.Rounded.Lightbulb, "Patterns worth noticing", "These are clues, not grades.") {
+            BadgeGrid(badges.filter { it.badge.kind == BadgeKind.REFLECTION }, onOpenBadge)
         }
-        Spacer(Modifier.height(20.dp))
-        Text("Choices worth celebrating", style = MaterialTheme.typography.titleLarge)
-        BadgeGrid(badges.filter { it.badge.kind == BadgeKind.BOUNCE }, onOpenBadge)
-        Spacer(Modifier.height(20.dp))
-        Text("Patterns worth noticing", style = MaterialTheme.typography.titleLarge)
-        Text("These are clues, not grades.", style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BadgeGrid(badges.filter { it.badge.kind == BadgeKind.REFLECTION }, onOpenBadge)
     }
 }
 
