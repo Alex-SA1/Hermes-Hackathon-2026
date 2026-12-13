@@ -282,6 +282,13 @@ private fun riskBadgeFor(classified: ClassifiedApp?): WatchRiskBadge {
     }
 }
 
+private val CURATED_SWAP_NAMES = setOf(
+    "guitar", "guitar practice", "play guitar", "reading", "read 10 pages",
+    "exercise", "drawing", "cooking", "board game", "walk", "short walk",
+    "walk around the block", "stretch", "drink water & stretch", "call someone",
+    "study", "meditation",
+)
+
 private fun buildTonightSwaps(settings: UserSettings, actions: List<ProgressAction>): List<SwapSuggestion> {
     val suggestions = mutableListOf<SwapSuggestion>()
     val seen = mutableSetOf<String>()
@@ -292,11 +299,15 @@ private fun buildTonightSwaps(settings: UserSettings, actions: List<ProgressActi
         }
     }
 
-    settings.goalActivity?.let { goal ->
+    settings.goalActivity?.trim()?.takeIf { it.lowercase() in CURATED_SWAP_NAMES }?.let { goal ->
         addUnique(goal, settings.goalSessionMinutes ?: 20)
     }
 
-    actions.filter { it.type == ProgressActionType.HABIT_SWAP && !it.activity.isNullOrBlank() }
+    actions.filter {
+        it.type == ProgressActionType.HABIT_SWAP &&
+            !it.activity.isNullOrBlank() &&
+            it.activity.trim().lowercase() in CURATED_SWAP_NAMES
+    }
         .groupBy { it.activity!!.trim().lowercase() }
         .values
         .sortedByDescending { it.size }

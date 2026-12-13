@@ -82,10 +82,24 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                                 replacedAppName = it.replacedAppName,
                             )
                         },
-                    availableAppNames = apps.sortedBy { it.appClass?.riskLevel ?: com.example.android_client.apps.RiskLevel.SAFE }
-                        .map { it.app.displayName }
-                        .distinct()
-                        .take(10),
+                    availableAppNames = run {
+                        val highest = apps.filter {
+                            val risk = it.appClass?.riskLevel
+                            risk == com.example.android_client.apps.RiskLevel.HIGH ||
+                                risk == com.example.android_client.apps.RiskLevel.MONEY
+                        }
+                        val pool = highest.ifEmpty {
+                            apps.filter {
+                                val risk = it.appClass?.riskLevel
+                                risk != null && risk != com.example.android_client.apps.RiskLevel.SAFE
+                            }
+                        }
+                        pool.sortedWith(
+                            compareBy<com.example.android_client.apps.ClassifiedApp> {
+                                it.appClass?.riskLevel ?: com.example.android_client.apps.RiskLevel.SAFE
+                            }.thenBy { it.app.displayName.lowercase() }
+                        ).map { it.app.displayName }.distinct().take(6)
+                    },
                 )
             }.onStart { emit(DashboardUiState(selectedDate = selectedDate.value)) }
         }

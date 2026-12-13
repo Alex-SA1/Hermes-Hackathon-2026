@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +76,13 @@ fun TodayScreen(
     val today = remember { LocalDate.now() }
     val selectedDate = state.selectedDate
     val isToday = selectedDate == today
+    val screenTitle = remember(selectedDate, today) {
+        when (selectedDate) {
+            today -> "Today"
+            today.minusDays(1) -> "Yesterday"
+            else -> selectedDate.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()))
+        }
+    }
     val dateLabel = remember(selectedDate) {
         selectedDate.format(DateTimeFormatter.ofPattern("EEEE, d MMM", Locale.getDefault()))
     }
@@ -89,7 +97,7 @@ fun TodayScreen(
     }
 
     ClemScreen(
-        title = "Today",
+        title = screenTitle,
         actions = {
             IconButton(onClick = { showDatePicker = true }) {
                 Icon(Icons.Rounded.CalendarMonth, contentDescription = "Pick a day")
@@ -167,11 +175,6 @@ fun TodayScreen(
                         else "Enough for ${summary.goalEquivalent ?: 0} $goal ${if (summary.goalEquivalent == 1) "session" else "sessions"}",
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                    Text(
-                        "From alternative activities you logged. No guessed screen time.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     Spacer(Modifier.height(14.dp))
                     if (goal != null) {
                         Surface(
@@ -199,12 +202,6 @@ fun TodayScreen(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(4.dp))
-                        TextButton(onClick = {
-                            goalActivity = goal
-                            goalMinutes = sessionMinutes.toString()
-                            showGoalDialog = true
-                        }) { Text("Edit goal") }
                     } else {
                         Button(onClick = {
                             goalActivity = ""
@@ -363,7 +360,19 @@ fun TodayScreen(
         val initialMillis = remember(selectedDate) {
             selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         }
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        val todayUtcMillis = remember(today) {
+            today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = initialMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis <= todayUtcMillis
+
+                override fun isSelectableYear(year: Int): Boolean =
+                    year <= today.year
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
@@ -371,7 +380,7 @@ fun TodayScreen(
                     onClick = {
                         pickerState.selectedDateMillis?.let { millis ->
                             val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                            onSelectDate(picked)
+                            onSelectDate(if (picked.isAfter(today)) today else picked)
                         }
                         showDatePicker = false
                     },

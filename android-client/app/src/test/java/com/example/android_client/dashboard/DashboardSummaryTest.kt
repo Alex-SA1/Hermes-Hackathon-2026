@@ -155,4 +155,33 @@ class DashboardSummaryTest {
         assertEquals(35, result.reclaimedMinutes)
         assertEquals(2, result.swaps)
     }
+
+    @Test
+    fun `tonight swap ideas exclude arbitrary user-entered activities like gambling`() {
+        val customHarmful = ProgressAction(
+            type = ProgressActionType.HABIT_SWAP,
+            occurredAt = today.atTime(20, 0).atZone(zone).toInstant(),
+            activity = "Gambling",
+            minutes = 20,
+        )
+        val curated = ProgressAction(
+            type = ProgressActionType.HABIT_SWAP,
+            occurredAt = today.atTime(18, 0).atZone(zone).toInstant(),
+            activity = "Drawing",
+            minutes = 30,
+        )
+
+        val result = summarizeDashboard(
+            events = emptyList(),
+            actions = listOf(customHarmful, customHarmful, curated),
+            checkIns = emptyList(),
+            settings = UserSettings(goalActivity = "Study", goalSessionMinutes = 20),
+            today = today,
+            zone = zone,
+        )
+
+        assertTrue(result.tonightSwaps.none { it.title.equals("Gambling", ignoreCase = true) })
+        assertTrue(result.tonightSwaps.any { it.title == "Drawing" })
+        assertEquals(3, result.tonightSwaps.size)
+    }
 }
