@@ -89,7 +89,6 @@ fun DemoModeScreen(
                 OutlinedButton(onClick = { viewModel.clearAccount(userId) }, enabled = !account.busy,
                     modifier = Modifier.fillMaxWidth()) { Text("Remove sample account data") }
             }
-            account.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
             account.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }

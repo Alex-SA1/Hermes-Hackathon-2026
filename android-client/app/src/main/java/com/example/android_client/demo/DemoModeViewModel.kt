@@ -27,7 +27,6 @@ data class AccountDemoUiState(
     val loading: Boolean = true,
     val busy: Boolean = false,
     val seeded: Boolean = false,
-    val message: String? = null,
     val error: String? = null,
 )
 
@@ -73,13 +72,10 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun seedAccount(userId: String) = runAccount(userId) { seeder ->
-        if (seeder.seed()) "Sample history added to this account." else "Sample history is already here."
-    }
+    fun seedAccount(userId: String) = runAccount(userId) { seeder -> seeder.seed() }
 
     fun clearAccount(userId: String) = runAccount(userId) { seeder ->
         seeder.clear()
-        "Sample account history removed. Your own records are still here."
     }
 
     fun showAccountNudge(userId: String, trigger: DemoTrigger, onNudge: (Nudge) -> Unit) = runAccount(userId) { seeder ->
@@ -88,18 +84,17 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
         val event = seeder.trigger(trigger)
         onNudge(Nudge(userId, event.id, event.appId, trigger.app.app.displayName,
             nudgeTitle(event, trigger.app.app.displayName)))
-        "${trigger.label} added. Allow notifications if asked, then pull down to see the nudge."
     }
 
-    private fun runAccount(userId: String, action: suspend (AccountDemoSeeder) -> String) {
+    private fun runAccount(userId: String, action: suspend (AccountDemoSeeder) -> Unit) {
         if (accountState.value.busy) return
         viewModelScope.launch {
-            accountState.value = accountState.value.copy(busy = true, message = null, error = null)
+            accountState.value = accountState.value.copy(busy = true, error = null)
             try {
                 val seeder = container.accountData(userId).demoSeed
-                val message = action(seeder)
+                action(seeder)
                 runCatching { SyncScheduler.signal(getApplication()) }
-                accountState.value = AccountDemoUiState(loading = false, seeded = seeder.isSeeded(), message = message)
+                accountState.value = AccountDemoUiState(loading = false, seeded = seeder.isSeeded())
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
