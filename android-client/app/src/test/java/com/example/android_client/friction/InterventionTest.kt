@@ -112,12 +112,14 @@ class InterventionTest {
     }
 
     @Test
-    fun demoModeCarriesTheWarningLevelToTheNextApp() {
+    fun onlyAppHoppingCarriesTheWarningLevelToTheNextApp() {
         val now = java.time.Instant.parse("2026-12-13T10:00:00Z")
         val opened = Intervention.start("1", "ANDROID:one", "One").dismiss(now)
         val real = opened.onPattern("2", "ANDROID:two", "Two", now)
         assertEquals(Intervention.Stage.INTENTION, real.stage)
-        val demo = opened.onPattern("2", "ANDROID:two", "Two", now, demo = true)
+        val trigger = opened.onPattern("2", "ANDROID:two", "Two", now, demo = true)
+        assertEquals(Intervention.Stage.INTENTION, trigger.stage)
+        val demo = opened.onPattern("2", "ANDROID:two", "Two", now, demo = true, carryOver = true)
         assertEquals(Intervention.Stage.FIRST_WARNING, demo.stage)
         assertEquals("Two", demo.appName)
     }
