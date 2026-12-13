@@ -1,30 +1,21 @@
-# ClemenTime
+# ClemenTime 🍊⏰
 
-> Blockers stop the scroll. We find out why it started.
+**Blockers stop the scroll. We find out why it started.**
 
-An Android-first digital wellbeing app for people under 30. It spots compulsive phone use (check-and-close loops, late nights, app switching), adds friction only then, asks *why*, and shows the pattern in a dashboard, badges, a journal and a therapist report.
+ClemenTime is an Android-first digital wellbeing app for people under 30. It spots compulsive phone habits (quick check-and-close loops, late-night scrolling, app hopping), adds friction only when use looks compulsive, and asks *why* you opened the app. A dashboard, badges, a private journal and a therapist report help you fix the cause, not just block the app.
 
-**Private by design:** usage data stays on the phone. The server only does sign-in, devices and an end-to-end encrypted relay it cannot read. Built at Hermes Hackathon 2026.
+**Private by design:** your data stays on your phone. The server only handles sign-in and an end-to-end encrypted sync with the Chrome extension, so it can't read anything it passes along.
 
-| Part | Folder | Role |
-|---|---|---|
-| Android app | [`android-client/`](android-client) | Detection, friction, dashboard. Source of truth. |
-| Chrome extension | [`chrome-extension/`](chrome-extension) | Browsing tracking, sent encrypted to the phone. |
-| Backend | [`backend/`](backend) | Google sign-in, devices, encrypted relay. |
-
-## Technologies used
+## Technologies
 
 | | |
 |---|---|
 | **Languages** | Kotlin, Java 21, TypeScript, SQL |
-| **Frameworks** | Jetpack Compose + Material 3, Room, WorkManager · Spring Boot 4 (Security, WebSocket/STOMP, JPA, Flyway) · WXT + React 19 · PostgreSQL 17, Docker Compose |
-| **APIs** | Android UsageStatsManager, overlay, Keystore · Google Sign-In, Chrome Identity · Firebase Cloud Messaging · Web Crypto (ECDH, AES-GCM) · Chrome `tabs`/`idle`/`storage` |
+| **Android app** | Jetpack Compose, Material 3, Room, WorkManager, OkHttp |
+| **Backend** | Spring Boot 4 (Web, Security, WebSocket/STOMP, Data JPA), Flyway, PostgreSQL 17, Docker |
+| **Chrome extension** | WXT, React 19, Manifest V3 |
+| **APIs** | Android UsageStatsManager and Keystore, Google Sign-In, Chrome Identity, Firebase Cloud Messaging, Web Crypto (ECDH + AES-GCM) |
 
-## Run it
+## Repo
 
-1. `cp .env.example .env && docker compose up -d`
-2. `cd backend && ./mvnw spring-boot:run`
-3. `cd android-client && ./gradlew installDebug`
-4. `cd chrome-extension && npm install && npm run build`, load `.output/chrome-mv3/` unpacked
-
-More: [ARCHITECTURE.md](ARCHITECTURE.md) · [DETECTION.md](DETECTION.md) · [SYNC.md](SYNC.md) · [TECHNOLOGY-STACK.md](TECHNOLOGY-STACK.md)
+`android-client/` Android app · `backend/` sign-in and encrypted relay · `chrome-extension/` browser extension. Details in [ARCHITECTURE.md](ARCHITECTURE.md).
