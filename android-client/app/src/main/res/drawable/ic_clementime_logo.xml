@@ -1,0 +1,18 @@
+<!-- ClemenTime logo, from clementime-logo.svg: half clementine, half clock. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="200dp"
+    android:viewportWidth="200" android:viewportHeight="200">
+    <path android:fillColor="#9A3A00" android:fillAlpha="0.25" android:pathData="M7,106a93,93 0 1,0 186,0a93,93 0 1,0 -186,0z"/>
+    <path android:fillColor="#F26A00" android:strokeColor="#2A1C15" android:strokeWidth="5" android:pathData="M8,100a92,92 0 1,0 184,0a92,92 0 1,0 -184,0z"/>
+    <path android:fillColor="#FFA640" android:pathData="M100,18A82,82 0 0,0 100,182Z"/>
+    <path android:fillColor="#FFF4E8" android:pathData="M100,18A82,82 0 0,1 100,182Z"/>
+    <path android:strokeColor="#FFE3C2" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M93,87.9L63,35.9M87.9,93L35.9,63M86,100L26,100M87.9,107L35.9,137M93,112.1L63,164.1"/>
+    <path android:strokeColor="#2A1C15" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M100,23L100,33M138.5,33.3L133.5,42M166.7,61.5L158,66.5M177,100L167,100M166.7,138.5L158,133.5M138.5,166.7L133.5,158M100,177L100,167"/>
+    <path android:strokeColor="#4A3226" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M100,100L138,78M100,100L100,44"/>
+    <path android:fillColor="#4A3226" android:pathData="M91,100a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z"/>
+    <path android:fillColor="#FF8A1F" android:pathData="M96.5,100a3.5,3.5 0 1,0 7.0,0a3.5,3.5 0 1,0 -7.0,0z"/>
+    <group android:translateY="7">
+    <path android:fillColor="#5DBB63" android:pathData="M104,14C112,-4 138,-6 150,2C140,16 118,22 104,14Z"/>
+    <path android:strokeColor="#3E9A4A" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M106,13C118,8 132,4 146,3"/>
+    </group>
+</vector>

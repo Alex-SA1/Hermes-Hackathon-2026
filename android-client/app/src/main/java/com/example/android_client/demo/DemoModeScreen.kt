@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.DataUsage
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 
 @Composable
 fun DemoModeScreen(
@@ -54,24 +60,22 @@ fun DemoModeScreen(
 
 @Composable
 private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit, onAskHowAreYou: () -> Unit) {
-    Spacer(Modifier.height(24.dp))
-    Text("In the sample", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(12.dp))
+    SectionCard(SectionTone.PROGRESS, Icons.Rounded.DataUsage, "In the sample", "Two made-up weeks") {
     Text("${state.patterns} patterns", style = MaterialTheme.typography.bodyLarge)
     Text("${state.checkIns} check-ins", style = MaterialTheme.typography.bodyLarge)
     Text("${state.journalEntries} journal entries", style = MaterialTheme.typography.bodyLarge)
-    Spacer(Modifier.height(24.dp))
-    Text("Trigger a pattern", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Text("Adds it as if it had just happened.", style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Spacer(Modifier.height(8.dp))
+    }
+    Spacer(Modifier.height(12.dp))
+    SectionCard(SectionTone.WARNING, Icons.Rounded.Bolt, "Trigger a pattern", "Adds it as if it had just happened") {
     DemoTrigger.entries.forEach { trigger ->
         FilledTonalButton(onClick = { onTrigger(trigger) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text(trigger.label) }
     }
-    Spacer(Modifier.height(24.dp))
-    Text("Check-ins", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Spacer(Modifier.height(8.dp))
+    }
+    Spacer(Modifier.height(12.dp))
+    SectionCard(SectionTone.GOOD, Icons.Rounded.Favorite, "Check-ins", "A moment to ask yourself") {
     FilledTonalButton(onClick = onAskHowAreYou,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text("Ask how I am") }
+    }
 }

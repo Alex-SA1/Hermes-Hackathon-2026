@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,12 +29,14 @@ import com.example.android_client.dashboard.TrendDay
 import com.example.android_client.reflection.JournalEntry
 import com.example.android_client.reflection.JournalRepository
 import com.example.android_client.ui.components.ClemScreen
-import kotlinx.coroutines.launch
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /** Sunday recap: a week of counts in one place, with a shortcut into the journal. */
 @Composable
@@ -59,6 +63,7 @@ fun WeeklyRecapScreen(summary: DashboardSummary, goalActivity: String?, journal:
             RecapStat("Swaps tried", summary.swaps, Modifier.weight(1f))
         }
         Spacer(Modifier.height(16.dp))
+        SectionCard(SectionTone.PROGRESS, Icons.Rounded.Insights, "Your week in short", "What stood out") {
         calmestDay?.takeIf { it.patterns == 0 }?.let {
             Text("Calmest day: ${it.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}",
                 style = MaterialTheme.typography.bodyLarge)
@@ -71,6 +76,7 @@ fun WeeklyRecapScreen(summary: DashboardSummary, goalActivity: String?, journal:
         newBadge?.let {
             Text("New badge: ${it.badge.symbol} ${it.badge.title}", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
+        }
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

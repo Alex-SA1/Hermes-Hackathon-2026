@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -30,6 +33,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -46,23 +51,24 @@ fun ScheduleScreen(viewModel: ScheduleViewModel, onBack: () -> Unit) {
     val settings by viewModel.settings.collectAsState()
     ClemScreen(title = "Sleep and work", onBack = onBack) {
         val loaded = settings ?: return@ClemScreen
-        Text("These tell me when a late scroll or a work email is worth a nudge.",
-            style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(16.dp))
+        SectionCard(SectionTone.PROGRESS, Icons.Rounded.Bedtime, "Sleep", "A late scroll is worth a nudge") {
         TimeRow("Bedtime", loaded.bedtime, SUGGESTED_BEDTIME) { time -> viewModel.update { it.copy(bedtime = time) } }
         Spacer(Modifier.height(8.dp))
         TimeRow("Wake up", loaded.wakeTime, SUGGESTED_WAKE_TIME) { time -> viewModel.update { it.copy(wakeTime = time) } }
-        Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        SectionCard(SectionTone.GOOD, Icons.Rounded.Work, "Work", "So is a work email out of hours") {
         WorkSwitch(on = loaded.work != null) { on -> viewModel.update { it.copy(work = if (on) SUGGESTED_WORK else null) } }
         loaded.work?.let { work ->
             WorkHours(work) { change -> viewModel.update { it.copy(work = it.work?.let(change)) } }
+        }
         }
     }
 }
 
 @Composable
 fun WorkSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
         Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("I have work hours", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -103,7 +109,7 @@ private fun WorkSchedule.withDayToggled(day: DayOfWeek): WorkSchedule {
 @Composable
 fun TimeRow(title: String, time: LocalTime?, suggested: LocalTime, onPick: (LocalTime) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    Surface(onClick = { picking = true }, color = MaterialTheme.colorScheme.surfaceContainer,
+    Surface(onClick = { picking = true }, color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

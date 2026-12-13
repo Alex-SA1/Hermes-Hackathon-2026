@@ -1,9 +1,10 @@
-<!-- ClemenTime: left half a clementine, right half a clock. -->
+<!-- White silhouette of the logo, for notifications and themed icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M11,5A8.5,8.5 0 0,0 11,22Z"/>
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:pathData="M12,6A7.5,7.5 0 0,1 12,21"/>
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M13,9.5V13.5H16.5"/>
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,5C12,2.5 14.5,1.5 17,2C16.5,4.5 14.5,5.5 12,5Z"/>
+    android:viewportWidth="200" android:viewportHeight="200">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M12,104a88,88 0 1,0 176,0a88,88 0 1,0 -176,0z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M86,36A70,70 0 0,0 86,172Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M108,104L142,84M108,104L108,52"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="11" android:strokeLineCap="round" android:pathData="M152,104L164,104M108,160L108,170"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M104,16C112,-2 140,-4 156,4C146,22 120,28 104,16Z"/>
 </vector>
