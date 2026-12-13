@@ -12,9 +12,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,20 +48,30 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.ui.components.ClemScreen
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReportScreen(model: ReportViewModel, onBack: () -> Unit) {
+fun ReportScreen(model: ReportViewModel, onBack: () -> Unit, openPreview: Boolean = false) {
     val context = LocalContext.current
     val state by model.state.collectAsStateWithLifecycle()
     val preview by model.preview.collectAsStateWithLifecycle()
     val failed by model.failed.collectAsStateWithLifecycle()
     val generating by model.generating.collectAsStateWithLifecycle()
     var pickingEntries by rememberSaveable { mutableStateOf(false) }
+
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state?.period) {
+        if (openPreview && !opened && state?.period != null) {
+            opened = true
+            model.openPreview()
+        }
+    }
 
     preview?.let { file ->
         BackHandler(onBack = model::closePreview)
@@ -91,7 +107,7 @@ fun ReportScreen(model: ReportViewModel, onBack: () -> Unit) {
             return@ClemScreen
         }
         val today = LocalDate.now()
-        Text("Date range", style = MaterialTheme.typography.titleMedium)
+        SectionCard(SectionTone.PROGRESS, Icons.Rounded.DateRange, "Date range", "Which days go in") {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ReportRange.entries.forEach { range ->
                 FilterChip(
@@ -129,11 +145,9 @@ fun ReportScreen(model: ReportViewModel, onBack: () -> Unit) {
             ReportRange.ALL -> current.period?.let { Text(it.readable()) }
         }
         current.period?.let { Text("${current.patterns} patterns in this range") }
-        Text(
-            "Include in the report",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 20.dp),
-        )
+        }
+        Spacer(Modifier.height(12.dp))
+        SectionCard(SectionTone.GOOD, Icons.Rounded.Checklist, "Include in the report", "You choose what is shared") {
         val selected = current.journal.count { it.id in current.choices.journalIds }
         ReportSection.entries.forEach { section ->
             val picked = if (section == ReportSection.JOURNAL) " · $selected picked" else ""
@@ -155,6 +169,7 @@ fun ReportScreen(model: ReportViewModel, onBack: () -> Unit) {
             OutlinedButton(enabled = current.period != null, onClick = { pickingEntries = true }) {
                 Text(if (selected == 0) "Pick entries" else "Pick entries ($selected selected)")
             }
+        }
         }
         if (failed) Text("Couldn't create the PDF. Try again.", color = MaterialTheme.colorScheme.error)
         Button(

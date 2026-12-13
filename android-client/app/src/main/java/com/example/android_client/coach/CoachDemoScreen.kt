@@ -1,10 +1,14 @@
 package com.example.android_client.coach
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 
 private const val SAMPLE_BEDTIME = "11:30 PM"
 private const val SUGGESTED_BEDTIME = "11:00 PM"
@@ -40,11 +46,12 @@ fun CoachDemoScreen(onBack: () -> Unit) {
     var applied by rememberSaveable { mutableStateOf(false) }
 
     ClemScreen(title = "Coach demo", onBack = onBack) {
-        Text("Sample conversation for the presentation", style = MaterialTheme.typography.labelLarge)
-        Text(
-            "Want to reflect on your phone use or try a small change?",
-            modifier = Modifier.padding(vertical = 12.dp),
-        )
+        SectionCard(
+            SectionTone.GOOD, Icons.Rounded.Chat, "Your coach", "Sample conversation for the presentation",
+        ) {
+            Text("Want to reflect on your phone use or try a small change?")
+        }
+        Spacer(Modifier.height(12.dp))
         asked.forEach { name ->
             val prompt = DemoPrompt.valueOf(name)
             CoachMessage("You", prompt.question, fromCoach = false)

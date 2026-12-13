@@ -1,6 +1,7 @@
 package com.example.android_client.today
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -38,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -50,6 +55,9 @@ import com.example.android_client.dashboard.HobbyLogDialog
 import com.example.android_client.dashboard.StartSwapDialog
 import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
+import com.example.android_client.ui.theme.AccentOrange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -126,6 +134,8 @@ fun TodayScreen(
         },
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.ic_clementime_logo), "ClemenTime logo", Modifier.size(40.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(dateLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(greeting, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -151,7 +161,17 @@ fun TodayScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .drawBehind {
+                            drawCircle(
+                                AccentOrange.copy(alpha = HERO_BLOB_ALPHA),
+                                radius = size.width * 0.28f,
+                                center = Offset(size.width * 0.92f, size.height * 0.12f),
+                            )
+                        }
+                        .padding(20.dp),
+                ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Time reclaimed this week", style = MaterialTheme.typography.titleMedium)
@@ -269,26 +289,8 @@ fun TodayScreen(
             }
 
             Spacer(Modifier.height(16.dp))
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Compared to your usual",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "last 2 weeks",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
+            SectionCard(SectionTone.RISK, Icons.Rounded.Insights, "Compared to your usual", "Last 2 weeks") {
+                Column {
                     if (summary.highRiskTrends.isEmpty()) {
                         Text(
                             "App time comparisons will appear here once Usage Access records high-risk app sessions.",
@@ -348,9 +350,8 @@ fun TodayScreen(
             Spacer(Modifier.height(16.dp))
             dayReflectionSection()
 
-            Spacer(Modifier.height(20.dp))
-            Text("Your records", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
+            SectionCard(SectionTone.PROGRESS, Icons.Rounded.EmojiEvents, "Your records", "Your best days and weeks so far") {
             if (summary.records.isEmpty()) {
                 Text(
                     "Your first recorded moment will appear here.",
@@ -359,11 +360,7 @@ fun TodayScreen(
                 )
             } else {
                 summary.records.forEach { record ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = MaterialTheme.shapes.medium,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(record.label, style = MaterialTheme.typography.titleSmall)
@@ -383,6 +380,7 @@ fun TodayScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                 }
+            }
             }
             // Keep the bottom card clear of the floating Log a hobby button.
             Spacer(Modifier.height(88.dp))
@@ -496,6 +494,8 @@ fun TodayScreen(
         )
     }
 }
+
+private const val HERO_BLOB_ALPHA = 0.3f
 
 @Composable
 private fun MetricCard(title: String, value: Int, subtitle: String, color: Color, modifier: Modifier) {

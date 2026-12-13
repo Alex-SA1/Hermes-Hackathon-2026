@@ -1,7 +1,6 @@
 package com.example.android_client.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +14,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,10 +27,7 @@ import com.example.android_client.auth.ClementineIllustration
 @Composable
 fun WelcomeStep(onNext: () -> Unit) {
     Column {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.size(140.dp)) {
-            Box(contentAlignment = Alignment.Center) { ClementineIllustration() }
-        }
+        ClementineIllustration(140.dp)
         Spacer(Modifier.height(24.dp))
         Text("Hey, I'm Clem.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))

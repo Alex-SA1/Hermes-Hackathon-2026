@@ -21,6 +21,8 @@ enum class DemoTrigger(val label: String, val code: String, val app: DemoApp, va
     LOOP("Instagram loop", PatternCodes.CHECK_AND_CLOSE, DemoApp.INSTAGRAM, 2, """{"opens":6,"windowMinutes":20}"""),
     LONG_SCROLL("Long TikTok scroll", PatternCodes.LONG_SCROLL, DemoApp.TIKTOK, 1, """{"minutes":15}"""),
     LATE_NIGHT("Late night YouTube", PatternCodes.LATE_NIGHT, DemoApp.YOUTUBE, 2, """{"minutes":25}"""),
+    APP_HOPPING("Simulate app hopping", PatternCodes.APP_SWITCHING, DemoApp.YOUTUBE, 1,
+        """{"switches":8,"apps":3,"windowMinutes":5}"""),
 }
 
 /** A session a week ago, so the report compares the calm week with the rough one. */
@@ -53,7 +55,23 @@ class DemoMode(context: Context, private val database: ClemenTimeDatabase) {
         setEnabled(true)
     }
 
-    fun turnOff() = setEnabled(false)
+    fun turnOff() {
+        _pauseRequested.value = false
+        setEnabled(false)
+    }
+
+    private val _pauseRequested = MutableStateFlow(false)
+
+    /** Set by the demo button; the intervention service shows the pause and clears it. */
+    val pauseRequested: StateFlow<Boolean> = _pauseRequested.asStateFlow()
+
+    fun requestPause() {
+        _pauseRequested.value = true
+    }
+
+    fun pauseShown() {
+        _pauseRequested.value = false
+    }
 
     /** Records a pattern as if a rule had just detected it. */
     suspend fun trigger(trigger: DemoTrigger) = data.patternEvents.record(

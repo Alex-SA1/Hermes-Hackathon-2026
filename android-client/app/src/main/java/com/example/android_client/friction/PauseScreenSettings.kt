@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +25,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.android_client.ui.components.ClemScreen
+import com.example.android_client.ui.components.SectionCard
+import com.example.android_client.ui.components.SectionTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,8 +48,12 @@ fun PauseScreenSettings(userId: String, onBack: () -> Unit) {
         }
     }
     ClemScreen(title = "Pause screen", onBack = onBack) {
-        Text("Choose a photo and a message to see when a 15-minute pause starts. They stay on this phone.")
-        Spacer(Modifier.height(16.dp))
+        SectionCard(
+            SectionTone.PROGRESS, Icons.Rounded.Wallpaper, "Your pause screen",
+            "Shown when a 15-minute pause starts",
+        ) {
+        Text("Your photo and message stay on this phone.")
+        Spacer(Modifier.height(12.dp))
         val bitmap = remember(customization.photoPath, customization.revision) {
             customization.photoPath?.let { path ->
                 BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = 4 })
@@ -76,5 +84,6 @@ fun PauseScreenSettings(userId: String, onBack: () -> Unit) {
             error = "Saved on this phone"
         }, modifier = Modifier.fillMaxWidth()) { Text("Save message") }
         if (error.isNotBlank()) Text(error)
+        }
     }
 }

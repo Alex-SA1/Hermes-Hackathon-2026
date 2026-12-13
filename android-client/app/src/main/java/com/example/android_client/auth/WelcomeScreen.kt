@@ -1,6 +1,7 @@
 package com.example.android_client.auth
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,24 +12,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.android_client.ui.theme.AccentOrange
-import com.example.android_client.ui.theme.Clementine
+import com.example.android_client.R
 
 /** Everything before the user is in: loading, the two Google buttons, or what went wrong. */
 @Composable
@@ -44,9 +45,7 @@ fun WelcomeScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.size(208.dp)) {
-                Box(contentAlignment = Alignment.Center) { ClementineIllustration() }
-            }
+            ClementineIllustration()
             Spacer(Modifier.height(32.dp))
             Text("Hey, I'm Clem.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
@@ -93,17 +92,18 @@ private fun SignInButtons(configured: Boolean, onAuthenticate: (GoogleAuthMode) 
         style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
 }
 
+/** The logo on the mockup's soft peach shape. */
 @Composable
-fun ClementineIllustration() {
-    Canvas(Modifier.size(130.dp)) {
-        drawCircle(Clementine, radius = size.minDimension * 0.39f, center = center.copy(y = center.y + 8.dp.toPx()))
-        val leaf = Path().apply {
-            moveTo(center.x + 2.dp.toPx(), center.y - 42.dp.toPx())
-            quadraticTo(center.x + 44.dp.toPx(), center.y - 72.dp.toPx(), center.x + 47.dp.toPx(), center.y - 38.dp.toPx())
-            quadraticTo(center.x + 23.dp.toPx(), center.y - 27.dp.toPx(), center.x + 2.dp.toPx(), center.y - 42.dp.toPx())
-            close()
-        }
-        drawPath(leaf, Color(0xFF548664))
-        drawCircle(AccentOrange, radius = 7.dp.toPx(), center = center.copy(x = center.x - 18.dp.toPx(), y = center.y - 2.dp.toPx()))
+fun ClementineIllustration(side: Dp = 200.dp) {
+    Box(
+        Modifier.size(side).background(
+            BlobPeach,
+            RoundedCornerShape(topStartPercent = 40, topEndPercent = 50, bottomEndPercent = 40, bottomStartPercent = 50),
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.ic_clementime_logo), "ClemenTime logo", Modifier.size(side * 0.72f))
     }
 }
+
+private val BlobPeach = Color(0xFFFFDBCA)

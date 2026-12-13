@@ -72,6 +72,7 @@ private const val USAGE_ACCESS = "usage-access"
 private const val OVERLAY_PERMISSION = "overlay-permission"
 private const val PAUSE_SCREEN = "pause-screen"
 private const val THERAPIST_REPORT = "therapist-report"
+private const val REPORT_PREVIEW = "therapist_report_preview"
 private const val WEEKLY_RECAP = "weekly-recap"
 private const val COACH_DEMO = "coach-demo"
 
@@ -228,7 +229,8 @@ fun MainNavigation(
             composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
             composable(DEMO_MODE) {
                 DemoModeScreen(userId = userId, onBack = navController::navigateUp,
-                    onAskHowAreYou = onAskHowAreYou, onShowNudge = onShowDemoNudge)
+                    onAskHowAreYou = onAskHowAreYou, onShowNudge = onShowDemoNudge,
+                    onOpenReport = { navController.openOnce(REPORT_PREVIEW) })
             }
             composable(COACH_DEMO) {
                 CoachDemoScreen(onBack = navController::navigateUp)
@@ -237,6 +239,13 @@ fun MainNavigation(
                 ReportScreen(
                     viewModel { ReportViewModel(container, userId, File(context.cacheDir, "reports")) },
                     onBack = navController::navigateUp,
+                )
+            }
+            composable(REPORT_PREVIEW) {
+                ReportScreen(
+                    viewModel { ReportViewModel(container, userId, File(context.cacheDir, "reports")) },
+                    onBack = navController::navigateUp,
+                    openPreview = true,
                 )
             }
             composable(ACCOUNT) {

@@ -110,4 +110,24 @@ class InterventionTest {
         assertTrue(formatted.contains("Not really"))
         assertTrue(formatted.contains("Guitar"))
     }
+
+    @Test
+    fun demoModeCarriesTheWarningLevelToTheNextApp() {
+        val now = java.time.Instant.parse("2026-12-13T10:00:00Z")
+        val opened = Intervention.start("1", "ANDROID:one", "One").dismiss(now)
+        val real = opened.onPattern("2", "ANDROID:two", "Two", now)
+        assertEquals(Intervention.Stage.INTENTION, real.stage)
+        val demo = opened.onPattern("2", "ANDROID:two", "Two", now, demo = true)
+        assertEquals(Intervention.Stage.FIRST_WARNING, demo.stage)
+        assertEquals("Two", demo.appName)
+    }
+
+    @Test
+    fun onlyDemoModeShortensTheLastCountdown() {
+        val now = java.time.Instant.parse("2026-12-13T10:00:00Z")
+        val warned = Intervention.start("1", "ANDROID:one", "One").dismiss(now)
+            .onPattern("2", "ANDROID:one", "One", now).dismiss(now)
+        assertEquals(now.plusSeconds(120), warned.onPattern("3", "ANDROID:one", "One", now).deadline)
+        assertEquals(now.plusSeconds(10), warned.onPattern("3", "ANDROID:one", "One", now, demo = true).deadline)
+    }
 }
