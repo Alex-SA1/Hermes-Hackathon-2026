@@ -159,13 +159,13 @@ class MigrationTest {
         }
     }
 
-    private fun openDatabase() = Room.databaseBuilder(context, ClementineDatabase::class.java, NAME)
+    private fun openDatabase() = Room.databaseBuilder(context, ClemenTimeDatabase::class.java, NAME)
         .addMigrations(DASHBOARD_MIGRATION_3_4, BRANCH_SCHEMA_MIGRATION_5_6).build()
 
     /** Builds the database as an older version of the app left it, from the schema file we committed. */
     private fun createDatabase(version: Int): SQLiteDatabase {
         context.deleteDatabase(NAME)
-        val file = "${ClementineDatabase::class.java.name}/$version.json"
+        val file = "${ClemenTimeDatabase::class.java.name}/$version.json"
         val schema = JSONObject(instrumentation.context.assets.open(file).bufferedReader().use { it.readText() })
             .getJSONObject("database")
         val database = context.openOrCreateDatabase(NAME, Context.MODE_PRIVATE, null)

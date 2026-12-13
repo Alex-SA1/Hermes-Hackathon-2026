@@ -3,7 +3,7 @@ package com.example.android_client.demo
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.nudges.Nudge
 import com.example.android_client.nudges.nudgeTitle
 import com.example.android_client.sync.SyncScheduler
@@ -31,7 +31,7 @@ data class AccountDemoUiState(
 )
 
 class DemoModeViewModel(application: Application) : AndroidViewModel(application) {
-    private val container = (application as ClementineApplication).container
+    private val container = (application as ClemenTimeApplication).container
     private val demo = container.demoMode
     private val busy = MutableStateFlow(false)
     val accountState = MutableStateFlow(AccountDemoUiState())

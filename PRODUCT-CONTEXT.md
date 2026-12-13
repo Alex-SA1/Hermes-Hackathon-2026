@@ -200,12 +200,13 @@ The specific social interactions and sharing mechanisms are not yet defined.
 
 ## 9. Business Model
 
-### 9.1. Premium Local LLM
+### 9.1. Premium AI Coach
 
-- Offer a locally running, private large language model as a premium feature.
-- Support privacy-oriented AI functionality.
+- Offer an opt-in AI coach as the paid tier.
+- It runs on our own server with an in-house open model; no third-party AI.
+- It receives only minimal summaries. Requests are processed, never stored and never used for training.
 
-The model, execution environment, and exact premium capabilities are not yet defined.
+It is not built yet. See [master-prompt.md](master-prompt.md) section 5.
 
 ## 10. Future and Optional Features
 

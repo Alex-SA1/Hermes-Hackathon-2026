@@ -7,9 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
+import com.example.android_client.dashboard.ProgressAction
+import com.example.android_client.dashboard.ProgressActionType
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.reflection.CheckInOutcome
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,19 +35,30 @@ private fun saveAnswer(context: Context, intent: Intent, onDone: () -> Unit = {}
     val nudge = Nudge.from(intent)
     val answer = NudgeAnswer.entries.find { it.name == intent.getStringExtra(EXTRA_ANSWER) }
     if (nudge == null || answer == null) return onDone()
-    val container = (context.applicationContext as ClementineApplication).container
+    val container = (context.applicationContext as ClemenTimeApplication).container
     answerScope.launch {
         try {
-            // The same data the nudge came from: the sample one while demo mode is on.
+            val now = Instant.now()
+            val data = container.visibleData(nudge.userId).first()
             val outcome = when (answer) {
                 NudgeAnswer.WILL_STOP -> CheckInOutcome.CLOSED
                 NudgeAnswer.WAS_FINE -> CheckInOutcome.FINE
                 NudgeAnswer.JUST_BORED -> null
             }
-            container.visibleData(nudge.userId).first().checkIns.save(
+            data.checkIns.save(
                 CheckIn(promptCode = "NUDGE", patternEventId = nudge.eventId,
-                    answerText = answer.label, outcomeCode = outcome, occurredAt = Instant.now()),
+                    answerText = answer.label, outcomeCode = outcome, occurredAt = now),
             )
+            if (answer == NudgeAnswer.WILL_STOP) {
+                data.progressActions.record(
+                    ProgressAction(
+                        type = ProgressActionType.URGE_RESISTED,
+                        occurredAt = now,
+                        patternEventId = nudge.eventId,
+                    )
+                )
+            }
+            runCatching { SyncScheduler.signal(context.applicationContext) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

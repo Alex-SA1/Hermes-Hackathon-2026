@@ -102,7 +102,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(8.dp))
         SettingsBadgeRow(
             title = "AI Coach (Premium)",
-            description = "Smarter nudges, nothing leaves your phone",
+            description = "Opt-in. Messages are processed, never stored",
             badge = "Soon",
         )
         Spacer(Modifier.height(8.dp))

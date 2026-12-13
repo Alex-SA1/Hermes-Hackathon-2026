@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.example.android_client.apps.AndroidDeviceAppCatalog
 import com.example.android_client.apps.DeviceAppCatalog
-import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.ClemenTimeDatabase
 import com.example.android_client.core.database.BRANCH_SCHEMA_MIGRATION_5_6
 import com.example.android_client.core.database.DASHBOARD_MIGRATION_3_4
 import com.example.android_client.demo.DemoMode
@@ -42,6 +42,6 @@ class AppContainer(private val context: Context) {
         demoMode.enabled.map { demo -> if (demo) demoMode.accountPreferences else AccountPreferences(context, userId) }
 
     private fun openDatabase(name: String) =
-        Room.databaseBuilder(context, ClementineDatabase::class.java, name)
+        Room.databaseBuilder(context, ClemenTimeDatabase::class.java, name)
             .addMigrations(DASHBOARD_MIGRATION_3_4, BRANCH_SCHEMA_MIGRATION_5_6).build()
 }

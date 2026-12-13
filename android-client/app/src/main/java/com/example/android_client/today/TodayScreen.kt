@@ -39,12 +39,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.android_client.R
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.dashboard.HobbyLogDialog
+import com.example.android_client.dashboard.StartSwapDialog
+import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.ui.components.ClemScreen
 import java.time.Instant
 import java.time.LocalDate
@@ -61,15 +64,16 @@ fun TodayScreen(
     onOpenThisWeek: () -> Unit = {},
     onSelectDate: (LocalDate) -> Unit = {},
     onSaveGoal: (String, Int) -> Unit,
-    onSwap: (String, Int, String?) -> Unit,
+    onSwap: (String, Int, String?, () -> Unit) -> Unit,
     onClearError: () -> Unit,
     dayReflectionSection: @Composable () -> Unit = {},
 ) {
+    val context = LocalContext.current
     var showGoalDialog by rememberSaveable { mutableStateOf(false) }
     var showHobbyDialog by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    var timerActivity by rememberSaveable { mutableStateOf<String?>(null) }
-    var timerMinutes by rememberSaveable { mutableIntStateOf(20) }
+    var startSwapActivity by rememberSaveable { mutableStateOf<String?>(null) }
+    var startSwapMinutes by rememberSaveable { mutableIntStateOf(20) }
     var goalActivity by rememberSaveable { mutableStateOf("") }
     var goalMinutes by rememberSaveable { mutableStateOf("20") }
     val summary = state.summary
@@ -195,8 +199,8 @@ fun TodayScreen(
                                     Text(goal, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 }
                                 Button(onClick = {
-                                    timerActivity = goal
-                                    timerMinutes = sessionMinutes
+                                    startSwapActivity = goal
+                                    startSwapMinutes = sessionMinutes
                                 }) {
                                     Text("Start")
                                 }
@@ -434,20 +438,22 @@ fun TodayScreen(
             swapsLoggedCount = summary?.swaps ?: 0,
             onDismiss = { showHobbyDialog = false },
             onSave = { activity, minutes, replacedApp ->
-                onSwap(activity, minutes, replacedApp)
+                onSwap(activity, minutes, replacedApp) {}
                 showHobbyDialog = false
             },
         )
     }
 
-    timerActivity?.let { active ->
-        ActivityTimerDialog(
+    startSwapActivity?.let { active ->
+        StartSwapDialog(
             activity = active,
-            plannedMinutes = timerMinutes,
-            onDismiss = { timerActivity = null },
-            onFinishAndLog = { name, mins ->
-                onSwap(name, mins, null)
-                timerActivity = null
+            minutes = startSwapMinutes,
+            onCancel = { startSwapActivity = null },
+            onLogAndClose = {
+                startSwapActivity = null
+                onSwap(active, startSwapMinutes, null) {
+                    closeAppToHome(context)
+                }
             },
         )
     }

@@ -16,7 +16,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.MainActivity
 import com.example.android_client.R
 import com.example.android_client.auth.SecureSessionStore
@@ -56,7 +56,7 @@ class UsageCollectorService : Service() {
         val power = getSystemService(PowerManager::class.java)
         val access = UsageAccess(this)
         val sessionStore = SecureSessionStore(this)
-        val container = (application as ClementineApplication).container
+        val container = (application as ClemenTimeApplication).container
         var userId: String? = null
         var collector: UsageCollector? = null
 

@@ -6,6 +6,9 @@ name: Demo mode
     arguments:
       testAccount: true
 - tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Demo mode"
+    direction: DOWN
 - tapOn: "Demo mode"
 
 # Off at first, so there is nothing to trigger.
@@ -18,6 +21,14 @@ name: Demo mode
 
 # A triggered pattern shows up straight away.
 - tapOn: "Instagram loop"
+# The intention screen can open over the app for a triggered pattern.
+- runFlow:
+    when:
+      visible: "A moment to choose"
+    commands:
+      - tapOn: "Close Instagram"
+      - launchApp:
+          stopApp: false
 - assertVisible: "25 patterns"
 
 - tapOn: "Show sample data"

@@ -51,7 +51,7 @@ import com.example.android_client.sync.RelayInboxDao
     ],
 )
 @TypeConverters(Converters::class)
-abstract class ClementineDatabase : RoomDatabase() {
+abstract class ClemenTimeDatabase : RoomDatabase() {
     abstract fun apps(): AppDao
     abstract fun patternEvents(): PatternEventDao
     abstract fun checkIns(): CheckInDao

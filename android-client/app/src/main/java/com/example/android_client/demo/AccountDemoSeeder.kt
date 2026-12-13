@@ -1,14 +1,14 @@
 package com.example.android_client.demo
 
 import androidx.room.withTransaction
-import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.ClemenTimeDatabase
 import com.example.android_client.patterns.PatternEvent
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
 /** Imports removable sample history into one account database, without changing its personal settings. */
-class AccountDemoSeeder(private val database: ClementineDatabase) {
+class AccountDemoSeeder(private val database: ClemenTimeDatabase) {
     private val dao = database.accountDemo()
 
     suspend fun isSeeded(): Boolean = dao.eventCount(ACCOUNT_DEMO_RULE_VERSION) > 0

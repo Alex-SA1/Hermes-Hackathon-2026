@@ -15,6 +15,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.android_client.core.AppContainer
+import com.example.android_client.dashboard.ProgressAction
+import com.example.android_client.dashboard.ProgressActionType
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -33,6 +36,9 @@ private const val LAST_ASKED = "how_are_you"
  */
 internal fun shouldAskHowAreYou(lastAsked: LocalDate?, checkInDays: List<LocalDate>, today: LocalDate) =
     lastAsked != today && checkInDays.isNotEmpty() && today !in checkInDays
+
+internal fun shouldRecordUrgeResisted(outcomeCode: String?): Boolean =
+    outcomeCode == CheckInOutcome.CLOSED
 
 /** Shows the quick check-in sheet and the "how are you?" dialog on top of the app. */
 @Composable
@@ -65,7 +71,18 @@ fun CheckInHost(
     fun save(checkIn: CheckIn) {
         scope.launch {
             try {
-                container.visibleData(userId).first().checkIns.save(checkIn)
+                val data = container.visibleData(userId).first()
+                data.checkIns.save(checkIn)
+                if (shouldRecordUrgeResisted(checkIn.outcomeCode)) {
+                    data.progressActions.record(
+                        ProgressAction(
+                            type = ProgressActionType.URGE_RESISTED,
+                            occurredAt = checkIn.occurredAt,
+                            patternEventId = checkIn.patternEventId,
+                        )
+                    )
+                }
+                runCatching { SyncScheduler.signal(context.applicationContext) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
