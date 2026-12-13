@@ -9,7 +9,7 @@ import com.example.android_client.apps.AppPlatform
 import com.example.android_client.apps.ClassificationSource
 import com.example.android_client.apps.RiskLevel
 import com.example.android_client.apps.TrackedApp
-import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.ClemenTimeDatabase
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.reflection.JournalEntry
@@ -34,7 +34,7 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class AccountDataTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var database: ClementineDatabase
+    private lateinit var database: ClemenTimeDatabase
     private lateinit var data: AccountData
 
     private val instagram = TrackedApp(AppPlatform.ANDROID, "com.instagram.android", "Instagram")
@@ -42,7 +42,7 @@ class AccountDataTest {
 
     @Before
     fun openDatabase() {
-        database = Room.inMemoryDatabaseBuilder(context, ClementineDatabase::class.java).build()
+        database = Room.inMemoryDatabaseBuilder(context, ClemenTimeDatabase::class.java).build()
         data = AccountData(database)
     }
 

@@ -9,7 +9,7 @@ import com.example.android_client.apps.RiskLevel
 import com.example.android_client.apps.TrackedApp
 import com.example.android_client.apps.defaultClassOf
 import com.example.android_client.core.AccountData
-import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.ClemenTimeDatabase
 import com.example.android_client.detection.PhoneEvent.Locked
 import com.example.android_client.detection.PhoneEvent.ScreenOpened
 import kotlinx.coroutines.flow.first
@@ -29,12 +29,12 @@ class UsageCollectorTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val start: Instant = Instant.parse("2026-12-12T12:00:00Z")
     private val phone = mutableListOf<PhoneEvent>()
-    private lateinit var database: ClementineDatabase
+    private lateinit var database: ClemenTimeDatabase
     private lateinit var data: AccountData
 
     @Before
     fun open() {
-        database = Room.inMemoryDatabaseBuilder(context, ClementineDatabase::class.java).build()
+        database = Room.inMemoryDatabaseBuilder(context, ClemenTimeDatabase::class.java).build()
         data = AccountData(database)
     }
 

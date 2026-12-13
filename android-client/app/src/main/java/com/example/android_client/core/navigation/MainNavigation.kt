@@ -29,7 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.android_client.dashboard.BadgeId
 import com.example.android_client.dashboard.DashboardViewModel
 import com.example.android_client.badges.BadgeDetailScreen
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.apps.AppClassesScreen
 import com.example.android_client.apps.AppClassesViewModel
 import com.example.android_client.auth.AccountScreen
@@ -90,7 +90,7 @@ fun MainNavigation(
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
     val context = LocalContext.current
-    val container = (context.applicationContext as ClementineApplication).container
+    val container = (context.applicationContext as ClemenTimeApplication).container
     val userId = session.user.id
     val currentTab = TopLevelDestination.entries.find { it.route == entry?.destination?.route }
     val source = remember(container, userId) { container.visibleData(userId) }

@@ -32,7 +32,7 @@ flowchart LR
 
 ### Android
 
-`MainActivity` chooses between the welcome screen and the signed-in navigation. `ClementineApplication` creates the hand-written `AppContainer`. The container opens one Room file per user (`clementine-<user-id>.db`) and exposes the repositories for that account through `AccountData`. Each feature has its own package, such as `detection`, `patterns`, `dashboard`, `reflection`, `settings`, `auth`, `device` and `sync`.
+`MainActivity` chooses between the welcome screen and the signed-in navigation. `ClemenTimeApplication` creates the hand-written `AppContainer`. The container opens one Room file per user (`clementine-<user-id>.db`) and exposes the repositories for that account through `AccountData`. Each feature has its own package, such as `detection`, `patterns`, `dashboard`, `reflection`, `settings`, `auth`, `device` and `sync`.
 
 The usual path is **Compose screen → ViewModel/state → repository → Room DAO → SQLite**. Room `Flow`s emit changes, so observing screens update automatically. Some smaller screens, notably Journal and Swaps, collect their repositories and save from a composable coroutine directly; that is how the current code works. `SessionViewModel` owns sign-in, device actions and sync startup. `DashboardViewModel` combines local repository flows into a screen state; the calculations in `DashboardSummary.kt` are plain Kotlin.
 

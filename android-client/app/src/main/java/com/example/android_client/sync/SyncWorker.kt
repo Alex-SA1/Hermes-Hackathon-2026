@@ -12,7 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.WorkManager
 import com.example.android_client.auth.SecureSessionStore
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.dashboard.sync.ActionReceiptSender
 import com.example.android_client.dashboard.sync.ProgressActionInboxHandler
 import com.example.android_client.reflection.sync.ReflectionInboxHandler
@@ -31,7 +31,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val deviceId = session.readDeviceId()
         return try {
             if (deviceId != null) {
-                val account = (applicationContext as ClementineApplication).container.accountData(userId)
+                val account = (applicationContext as ClemenTimeApplication).container.accountData(userId)
                 val inbox = account.relayInbox
                 val relay = RelayApi()
                 val keys = RelayKeys(applicationContext)

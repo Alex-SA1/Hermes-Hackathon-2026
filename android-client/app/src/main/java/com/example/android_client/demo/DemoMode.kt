@@ -3,7 +3,7 @@ package com.example.android_client.demo
 import android.content.Context
 import com.example.android_client.core.AccountData
 import com.example.android_client.core.AccountPreferences
-import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.ClemenTimeDatabase
 import com.example.android_client.patterns.PatternCodes
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.report.LAST_SESSION
@@ -27,7 +27,7 @@ enum class DemoTrigger(val label: String, val code: String, val app: DemoApp, va
 private const val DAYS_SINCE_DEMO_SESSION = 6L
 
 /** Sample data for showing the app. It has its own database file, so the user's real data is never touched. */
-class DemoMode(context: Context, private val database: ClementineDatabase) {
+class DemoMode(context: Context, private val database: ClemenTimeDatabase) {
     private val preferences = context.getSharedPreferences("demo_mode", Context.MODE_PRIVATE)
     private val _enabled = MutableStateFlow(preferences.getBoolean("enabled", false))
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()

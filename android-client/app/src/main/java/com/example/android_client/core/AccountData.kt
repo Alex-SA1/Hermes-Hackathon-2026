@@ -2,7 +2,7 @@ package com.example.android_client.core
 
 import com.example.android_client.apps.AppRepository
 import com.example.android_client.apps.RoomAppRepository
-import com.example.android_client.core.database.ClementineDatabase
+import com.example.android_client.core.database.ClemenTimeDatabase
 import com.example.android_client.dashboard.ProgressActionRepository
 import com.example.android_client.dashboard.RoomProgressActionRepository
 import com.example.android_client.dashboard.TimedSwapHistory
@@ -19,7 +19,7 @@ import com.example.android_client.settings.SettingsRepository
 import com.example.android_client.swaps.SwapCompletions
 
 /** Everything stored for one signed-in account. */
-class AccountData(database: ClementineDatabase) {
+class AccountData(database: ClemenTimeDatabase) {
     val relayInbox = database.relayInbox()
     val apps: AppRepository = RoomAppRepository(database.apps())
     val patternEvents: PatternEventRepository = RoomPatternEventRepository(database.patternEvents())

@@ -68,7 +68,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.ui.theme.AccentOrange
 import com.example.android_client.ui.theme.ClemTheme
 import com.example.android_client.ui.theme.PauseBackground
@@ -121,7 +121,7 @@ class InterventionOverlay(
         composeView.setViewTreeViewModelStoreOwner(owner)
         composeView.setViewTreeSavedStateRegistryOwner(owner)
         composeView.setContent {
-            val darkMode by (appContext.applicationContext as ClementineApplication)
+            val darkMode by (appContext.applicationContext as ClemenTimeApplication)
                 .container.themePreferences.darkMode.collectAsState()
             ClemTheme(darkTheme = darkMode) {
                 state.value?.let {

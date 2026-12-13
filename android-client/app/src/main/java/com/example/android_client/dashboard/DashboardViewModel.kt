@@ -3,7 +3,7 @@ package com.example.android_client.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.android_client.ClementineApplication
+import com.example.android_client.ClemenTimeApplication
 import com.example.android_client.patterns.PatternEvent
 import com.example.android_client.reflection.CheckIn
 import com.example.android_client.settings.UserSettings
@@ -48,7 +48,7 @@ private data class DashboardInputs(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
-    private val container = (application as ClementineApplication).container
+    private val container = (application as ClemenTimeApplication).container
     private val userId = MutableStateFlow<String?>(null)
     private val selectedDate = MutableStateFlow(LocalDate.now())
     private val error = MutableStateFlow<String?>(null)
