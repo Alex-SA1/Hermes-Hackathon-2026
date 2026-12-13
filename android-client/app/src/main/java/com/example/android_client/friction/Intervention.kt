@@ -37,13 +37,18 @@ data class Intervention(
         appName: String,
         now: Instant,
         categoryCode: String = this.categoryCode,
+        demo: Boolean = false,
     ): Intervention {
         // A batch of detector rules must never skip the user's chance to read and dismiss a step.
         if (eventId == lastEventId || visible || stage == Stage.PAUSE || stage == Stage.FINAL_WARNING ||
             stage == Stage.WAITING || stage == Stage.CHALLENGE) return this
-        if (appId != this.appId) return start(eventId, appId, appName, categoryCode)
+        // In demo mode the warning level follows the user to the next app.
+        if (appId != this.appId && !demo) return start(eventId, appId, appName, categoryCode)
+        val here = if (appId == this.appId) this
+            else copy(appId = appId, appName = appName, categoryCode = categoryCode)
+        val countdown = if (demo) DEMO_WARNING_DURATION else FINAL_WARNING_DURATION
         return when (stage) {
-            Stage.INTENTION -> copy(
+            Stage.INTENTION -> here.copy(
                 stage = Stage.FIRST_WARNING,
                 lastEventId = eventId,
                 visible = true,
@@ -51,16 +56,24 @@ data class Intervention(
                 isReminder = false,
                 loopCount = maxOf(loopCount + 1, 3).coerceAtMost(maxLoops),
             )
-            Stage.FIRST_WARNING -> copy(
+            Stage.FIRST_WARNING -> here.copy(
                 stage = Stage.FINAL_WARNING,
                 lastEventId = eventId,
                 visible = true,
-                deadline = now.plus(FINAL_WARNING_DURATION),
+                deadline = now.plus(countdown),
                 loopCount = maxOf(loopCount + 1, 4).coerceAtMost(maxLoops),
             )
-            else -> this
+            else -> here
         }
     }
+
+    /** Demo only: straight to the pause, without the steps before it. */
+    fun pauseNow(now: Instant) = copy(
+        stage = Stage.PAUSE,
+        visible = true,
+        deadline = now.plus(PAUSE_DURATION),
+        loopCount = maxLoops,
+    )
 
     fun beginWaiting(now: Instant, minutes: Int, openingNumber: Int, challenge: Int): Intervention {
         require(stage == Stage.INTENTION && !isReminder)
@@ -115,6 +128,7 @@ data class Intervention(
     companion object {
         const val DEFAULT_MAX_LOOPS = 5
         val FINAL_WARNING_DURATION: Duration = Duration.ofMinutes(2)
+        val DEMO_WARNING_DURATION: Duration = Duration.ofSeconds(10)
         val PAUSE_DURATION: Duration = Duration.ofMinutes(15)
 
         fun start(eventId: String, appId: String, appName: String, categoryCode: String = AppCategories.OTHER) =

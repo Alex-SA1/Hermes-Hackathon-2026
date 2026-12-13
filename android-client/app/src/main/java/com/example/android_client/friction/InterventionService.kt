@@ -23,11 +23,14 @@ import com.example.android_client.core.AccountData
 import com.example.android_client.core.AppContainer
 import com.example.android_client.dashboard.ProgressAction
 import com.example.android_client.dashboard.ProgressActionType
+import com.example.android_client.demo.DemoApp
 import com.example.android_client.detection.AndroidUsageEventSource
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.buildVisits
 import com.example.android_client.reflection.JournalEntry
 import com.example.android_client.sync.SyncScheduler
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,8 +41,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.LocalDate
 
 /** Reads saved patterns; detection remains the only writer of real PatternEvents. */
 class InterventionService : Service() {
@@ -90,7 +91,18 @@ class InterventionService : Service() {
         val data = container.accountData(userId)
         scope.launch { watchEvents(container, data) }
         scope.launch { tick(data, container) }
+        scope.launch { watchDemoPause(container) }
         return START_STICKY
+    }
+
+    private suspend fun watchDemoPause(container: AppContainer) {
+        container.demoMode.pauseRequested.collect { requested ->
+            if (!requested || !container.demoMode.enabled.value) return@collect
+            val app = DemoApp.INSTAGRAM.app
+            intervention = Intervention.start("", app.id, app.displayName).pauseNow(Instant.now())
+            changed()
+            container.demoMode.pauseShown()
+        }
     }
 
     private suspend fun watchEvents(container: AppContainer, realData: AccountData) {
@@ -113,7 +125,7 @@ class InterventionService : Service() {
                     val category = classified?.appClass?.categoryCode
                         ?: CategoryPrompts.fallbackCategory(event.appId)
                     refreshSwapSuggestion(data, category)
-                    intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now(), category)
+                    intervention = (intervention?.onPattern(event.id, event.appId, name, Instant.now(), category, demo)
                         ?: Intervention.start(event.id, event.appId, name, category))
                     changed(notify = true)
                 }
@@ -189,9 +201,11 @@ class InterventionService : Service() {
             "A pattern is building in ${current.appName}",
             "Loop ${current.loopCount} of ${current.maxLoops}. Continuing may lead to a pause.",
         )
+        val demo = (application as ClemenTimeApplication).container.demoMode.enabled.value
+        val countdown = if (demo) "10 seconds" else "2 minutes"
         if (notify && current?.stage == Intervention.Stage.FINAL_WARNING) warn(
             "One last heads-up for ${current.appName}",
-            "Loop ${current.loopCount} of ${current.maxLoops}. A 15-minute pause follows in 2 minutes.",
+            "Loop ${current.loopCount} of ${current.maxLoops}. A 15-minute pause follows in $countdown.",
         )
     }
 

@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.DataUsage
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -39,6 +42,7 @@ fun DemoModeScreen(
     onBack: () -> Unit,
     onAskHowAreYou: () -> Unit,
     onShowNudge: (Nudge) -> Unit,
+    onOpenReport: () -> Unit,
     viewModel: DemoModeViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -62,11 +66,11 @@ fun DemoModeScreen(
                 Switch(checked = state.enabled, onCheckedChange = null, enabled = !state.busy)
             }
         }
-        if (state.enabled) DemoControls(state, viewModel::trigger, onAskHowAreYou)
+        if (state.enabled) DemoControls(state, viewModel::trigger, viewModel::simulatePause, onOpenReport, onAskHowAreYou)
         if (BuildConfig.DEBUG) {
-            Spacer(Modifier.height(24.dp))
-            Text("This account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("Add clearly marked sample history to this signed-in account. Your own records and settings stay untouched.",
+            Spacer(Modifier.height(12.dp))
+            SectionCard(SectionTone.GOOD, Icons.Rounded.AccountCircle, "This account", "Marked sample history") {
+            Text("Your own records and settings stay untouched.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             FilledTonalButton(
@@ -96,12 +100,20 @@ fun DemoModeScreen(
             OutlinedButton(onClick = { viewModel.clearAccount(userId) }, enabled = !account.busy,
                 modifier = Modifier.fillMaxWidth()) { Text("Remove sample account data") }
             account.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
         }
     }
 }
 
 @Composable
-private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit, onAskHowAreYou: () -> Unit) {
+private fun DemoControls(
+    state: DemoUiState,
+    onTrigger: (DemoTrigger) -> Unit,
+    onSimulatePause: () -> Boolean,
+    onOpenReport: () -> Unit,
+    onAskHowAreYou: () -> Unit,
+) {
+    var overlayMissing by remember { mutableStateOf(false) }
     Spacer(Modifier.height(12.dp))
     SectionCard(SectionTone.PROGRESS, Icons.Rounded.DataUsage, "In the sample", "Two made-up weeks") {
     Text("${state.patterns} patterns", style = MaterialTheme.typography.bodyLarge)
@@ -109,15 +121,16 @@ private fun DemoControls(state: DemoUiState, onTrigger: (DemoTrigger) -> Unit, o
     Text("${state.journalEntries} journal entries", style = MaterialTheme.typography.bodyLarge)
     }
     Spacer(Modifier.height(12.dp))
-    SectionCard(SectionTone.WARNING, Icons.Rounded.Bolt, "Trigger a pattern", "Adds it as if it had just happened") {
-    DemoTrigger.entries.forEach { trigger ->
-        FilledTonalButton(onClick = { onTrigger(trigger) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text(trigger.label) }
-    }
-    }
-    Spacer(Modifier.height(12.dp))
-    SectionCard(SectionTone.GOOD, Icons.Rounded.Favorite, "Check-ins", "A moment to ask yourself") {
-    FilledTonalButton(onClick = onAskHowAreYou,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) { Text("Ask how I am") }
+    SectionCard(SectionTone.WARNING, Icons.Rounded.Bolt, "Demo mode", "Adds it as if it had just happened") {
+        val button = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)
+        DemoTrigger.entries.forEach { trigger ->
+            FilledTonalButton(onClick = { onTrigger(trigger) }, modifier = button) { Text(trigger.label) }
+        }
+        FilledTonalButton(onClick = { overlayMissing = !onSimulatePause() }, modifier = button) {
+            Text("Simulate 15-min pause")
+        }
+        FilledTonalButton(onClick = onOpenReport, modifier = button) { Text("Open therapist report") }
+        FilledTonalButton(onClick = onAskHowAreYou, modifier = button) { Text("Ask how I am") }
+        if (overlayMissing) Text("Allow Pause over apps in Settings first.", color = MaterialTheme.colorScheme.error)
     }
 }
