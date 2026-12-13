@@ -125,7 +125,7 @@ The five-loop sequence is an illustrated example, not a universal detection thre
 ### 4.8 Journal
 
 - Reflection history: title, search and calendar actions; tabs Check-ins, Journal, Private notes. Mint pattern insight card with actionable suggestion. Chronological groups (Tonight, Yesterday, dates), app icon/name, time, reason/note, mood, context and outcome (closed it, waited then kept going, marked as fine).
-- Daily journal: date header, Done action, five overall mood choices, one gentle prompt card, multiline free-text editor. Keep private switch enabled by default; clearly explain that private entries are never included in therapist reports.
+- Daily journal: date header, Done action, five overall mood choices, one gentle prompt card, multiline free-text editor. New entries are private by default and private entries are never included in therapist reports.
 - Private notes must remain distinct from shareable entries. Search and date filtering must respect the same privacy boundaries as the journal itself.
 
 ### 4.9 Badges and recaps
