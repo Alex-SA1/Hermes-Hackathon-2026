@@ -76,6 +76,9 @@ data class Intervention(
         loopCount = maxLoops,
     )
 
+    /** Demo only: straight to a challenge. */
+    fun challengeNow(challenge: Int) = copy(stage = Stage.CHALLENGE, visible = true, deadline = null, challengeIndex = challenge)
+
     fun beginWaiting(now: Instant, minutes: Int, openingNumber: Int, challenge: Int): Intervention {
         require(stage == Stage.INTENTION && !isReminder)
         require(minutes in listOf(5, 10, 15) && openingNumber > 0)

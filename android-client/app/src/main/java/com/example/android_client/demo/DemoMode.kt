@@ -57,6 +57,7 @@ class DemoMode(context: Context, private val database: ClemenTimeDatabase) {
 
     fun turnOff() {
         _pauseRequested.value = false
+        _challengeRequested.value = false
         setEnabled(false)
     }
 
@@ -71,6 +72,19 @@ class DemoMode(context: Context, private val database: ClemenTimeDatabase) {
 
     fun pauseShown() {
         _pauseRequested.value = false
+    }
+
+    private val _challengeRequested = MutableStateFlow(false)
+
+    /** The same, for a challenge without the gate and the breathing wait before it. */
+    val challengeRequested: StateFlow<Boolean> = _challengeRequested.asStateFlow()
+
+    fun requestChallenge() {
+        _challengeRequested.value = true
+    }
+
+    fun challengeShown() {
+        _challengeRequested.value = false
     }
 
     /** Records a pattern as if a rule had just detected it. */
