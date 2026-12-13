@@ -5,6 +5,7 @@ import { createProgressAction, flushProgressActions } from '../lib/actions/queue
 import { createReflection, flushReflections } from '../lib/reflection/queue';
 import { chooseNudge, chooseNudgeNotification, dismissNudgeNotification,
   openNudgeNotification, reconcileNudgeNotifications, retryNudgeResponses } from '../lib/nudges/queue';
+import { triggerDemoPattern } from '../lib/demo/queue';
 
 export default defineBackground(() => {
   const report = (stage: string) => (error: unknown) => {
@@ -51,6 +52,8 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener(message => {
     if (message && typeof message === 'object' && 'type' in message && message.type === 'dashboard-sync') {
       void receiveRelay().catch(report('popup-receive'));
+      void flushReflections().catch(report('popup-reflections'));
+      void flushRelayOutbox().catch(report('popup-relay'));
     }
     if (message && typeof message === 'object' && 'type' in message && message.type === 'progress-action') {
       return createProgressAction('action' in message ? message.action : null)
@@ -62,6 +65,11 @@ export default defineBackground(() => {
         .then(id => ({ ok: true, id }), error => ({ ok: false,
           error: error instanceof Error ? error.message : 'Could not save this reflection' }));
     }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'reflection-retry') {
+      return flushReflections().then(() => flushRelayOutbox())
+        .then(() => ({ ok: true }), error => ({ ok: false,
+          error: error instanceof Error ? error.message : 'Could not send your saved reflections' }));
+    }
     if (message && typeof message === 'object' && 'type' in message && message.type === 'nudge-choice') {
       const eventId = 'eventId' in message ? message.eventId : null;
       const choice = 'choice' in message ? message.choice : null;
@@ -69,6 +77,13 @@ export default defineBackground(() => {
         return Promise.resolve({ ok: false, error: 'Invalid pause choice' });
       return chooseNudge(eventId, choice).then(() => ({ ok: true }), error => ({ ok: false,
         error: error instanceof Error ? error.message : 'Could not save your choice' }));
+    }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'demo-trigger') {
+      const trigger = 'trigger' in message ? message.trigger : null;
+      if (trigger !== 'LONG_BROWSE' && trigger !== 'BROWSER_SWITCHING')
+        return Promise.resolve({ ok: false, error: 'Invalid demo trigger' });
+      return triggerDemoPattern(trigger).then(result => ({ ok: true, ...result }), error => ({ ok: false,
+        error: error instanceof Error ? error.message : 'Could not queue the demo pattern' }));
     }
   });
 });

@@ -64,7 +64,7 @@ export default function QuickActions({ accountId, goalActivity }: { accountId: s
       <li key={action.id}><span>{action.actionType === 'URGE_RESISTED' ? 'Urge resisted'
         : `${action.activity} · ${action.minutes} min`}</span>
         <small>{action.stage === 'CONFIRMED' ? 'Confirmed by phone'
-          : action.stage === 'AWAITING_PHONE' ? 'Waiting for phone' : 'Waiting to send'}</small></li>)}</ul>}
-    <p className="action-note">Dashboard figures update after Android confirms and sends a new summary.</p>
+          : action.stage === 'AWAITING_PHONE' ? 'Queued for Android sync' : 'Waiting to send'}</small></li>)}</ul>}
+    <p className="action-note">Open Today on Android and tap Sync now. Android records each choice, then sends a confirmed summary here.</p>
   </section>;
 }

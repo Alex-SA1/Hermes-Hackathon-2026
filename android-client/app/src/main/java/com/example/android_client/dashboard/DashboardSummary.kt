@@ -267,6 +267,8 @@ private fun formatPatternInsight(code: String, count: Int, days: Int): String {
         PatternCodes.WORK_AFTER_HOURS -> "After work hours · $days $dayWord"
         PatternCodes.MONEY_APP -> "Money check · $count $timeWord"
         PatternCodes.APP_SWITCHING -> "Fast switching · $count $timeWord"
+        PatternCodes.LONG_BROWSE -> "Long browser visit · $count $timeWord"
+        PatternCodes.BROWSER_SWITCHING -> "Fast site switching · $count $timeWord"
         else -> "$count $timeWord across $days $dayWord"
     }
 }

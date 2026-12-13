@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -21,15 +23,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.android_client.BuildConfig
+import com.example.android_client.nudges.Nudge
 import com.example.android_client.ui.components.ClemScreen
 
 @Composable
 fun DemoModeScreen(
+    userId: String,
     onBack: () -> Unit,
     onAskHowAreYou: () -> Unit,
+    onShowNudge: (Nudge) -> Unit,
     viewModel: DemoModeViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val account by viewModel.accountState.collectAsState()
+    LaunchedEffect(userId) { viewModel.bindAccount(userId) }
     ClemScreen(title = "Demo mode", onBack = onBack) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
             Row(
@@ -49,6 +57,40 @@ fun DemoModeScreen(
             }
         }
         if (state.enabled) DemoControls(state, viewModel::trigger, onAskHowAreYou)
+        if (BuildConfig.DEBUG) {
+            Spacer(Modifier.height(24.dp))
+            Text("This account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Add clearly marked sample history to this signed-in account. Your own records and settings stay untouched.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            FilledTonalButton(
+                onClick = { viewModel.showAccountNudge(userId, DemoTrigger.LOOP, onShowNudge) },
+                enabled = !account.loading && !account.busy,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) { Text("Show Instagram nudge") }
+            Text("One tap adds sample history, switches to this account, and shows the notification.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            FilledTonalButton(
+                onClick = { viewModel.seedAccount(userId) },
+                enabled = !account.loading && !account.busy && !account.seeded,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (account.seeded) "Sample history added" else "Populate this account") }
+            if (account.seeded) {
+                Spacer(Modifier.height(16.dp))
+                Text("More demo nudges", style = MaterialTheme.typography.titleMedium)
+                DemoTrigger.entries.filterNot { it == DemoTrigger.LOOP }.forEach { trigger ->
+                    FilledTonalButton(onClick = { viewModel.showAccountNudge(userId, trigger, onShowNudge) },
+                        enabled = !account.busy,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(48.dp)) {
+                        Text(trigger.label)
+                    }
+                }
+            }
+            OutlinedButton(onClick = { viewModel.clearAccount(userId) }, enabled = !account.busy,
+                modifier = Modifier.fillMaxWidth()) { Text("Remove sample account data") }
+            account.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
     }
 }
 

@@ -4,6 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.ClemenTimeApplication
+import com.example.android_client.nudges.Nudge
+import com.example.android_client.nudges.nudgeTitle
+import com.example.android_client.sync.SyncScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -19,9 +23,18 @@ data class DemoUiState(
     val journalEntries: Int = 0,
 )
 
+data class AccountDemoUiState(
+    val loading: Boolean = true,
+    val busy: Boolean = false,
+    val seeded: Boolean = false,
+    val error: String? = null,
+)
+
 class DemoModeViewModel(application: Application) : AndroidViewModel(application) {
-    private val demo = (application as ClemenTimeApplication).container.demoMode
+    private val container = (application as ClemenTimeApplication).container
+    private val demo = container.demoMode
     private val busy = MutableStateFlow(false)
+    val accountState = MutableStateFlow(AccountDemoUiState())
 
     val state = combine(
         demo.enabled,
@@ -44,6 +57,52 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
 
     fun trigger(trigger: DemoTrigger) {
         viewModelScope.launch { demo.trigger(trigger) }
+    }
+
+    fun bindAccount(userId: String) {
+        viewModelScope.launch {
+            try {
+                accountState.value = AccountDemoUiState(seeded = container.accountData(userId).demoSeed.isSeeded(),
+                    loading = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                accountState.value = AccountDemoUiState(loading = false, error = "Could not read account demo data.")
+            }
+        }
+    }
+
+    fun seedAccount(userId: String) = runAccount(userId) { seeder -> seeder.seed() }
+
+    fun clearAccount(userId: String) = runAccount(userId) { seeder ->
+        seeder.clear()
+    }
+
+    fun showAccountNudge(userId: String, trigger: DemoTrigger, onNudge: (Nudge) -> Unit) = runAccount(userId) { seeder ->
+        seeder.seed()
+        demo.turnOff()
+        val event = seeder.trigger(trigger)
+        onNudge(Nudge(userId, event.id, event.appId, trigger.app.app.displayName,
+            nudgeTitle(event, trigger.app.app.displayName)))
+    }
+
+    private fun runAccount(userId: String, action: suspend (AccountDemoSeeder) -> Unit) {
+        if (accountState.value.busy) return
+        viewModelScope.launch {
+            accountState.value = accountState.value.copy(busy = true, error = null)
+            try {
+                val seeder = container.accountData(userId).demoSeed
+                action(seeder)
+                runCatching { SyncScheduler.signal(getApplication()) }
+                accountState.value = AccountDemoUiState(loading = false, seeded = seeder.isSeeded())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                accountState.value = accountState.value.copy(loading = false, error = error.message ?: "Demo action failed.")
+            } finally {
+                accountState.value = accountState.value.copy(busy = false)
+            }
+        }
     }
 
     private companion object {

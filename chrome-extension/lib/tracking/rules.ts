@@ -20,7 +20,7 @@ export type BrowserPatternEvent = {
   patternCode: 'LONG_BROWSE' | 'BROWSER_SWITCHING';
   occurredAt: string;
   severity: 1 | 2;
-  ruleVersion: 'chrome-1';
+  ruleVersion: 'chrome-1' | 'chrome-demo-1';
   evidence: Record<string, number>;
 };
 
