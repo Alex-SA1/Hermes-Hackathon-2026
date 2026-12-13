@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.android_client.dashboard.DashboardUiState
 import com.example.android_client.dashboard.HobbyLogDialog
+import com.example.android_client.dashboard.StartSwapDialog
 import com.example.android_client.dashboard.badgeProgressCelebration
+import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.sync.SyncScheduler
 import com.example.android_client.ui.components.ClemScreen
 import kotlinx.coroutines.CancellationException
@@ -69,7 +71,7 @@ private enum class SwapsTab(val label: String) {
 fun SwapsScreen(
     completions: SwapCompletions,
     state: DashboardUiState,
-    onLogHobby: (activity: String, minutes: Int, replacedAppName: String?) -> Unit = { _, _, _ -> },
+    onLogHobby: (activity: String, minutes: Int, replacedAppName: String?, onSaved: () -> Unit) -> Unit = { _, _, _, done -> done() },
 ) {
     val statList by remember(completions) { completions.observeStats() }.collectAsStateWithLifecycle(emptyList())
     val statsByCode = remember(statList) { statList.associateBy { it.swapCode } }
@@ -80,6 +82,7 @@ fun SwapsScreen(
     }
     var selectedTab by rememberSaveable { mutableStateOf(SwapsTab.FOR_RIGHT_NOW) }
     var showHobbyDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingStartSwapCode by rememberSaveable { mutableStateOf<String?>(null) }
     var dialogInitialActivity by rememberSaveable { mutableStateOf("") }
     var dialogInitialMinutes by rememberSaveable { mutableIntStateOf(20) }
     var saving by remember { mutableStateOf(false) }
@@ -89,7 +92,7 @@ fun SwapsScreen(
     val contextLine = remember { swapContextLine(LocalTime.now()) }
     val totalSwapsCount = state.summary?.swaps ?: state.recentSwaps.size
 
-    fun completeSwap(idea: SwapIdea, helped: Boolean) {
+    fun completeSwap(idea: SwapIdea, helped: Boolean, closeAfter: Boolean = false) {
         saving = true
         error = false
         scope.launch {
@@ -97,8 +100,15 @@ fun SwapsScreen(
                 completions.complete(idea.code, helped = helped)
                 runCatching { SyncScheduler.signal(context) }
                 if (helped) {
-                    onLogHobby(idea.title, idea.minutes, topWatchedApp)
-                    snackbarHostState.showSnackbar(badgeProgressCelebration(totalSwapsCount, idea.title))
+                    onLogHobby(idea.title, idea.minutes, topWatchedApp) {
+                        if (closeAfter) {
+                            closeAppToHome(context)
+                        } else {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(badgeProgressCelebration(totalSwapsCount, idea.title))
+                            }
+                        }
+                    }
                 } else {
                     snackbarHostState.showSnackbar("Noted — we'll remember ${idea.title} didn't help this time.")
                 }
@@ -153,7 +163,7 @@ fun SwapsScreen(
                         idea = idea,
                         stat = statsByCode[idea.code],
                         enabled = !saving,
-                        onStart = { completeSwap(idea, helped = true) },
+                        onStart = { pendingStartSwapCode = idea.code },
                         onDidntHelp = { completeSwap(idea, helped = false) },
                     )
                     Spacer(Modifier.height(10.dp))
@@ -188,7 +198,7 @@ fun SwapsScreen(
                             idea = idea,
                             stat = stat,
                             enabled = !saving,
-                            onStart = { completeSwap(idea, helped = true) },
+                            onStart = { pendingStartSwapCode = idea.code },
                             onDidntHelp = { completeSwap(idea, helped = false) },
                         )
                         Spacer(Modifier.height(10.dp))
@@ -248,11 +258,25 @@ fun SwapsScreen(
             swapsLoggedCount = totalSwapsCount,
             onDismiss = { showHobbyDialog = false },
             onSave = { activity, minutes, replacedApp ->
-                onLogHobby(activity, minutes, replacedApp)
-                showHobbyDialog = false
-                scope.launch {
-                    snackbarHostState.showSnackbar(badgeProgressCelebration(totalSwapsCount, activity))
+                onLogHobby(activity, minutes, replacedApp) {
+                    scope.launch {
+                        snackbarHostState.showSnackbar(badgeProgressCelebration(totalSwapsCount, activity))
+                    }
                 }
+                showHobbyDialog = false
+            },
+        )
+    }
+
+    catalog.find { it.code == pendingStartSwapCode }?.let { idea ->
+        StartSwapDialog(
+            activity = idea.title,
+            minutes = idea.minutes,
+            saving = saving,
+            onCancel = { pendingStartSwapCode = null },
+            onLogAndClose = {
+                pendingStartSwapCode = null
+                completeSwap(idea, helped = true, closeAfter = true)
             },
         )
     }

@@ -123,7 +123,12 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             occurredAt = Instant.now(), patternEventId = state.value.latestLoopId))
     }
 
-    fun recordSwap(activity: String, minutes: Int, replacedAppName: String? = null) = write {
+    fun recordSwap(
+        activity: String,
+        minutes: Int,
+        replacedAppName: String? = null,
+        onSaved: () -> Unit = {},
+    ) = write(onSaved) {
         require(activity.isNotBlank() && minutes in 1..240)
         val data = container.visibleData(userId.value ?: return@write).first()
         data.progressActions.record(
@@ -139,11 +144,18 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun clearError() { error.value = null }
 
-    private fun write(block: suspend () -> Unit) {
+    private fun write(onSaved: () -> Unit = {}, block: suspend () -> Unit) {
         viewModelScope.launch {
-            try { block(); error.value = null; runCatching { SyncScheduler.signal(getApplication()) } }
-            catch (e: CancellationException) { throw e }
-            catch (_: Exception) { error.value = "Could not save this just now. Please try again." }
+            try {
+                block()
+                error.value = null
+                runCatching { SyncScheduler.signal(getApplication()) }
+                onSaved()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Could not save this just now. Please try again."
+            }
         }
     }
 }

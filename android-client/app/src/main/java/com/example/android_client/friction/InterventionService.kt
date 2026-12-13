@@ -26,6 +26,7 @@ import com.example.android_client.detection.AndroidUsageEventSource
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.buildVisits
 import com.example.android_client.reflection.JournalEntry
+import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -261,6 +262,7 @@ class InterventionService : Service() {
                         patternEventId = current.lastEventId.takeIf { it.isNotBlank() },
                     )
                 )
+                runCatching { SyncScheduler.signal(applicationContext) }
             }
         }
         intervention = null
