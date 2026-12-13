@@ -76,7 +76,7 @@ export default function App() {
               <button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save completed activity'}</button></form>
             {error && <p className="error" role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
             {waiting.length > 0 && <ul className="pending">{waiting.map(action => <li key={action.id}>
-              <strong>{action.activity}</strong><span>{action.stage === 'DRAFT' ? 'Waiting to send' : 'Waiting for phone'}</span>
+              <strong>{action.activity}</strong><span>{action.stage === 'DRAFT' ? 'Waiting to send' : 'Queued for Android sync'}</span>
             </li>)}</ul>}</section>
           <section className="panel"><h2>Phone-confirmed timed swaps</h2>
             {!cache ? <p>Open ClemenTime on Android to send your activity history.</p>

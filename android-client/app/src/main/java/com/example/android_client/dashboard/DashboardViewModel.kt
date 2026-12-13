@@ -32,7 +32,10 @@ data class DashboardUiState(
     val error: String? = null,
     val recentSwaps: List<SwapRecord> = emptyList(),
     val availableAppNames: List<String> = emptyList(),
+    val browserActivity: List<BrowserActivity> = emptyList(),
 )
+
+data class BrowserActivity(val site: String, val patternCode: String, val occurredAt: Instant, val sample: Boolean)
 
 data class SwapRecord(
     val activity: String,
@@ -74,6 +77,13 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                             it.occurredAt.atZone(zone).toLocalDate() == chosenDate
                     }?.id,
                     error = message,
+                    browserActivity = events.asSequence()
+                        .filter { it.appId.startsWith("CHROME_EXTENSION:") && it.occurredAt.atZone(zone).toLocalDate() == chosenDate }
+                        .sortedByDescending { it.occurredAt }
+                        .take(3)
+                        .map { BrowserActivity(it.appId.removePrefix("CHROME_EXTENSION:"), it.patternCode,
+                            it.occurredAt, it.ruleVersion == "chrome-demo-1") }
+                        .toList(),
                     recentSwaps = actions.filter { it.type == ProgressActionType.HABIT_SWAP }
                         .sortedByDescending { it.occurredAt }.take(20).map {
                             SwapRecord(
@@ -143,6 +153,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun clearError() { error.value = null }
+
+    fun syncNow() { SyncScheduler.signal(getApplication()) }
 
     private fun write(onSaved: () -> Unit = {}, block: suspend () -> Unit) {
         viewModelScope.launch {

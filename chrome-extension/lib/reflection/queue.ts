@@ -48,8 +48,11 @@ export function createReflection(input: unknown, stableId: string = crypto.rando
     state.items.push({ payload, stage: 'DRAFT', confirmedAt: null });
     await browser.storage.local.set({ [REFLECTION_QUEUE]: state });
     return payload.id;
-  }).then(id => {
-    void flushReflections().catch(error => console.warn(`[ClemReflection] stage=flush type=${error instanceof Error ? error.name : 'Unknown'}`));
+  }).then(async id => {
+    try { await flushReflections(); }
+    catch (error) {
+      console.warn(`[ClemReflection] stage=flush type=${error instanceof Error ? error.name : 'Unknown'}`);
+    }
     return id;
   });
 }
@@ -59,11 +62,7 @@ export function flushReflections(): Promise<void> {
     if (!session || confirmation) return;
     const state = await saved(session.user.id);
     for (const item of state.items.filter(item => item.stage === 'DRAFT')) {
-      try { await enqueueForAndroid(item.payload); }
-      catch (error) {
-        console.warn(`[ClemReflection] stage=encrypt-queue type=${error instanceof Error ? error.name : 'Unknown'}`);
-        return;
-      }
+      await enqueueForAndroid(item.payload);
       const latest = await saved(session.user.id);
       await browser.storage.local.set({ [REFLECTION_QUEUE]: { accountId: session.user.id,
         items: latest.items.map(row => row.payload.id === item.payload.id

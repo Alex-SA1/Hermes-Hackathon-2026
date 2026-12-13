@@ -132,7 +132,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(8.dp))
         SettingsBadgeRow(
             icon = Icons.Rounded.Memory,
-            title = "AI coach (Premium)",
+            title = "AI Coach (Premium)",
             description = "Opt-in. Messages are processed, never stored",
             badge = "Soon",
         )

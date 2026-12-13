@@ -111,7 +111,8 @@ class ReflectionInboxHandler(
                 val answer = if (choice == "CONTINUE") "Continued intentionally after a browser prompt for $site"
                     else "Chose a break after a browser prompt for $site"
                 val related = patterns.find(eventId)?.takeIf {
-                    it.appId == "CHROME_EXTENSION:$site" && it.ruleVersion == "chrome-1"
+                    it.appId == "CHROME_EXTENSION:$site" &&
+                        (it.ruleVersion == "chrome-1" || it.ruleVersion == "chrome-demo-1")
                 }
                 checkIns.createIfAbsent(CheckIn(id = id, promptCode = "BROWSER_PAUSE",
                     patternEventId = related?.id, answerText = answer,

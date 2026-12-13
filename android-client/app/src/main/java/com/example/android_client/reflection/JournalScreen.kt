@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.History
@@ -25,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -189,16 +186,16 @@ fun DayReflectionSection(
                 )
             }
         }
-        "journal" -> if (notes != null) JournalEditor(primaryEntry, saving, error, dismiss) { body, mood, private ->
+        "journal" -> if (notes != null) JournalEditor(primaryEntry, saving, error, dismiss) { body, mood ->
             save {
                 val now = Instant.now()
                 journal.save(
-                    primaryEntry?.copy(body = body, moodCode = mood, isPrivate = private, updatedAt = now)
+                    primaryEntry?.copy(body = body, moodCode = mood, updatedAt = now)
                         ?: JournalEntry(
                             entryDate = selectedDate,
                             body = body,
                             moodCode = mood,
-                            isPrivate = private,
+                            isPrivate = true,
                             createdAt = now,
                             updatedAt = now,
                         ),
@@ -309,13 +306,13 @@ fun JournalScreen(
                 runCatching { SyncScheduler.signal(appContext) }
             }
         }
-        "journal" -> if (notes != null) JournalEditor(todayNote, saving, error, dismiss) { body, mood, private ->
+        "journal" -> if (notes != null) JournalEditor(todayNote, saving, error, dismiss) { body, mood ->
             save {
                 val now = Instant.now()
                 journal.save(
-                    todayNote?.copy(body = body, moodCode = mood, isPrivate = private, updatedAt = now)
+                    todayNote?.copy(body = body, moodCode = mood, updatedAt = now)
                         ?: JournalEntry(
-                            entryDate = today, body = body, moodCode = mood, isPrivate = private,
+                            entryDate = today, body = body, moodCode = mood, isPrivate = true,
                             createdAt = now, updatedAt = now,
                         ),
                 )
@@ -455,11 +452,10 @@ private fun JournalEditor(
     saving: Boolean,
     error: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String?, Boolean) -> Unit,
+    onSave: (String, String?) -> Unit,
 ) {
     var body by rememberSaveable { mutableStateOf(entry?.body.orEmpty()) }
     var mood by rememberSaveable { mutableStateOf(moodOf(entry?.moodCode)) }
-    var private by rememberSaveable { mutableStateOf(entry?.isPrivate ?: true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Today's journal") },
@@ -472,31 +468,11 @@ private fun JournalEditor(
                     label = { Text("What pulled you to your phone today, and what pulled you away?") },
                     minLines = 3, maxLines = 6,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().toggleable(
-                        value = private,
-                        enabled = !saving,
-                        role = Role.Switch,
-                        onValueChange = { private = it },
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Keep private")
-                        Text(
-                            "Never in a therapist report",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = private, onCheckedChange = null)
-                }
                 if (error) Text("Couldn't save your entry. Try again.", color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            TextButton(enabled = !saving && body.isNotBlank(), onClick = { onSave(body.trim(), mood?.code, private) }) {
+            TextButton(enabled = !saving && body.isNotBlank(), onClick = { onSave(body.trim(), mood?.code) }) {
                 Text("Save entry")
             }
         },

@@ -8,7 +8,6 @@ import com.example.android_client.settings.WorkSchedule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -52,7 +51,7 @@ class OnboardingViewModel(private val container: AppContainer, private val userI
     fun finish() {
         viewModelScope.launch {
             val draft = _draft.value
-            val settings = container.visibleData(userId).first().settings
+            val settings = container.accountData(userId).settings
             settings.save(
                 UserSettings(
                     bedtime = draft.bedtime,

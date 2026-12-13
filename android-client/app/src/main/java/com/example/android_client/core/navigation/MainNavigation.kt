@@ -38,6 +38,7 @@ import com.example.android_client.coach.CoachDemoScreen
 import com.example.android_client.dashboard.BadgeId
 import com.example.android_client.dashboard.DashboardViewModel
 import com.example.android_client.demo.DemoModeScreen
+import com.example.android_client.nudges.Nudge
 import com.example.android_client.detection.UsageAccess
 import com.example.android_client.detection.UsageAccessScreen
 import com.example.android_client.detection.UsageCollectorService
@@ -84,6 +85,7 @@ fun MainNavigation(
     onRemoveDevice: (RegisteredDevice) -> Unit,
     onDecidePairing: (ChromePairingRequest, Boolean) -> Unit,
     onAskHowAreYou: () -> Unit,
+    onShowDemoNudge: (Nudge) -> Unit,
 ) {
     val dashboard: DashboardViewModel = viewModel(key = "dashboard-${session.user.id}")
     LaunchedEffect(session.user.id) { dashboard.bind(session.user.id) }
@@ -129,6 +131,7 @@ fun MainNavigation(
                     onSaveGoal = dashboard::saveGoal,
                     onSwap = dashboard::recordSwap,
                     onClearError = dashboard::clearError,
+                    onSyncNow = dashboard::syncNow,
                     dayReflectionSection = {
                         visibleData?.let { data ->
                             key(data, dashboardState.selectedDate) {
@@ -224,7 +227,8 @@ fun MainNavigation(
             composable(OVERLAY_PERMISSION) { OverlayPermissionScreen(onBack = navController::navigateUp) }
             composable(PAUSE_SCREEN) { PauseScreenSettings(userId, onBack = navController::navigateUp) }
             composable(DEMO_MODE) {
-                DemoModeScreen(onBack = navController::navigateUp, onAskHowAreYou = onAskHowAreYou)
+                DemoModeScreen(userId = userId, onBack = navController::navigateUp,
+                    onAskHowAreYou = onAskHowAreYou, onShowNudge = onShowDemoNudge)
             }
             composable(COACH_DEMO) {
                 CoachDemoScreen(onBack = navController::navigateUp)

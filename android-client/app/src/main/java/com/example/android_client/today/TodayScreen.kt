@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.android_client.R
 import com.example.android_client.dashboard.DashboardUiState
+import com.example.android_client.dashboard.BrowserActivity
 import com.example.android_client.dashboard.HobbyLogDialog
 import com.example.android_client.dashboard.StartSwapDialog
 import com.example.android_client.dashboard.closeAppToHome
@@ -59,6 +60,7 @@ import com.example.android_client.ui.theme.AccentOrange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -73,6 +75,7 @@ fun TodayScreen(
     onSaveGoal: (String, Int) -> Unit,
     onSwap: (String, Int, String?, () -> Unit) -> Unit,
     onClearError: () -> Unit,
+    onSyncNow: () -> Unit = {},
     dayReflectionSection: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -235,6 +238,32 @@ fun TodayScreen(
                 }
             }
 
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.large,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("From Chrome", style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = onSyncNow) { Text("Sync now") }
+                    }
+                    if (state.browserActivity.isEmpty()) {
+                        Text("Browser activity will appear here after Chrome and this phone sync.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        state.browserActivity.forEach { activity ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(activity.site, style = MaterialTheme.typography.titleSmall)
+                            Text(browserActivityLabel(activity), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             val topSwapName = state.recentSwaps
                 .groupingBy { it.activity }
@@ -489,4 +518,15 @@ private fun formatMinutes(minutes: Int) = when {
     minutes < 60 -> "$minutes min"
     minutes % 60 == 0 -> "${minutes / 60}h"
     else -> "${minutes / 60}h ${minutes % 60}m"
+}
+
+private fun browserActivityLabel(activity: BrowserActivity): String {
+    val pattern = when (activity.patternCode) {
+        "LONG_BROWSE" -> "Long browser visit"
+        "BROWSER_SWITCHING" -> "Rapid site switching"
+        else -> "Browser pattern"
+    }
+    val time = activity.occurredAt.atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
+    return "${if (activity.sample) "Demo · " else ""}$pattern · $time"
 }
