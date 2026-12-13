@@ -1,12 +1,17 @@
 package com.example.android_client.badges
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -21,7 +26,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -82,22 +91,46 @@ private fun BadgeGrid(badges: List<BadgeProgress>, onOpenBadge: (BadgeId) -> Uni
                     progress.badge.kind == BadgeKind.REFLECTION -> ClemTheme.colors.onWarningContainer
                     else -> MaterialTheme.colorScheme.onPrimaryContainer
                 }
-                Surface(onClick = { onOpenBadge(progress.badge) }, modifier = Modifier.weight(1f),
-                    color = containerColor,
-                    contentColor = contentColor,
-                    shape = MaterialTheme.shapes.medium) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text(progress.badge.symbol, style = MaterialTheme.typography.headlineLarge,
-                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                        Text(progress.badge.title, style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                        Text(if (progress.unlocked) "Discovered" else "${progress.count}/${progress.badge.target}",
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Column(
+                    Modifier.weight(1f).clip(MaterialTheme.shapes.medium)
+                        .clickable { onOpenBadge(progress.badge) }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(color = containerColor, contentColor = contentColor, shape = CircleShape,
+                        modifier = Modifier.size(64.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(progress.badge.symbol, style = MaterialTheme.typography.headlineMedium)
+                        }
                     }
+                    Text(progress.badge.title, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                    ProgressDots(progress)
                 }
             }
             repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+private const val MAX_DOTS = 5
+
+/** Up to five dots; larger targets are shown in proportion. */
+@Composable
+private fun ProgressDots(progress: BadgeProgress) {
+    val dots = progress.badge.target.coerceIn(1, MAX_DOTS)
+    val filled = if (progress.unlocked) dots else progress.count * dots / progress.badge.target.coerceAtLeast(1)
+    val label = if (progress.unlocked) "Discovered" else "${progress.count} of ${progress.badge.target}"
+    Row(
+        Modifier.semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(dots) { index ->
+            Box(
+                Modifier.size(6.dp).background(
+                    if (index < filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    CircleShape,
+                ),
+            )
         }
     }
 }

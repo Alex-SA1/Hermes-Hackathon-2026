@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +40,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -155,18 +157,9 @@ fun ChallengeContent(
                         modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp),
                     )
                 }
-                listOf(listOf("Up", "Down"), listOf("Left", "Right")).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { direction ->
-                            OutlinedButton(
-                                onClick = {
-                                    if (direction == arrowPrompt.opposite) onComplete()
-                                    else message = "Try the opposite direction."
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) { Text(direction) }
-                        }
-                    }
+                ArrowPad { direction ->
+                    if (direction == arrowPrompt.opposite) onComplete()
+                    else message = "Try the opposite direction."
                 }
             }
             ChallengeKind.COLOR_WORD -> {
@@ -186,19 +179,20 @@ fun ChallengeContent(
                                     else message = "Look at the ink colour."
                                 },
                                 modifier = Modifier.weight(1f),
-                            ) { Text(colorName) }
+                            ) {
+                                STROOP_COLORS.find { it.name == colorName }?.let { option ->
+                                    Box(Modifier.size(12.dp).background(option.color, CircleShape))
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text(colorName)
+                            }
                         }
                     }
                 }
             }
             ChallengeKind.SMALL_MATHS -> {
                 Text("What is 7 + 4?")
-                OutlinedTextField(
-                    value = answer,
-                    onValueChange = { value -> answer = value.filter(Char::isDigit).take(3) },
-                    label = { Text("Answer") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
+                NumberPad(answer) { answer = it }
             }
             ChallengeKind.PATTERN_MEMORY -> {
                 Text(if (showingPattern) "Remember the highlighted squares" else "Tap the same squares")

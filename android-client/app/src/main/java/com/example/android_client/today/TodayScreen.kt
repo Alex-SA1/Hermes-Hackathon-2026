@@ -39,6 +39,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -52,6 +54,7 @@ import com.example.android_client.dashboard.closeAppToHome
 import com.example.android_client.ui.components.ClemScreen
 import com.example.android_client.ui.components.SectionCard
 import com.example.android_client.ui.components.SectionTone
+import com.example.android_client.ui.theme.AccentOrange
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -151,7 +154,17 @@ fun TodayScreen(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 shape = MaterialTheme.shapes.extraLarge,
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .drawBehind {
+                            drawCircle(
+                                AccentOrange.copy(alpha = HERO_BLOB_ALPHA),
+                                radius = size.width * 0.28f,
+                                center = Offset(size.width * 0.92f, size.height * 0.12f),
+                            )
+                        }
+                        .padding(20.dp),
+                ) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Time reclaimed this week", style = MaterialTheme.typography.titleMedium)
@@ -448,6 +461,8 @@ fun TodayScreen(
         )
     }
 }
+
+private const val HERO_BLOB_ALPHA = 0.3f
 
 @Composable
 private fun MetricCard(title: String, value: Int, subtitle: String, color: Color, modifier: Modifier) {
