@@ -16,7 +16,8 @@ export default function QuickCheckIn({ accountId }: { accountId: string }) {
       if (active) {
         const checkIn = items.find(item => item.payload.recordType === 'CHECK_IN');
         setLatest(checkIn ? checkIn.stage === 'CONFIRMED' ? 'Saved on your phone'
-          : checkIn.stage === 'DRAFT' ? 'Queued for encrypted sync' : 'Waiting for your phone' : '');
+          : checkIn.stage === 'DRAFT' ? 'Saved in Chrome; open Journal to retry sending'
+            : 'Encrypted; waiting for Android sync' : '');
       }
     }).catch(() => undefined); };
     refresh();

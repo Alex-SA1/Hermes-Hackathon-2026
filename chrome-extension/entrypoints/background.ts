@@ -52,6 +52,8 @@ export default defineBackground(() => {
   browser.runtime.onMessage.addListener(message => {
     if (message && typeof message === 'object' && 'type' in message && message.type === 'dashboard-sync') {
       void receiveRelay().catch(report('popup-receive'));
+      void flushReflections().catch(report('popup-reflections'));
+      void flushRelayOutbox().catch(report('popup-relay'));
     }
     if (message && typeof message === 'object' && 'type' in message && message.type === 'progress-action') {
       return createProgressAction('action' in message ? message.action : null)
@@ -62,6 +64,11 @@ export default defineBackground(() => {
       return createReflection('reflection' in message ? message.reflection : null)
         .then(id => ({ ok: true, id }), error => ({ ok: false,
           error: error instanceof Error ? error.message : 'Could not save this reflection' }));
+    }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'reflection-retry') {
+      return flushReflections().then(() => flushRelayOutbox())
+        .then(() => ({ ok: true }), error => ({ ok: false,
+          error: error instanceof Error ? error.message : 'Could not send your saved reflections' }));
     }
     if (message && typeof message === 'object' && 'type' in message && message.type === 'nudge-choice') {
       const eventId = 'eventId' in message ? message.eventId : null;
