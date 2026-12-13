@@ -12,6 +12,12 @@ This WXT/React extension connects an existing ClemenTime account through Google 
 
 The extension cannot create a ClemenTime account. The server stores a hash of the pairing secret and an encrypted relay-key handoff, never the Google access token or the unwrapped relay key. The code and fingerprint let the user check the pairing out of band. The high-entropy request token authorizes completion.
 
+## Live demo triggers
+
+After Android approves the extension and the phone key is confirmed, open the popup's **Live demo** section. **Sample Instagram browse** and **Sample rapid site switching** send explicitly marked `chrome-demo-1` PatternEvents through the same encrypted relay as real browser events. If Chrome notifications are allowed, each button also shows an interactive sample pause. The popup reports when the event is queued; Android adds it to the same signed-in account after its next sync. The dashboard updates only after Android sends a new encrypted snapshot. Android's **Settings → Demo mode → Remove sample account data** removes these marked browser events along with the account's Android sample history.
+
+The extension must be signed in and approved as a device of the same account. Android's sample history does not appear automatically in a new browser session; the phone sends it in a snapshot after pairing and sync.
+
 ## Configuration and checks
 
 `wxt.config.ts` contains the public Chrome OAuth client ID and extension public key. The backend checks that the Google access token was issued to this client. Override `GOOGLE_CHROME_CLIENT_ID` if the Chrome OAuth client changes. A different published extension ID may need a corresponding OAuth client registration.

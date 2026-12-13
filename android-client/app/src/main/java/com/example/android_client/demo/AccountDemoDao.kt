@@ -18,6 +18,9 @@ interface AccountDemoDao {
     @Query("SELECT COUNT(*) FROM pattern_events WHERE ruleVersion = :ruleVersion")
     suspend fun eventCount(ruleVersion: String): Int
 
+    @Query("SELECT DISTINCT appId FROM pattern_events WHERE ruleVersion = :ruleVersion")
+    suspend fun appIdsForRule(ruleVersion: String): List<String>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertApps(apps: List<TrackedApp>)
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -45,4 +48,7 @@ interface AccountDemoDao {
     suspend fun deleteEvents(ruleVersion: String)
     @Query("DELETE FROM apps WHERE id IN (:ids) AND NOT EXISTS (SELECT 1 FROM pattern_events WHERE appId = apps.id)")
     suspend fun deleteApps(ids: List<String>)
+
+    @Query("DELETE FROM apps WHERE id IN (:ids) AND NOT EXISTS (SELECT 1 FROM pattern_events WHERE appId = apps.id) AND NOT EXISTS (SELECT 1 FROM app_classes WHERE appId = apps.id AND source = 'USER')")
+    suspend fun deleteUnreferencedDemoApps(ids: List<String>)
 }

@@ -86,9 +86,9 @@ fun DemoModeScreen(
                         Text(trigger.label)
                     }
                 }
-                OutlinedButton(onClick = { viewModel.clearAccount(userId) }, enabled = !account.busy,
-                    modifier = Modifier.fillMaxWidth()) { Text("Remove sample account data") }
             }
+            OutlinedButton(onClick = { viewModel.clearAccount(userId) }, enabled = !account.busy,
+                modifier = Modifier.fillMaxWidth()) { Text("Remove sample account data") }
             account.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
     }

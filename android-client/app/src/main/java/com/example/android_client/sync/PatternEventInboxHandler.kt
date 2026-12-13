@@ -62,7 +62,7 @@ class PatternEventInboxHandler(
         val severity = json.getInt("severity")
         require(severity in 1..2)
         val version = json.getString("ruleVersion")
-        require(version == "chrome-1")
+        require(version == "chrome-1" || version == CHROME_DEMO_RULE_VERSION)
         val details = json.getJSONObject("evidence")
         val fields = details.keys().asSequence().toSet()
         require(fields.all { details.get(it) is Number })
@@ -84,4 +84,8 @@ class PatternEventInboxHandler(
     private data class BrowserEvent(val id: String, val site: String, val riskLevel: RiskLevel,
         val categoryCode: String, val patternCode: String, val occurredAt: Instant,
         val severity: Int, val ruleVersion: String, val evidence: String)
+
+    private companion object {
+        const val CHROME_DEMO_RULE_VERSION = "chrome-demo-1"
+    }
 }

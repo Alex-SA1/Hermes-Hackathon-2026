@@ -5,6 +5,7 @@ import { createProgressAction, flushProgressActions } from '../lib/actions/queue
 import { createReflection, flushReflections } from '../lib/reflection/queue';
 import { chooseNudge, chooseNudgeNotification, dismissNudgeNotification,
   openNudgeNotification, reconcileNudgeNotifications, retryNudgeResponses } from '../lib/nudges/queue';
+import { triggerDemoPattern } from '../lib/demo/queue';
 
 export default defineBackground(() => {
   const report = (stage: string) => (error: unknown) => {
@@ -69,6 +70,13 @@ export default defineBackground(() => {
         return Promise.resolve({ ok: false, error: 'Invalid pause choice' });
       return chooseNudge(eventId, choice).then(() => ({ ok: true }), error => ({ ok: false,
         error: error instanceof Error ? error.message : 'Could not save your choice' }));
+    }
+    if (message && typeof message === 'object' && 'type' in message && message.type === 'demo-trigger') {
+      const trigger = 'trigger' in message ? message.trigger : null;
+      if (trigger !== 'LONG_BROWSE' && trigger !== 'BROWSER_SWITCHING')
+        return Promise.resolve({ ok: false, error: 'Invalid demo trigger' });
+      return triggerDemoPattern(trigger).then(result => ({ ok: true, ...result }), error => ({ ok: false,
+        error: error instanceof Error ? error.message : 'Could not queue the demo pattern' }));
     }
   });
 });

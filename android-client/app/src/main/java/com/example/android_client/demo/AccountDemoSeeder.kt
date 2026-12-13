@@ -42,11 +42,20 @@ class AccountDemoSeeder(private val database: ClemenTimeDatabase) {
     suspend fun clear() {
         database.withTransaction {
             val history = accountDemoHistory(LocalDate.now(), ZoneId.systemDefault())
+            val browserApps = dao.appIdsForRule(CHROME_DEMO_RULE_VERSION)
             dao.deleteActions(history.actions.map { it.id }, ACCOUNT_DEMO_RULE_VERSION)
+            dao.deleteActions(emptyList(), CHROME_DEMO_RULE_VERSION)
             dao.deleteCheckIns(history.checkIns.map { it.id }, ACCOUNT_DEMO_RULE_VERSION)
+            dao.deleteCheckIns(emptyList(), CHROME_DEMO_RULE_VERSION)
             dao.deleteJournal(history.journal.map { it.id })
             dao.deleteEvents(ACCOUNT_DEMO_RULE_VERSION)
+            dao.deleteEvents(CHROME_DEMO_RULE_VERSION)
             dao.deleteApps(history.apps.map { it.id }) // Cascades only the synthetic app sessions and classes.
+            dao.deleteUnreferencedDemoApps(browserApps) // Preserve sites with real events or a user class.
         }
+    }
+
+    private companion object {
+        const val CHROME_DEMO_RULE_VERSION = "chrome-demo-1"
     }
 }

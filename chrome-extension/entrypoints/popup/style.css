@@ -44,6 +44,10 @@ button:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
 .error { color: #ba1a1a; }
 .privacy { display: block; margin-top: 12px; text-align: center; color: #70645c; font-size: 11px; }
 .quick-actions { background: #fdefe8; }
+.demo-triggers { background: #fdefe8; }
+.demo-triggers summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.demo-triggers summary:focus-visible { outline: 3px solid #502206; outline-offset: 3px; }
+.demo-triggers button + button { margin-top: 8px; }
 .quick-actions .supporting { margin: 0 0 8px; }
 .action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .action-buttons button { margin: 0; min-height: 48px; padding: 8px; font-size: 12px; }

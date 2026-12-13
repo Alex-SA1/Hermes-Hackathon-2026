@@ -54,17 +54,35 @@ export async function visibleNudge(eventId: string): Promise<{ ticket: NudgeTick
 
 export function offerNudges(accountId: string, events: BrowserPatternEvent[], activeSite: string | null,
     visitStartedAt: number | null, policy: NudgePolicy | null): Promise<void> {
+  return offer(accountId, events, activeSite, visitStartedAt, policy, false).then(() => undefined);
+}
+
+/** An explicit demo request uses the normal interactive pause, without claiming real browsing occurred. */
+export function offerDemoNudge(accountId: string, event: BrowserPatternEvent): Promise<boolean> {
+  if (event.ruleVersion !== 'chrome-demo-1') return Promise.reject(new Error('Invalid demo event'));
+  return offer(accountId, [event], event.app.site, null, null, true);
+}
+
+function offer(accountId: string, events: BrowserPatternEvent[], activeSite: string | null,
+    visitStartedAt: number | null, policy: NudgePolicy | null, demo: boolean): Promise<boolean> {
   return serialize(async () => {
     const { session, confirmation } = await authState();
-    if (!policy || !session || session.user.id !== accountId || confirmation
-        || await browser.notifications.getPermissionLevel() !== 'granted') return;
+    if ((!policy && !demo) || !session || session.user.id !== accountId || confirmation
+        || await browser.notifications.getPermissionLevel() !== 'granted') return false;
     const state = await saved(accountId);
     const cutoff = Date.now() - 7 * 24 * 60 * 60_000;
     state.tickets = state.tickets.filter(row => Date.parse(row.occurredAt) >= cutoff).slice(-99);
+    if (demo) {
+      for (const ticket of state.tickets.filter(row => !row.choice && !row.dismissed)) {
+        await browser.notifications.clear(notificationId(ticket.eventId)).catch(() => undefined);
+        ticket.dismissed = true;
+      }
+    }
     for (const event of events) {
-      if (!eligibleNudge(event, activeSite, policy) || state.tickets.some(row => row.eventId === event.id)) continue;
+      if ((!demo && !eligibleNudge(event, activeSite, policy))
+          || state.tickets.some(row => row.eventId === event.id)) continue;
       if (state.tickets.some(row => !row.choice && !row.dismissed)) break;
-      if (event.patternCode === 'LONG_BROWSE' && state.tickets.some(row => row.patternCode === 'LONG_BROWSE'
+      if (!demo && event.patternCode === 'LONG_BROWSE' && state.tickets.some(row => row.patternCode === 'LONG_BROWSE'
           && row.site === event.app.site && row.visitStartedAt === visitStartedAt)) continue;
       const ticket: NudgeTicket = { eventId: event.id, site: event.app.site,
         patternCode: event.patternCode, occurredAt: event.occurredAt, visitStartedAt,
@@ -75,12 +93,16 @@ export function offerNudges(accountId: string, events: BrowserPatternEvent[], ac
         await browser.notifications.create(notificationId(event.id), {
           type: 'basic', iconUrl: browser.runtime.getURL('/icon/128.png'),
           silent: true,
-          title: 'A moment to choose',
-          message: event.patternCode === 'LONG_BROWSE'
+          title: demo ? 'Demo: A moment to choose' : 'A moment to choose',
+          message: demo ? (event.patternCode === 'LONG_BROWSE'
+            ? 'Sample Instagram browse: would a pause help right now?'
+            : 'Sample rapid site switching: would a pause help right now?')
+            : event.patternCode === 'LONG_BROWSE'
             ? `You have been on ${event.app.site} for a while. Is this how you want to spend this time?`
             : 'A quick switch between sites can be a habit. Would a pause help right now?',
           buttons: [{ title: 'Continue intentionally' }, { title: 'Take a break' }],
         });
+        return true;
       } catch (error) {
         state.tickets = state.tickets.filter(row => row.eventId !== event.id);
         await browser.storage.local.set({ [NUDGE_KEY]: state });
@@ -88,6 +110,7 @@ export function offerNudges(accountId: string, events: BrowserPatternEvent[], ac
       }
       break; // One gentle prompt per observation, even if several rules fired.
     }
+    return false;
   });
 }
 

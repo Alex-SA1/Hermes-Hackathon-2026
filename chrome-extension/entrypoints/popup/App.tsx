@@ -3,6 +3,7 @@ import { authState, verifySession, type AuthState } from '../../lib/auth';
 import { parseDashboardCache, type DashboardCache } from '../../lib/dashboard';
 import QuickActions from './QuickActions';
 import QuickCheckIn from './QuickCheckIn';
+import DemoTriggers from './DemoTriggers';
 
 function duration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
@@ -110,6 +111,7 @@ export default function App() {
       : state?.pairing ? 'Waiting for your phone' : 'Make room for what matters'}</h1>
     {state?.confirmation ? <p>Compare the phone key fingerprint in the extension setup with Android before encrypted sync starts.</p>
       : state?.session ? <>
+        <DemoTriggers />
         {dashboard ? <Dashboard cache={dashboard} />
           : <section className="card empty"><h2>Waiting for your phone</h2>
             <p>Open ClemenTime on Android while both devices are online. Your first private summary will appear here after it syncs.</p></section>}

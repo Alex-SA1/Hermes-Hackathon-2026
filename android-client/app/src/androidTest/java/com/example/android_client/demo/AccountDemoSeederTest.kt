@@ -30,6 +30,8 @@ class AccountDemoSeederTest {
         val database = Room.inMemoryDatabaseBuilder(context, ClemenTimeDatabase::class.java).build()
         try {
             val personalApp = TrackedApp(AppPlatform.ANDROID, "com.example.personal", "Personal app")
+            val browserApp = TrackedApp(AppPlatform.CHROME_EXTENSION, "instagram.com", "instagram.com")
+            val sharedBrowserApp = TrackedApp(AppPlatform.CHROME_EXTENSION, "youtube.com", "youtube.com")
             val personalEvent = PatternEvent(appId = personalApp.id, patternCode = "CHECK_AND_CLOSE",
                 occurredAt = Instant.parse("2026-12-13T10:00:00Z"), severity = 1, ruleVersion = "real-rule")
             val personalJournal = JournalEntry(entryDate = LocalDate.of(2026, 12, 13), body = "My own note",
@@ -37,8 +39,22 @@ class AccountDemoSeederTest {
                 updatedAt = Instant.parse("2026-12-13T12:00:00Z"))
             val personalAction = ProgressAction(type = ProgressActionType.HABIT_SWAP,
                 occurredAt = Instant.parse("2026-12-13T13:00:00Z"), activity = "Running", minutes = 30)
+            val browserDemo = PatternEvent(appId = browserApp.id, patternCode = "LONG_BROWSE",
+                occurredAt = Instant.parse("2026-12-13T14:00:00Z"), severity = 1,
+                ruleVersion = "chrome-demo-1", evidence = """{"activeMinutes":15}""")
+            val personalBrowserEvent = PatternEvent(appId = sharedBrowserApp.id, patternCode = "LONG_BROWSE",
+                occurredAt = Instant.parse("2026-12-13T14:10:00Z"), severity = 1,
+                ruleVersion = "chrome-1", evidence = """{"activeMinutes":15}""")
+            val sharedBrowserDemo = PatternEvent(appId = sharedBrowserApp.id, patternCode = "LONG_BROWSE",
+                occurredAt = Instant.parse("2026-12-13T14:20:00Z"), severity = 1,
+                ruleVersion = "chrome-demo-1", evidence = """{"activeMinutes":15}""")
             database.apps().upsert(personalApp)
+            database.apps().upsert(browserApp)
+            database.apps().upsert(sharedBrowserApp)
             database.patternEvents().insert(personalEvent)
+            database.patternEvents().insert(browserDemo)
+            database.patternEvents().insert(personalBrowserEvent)
+            database.patternEvents().insert(sharedBrowserDemo)
             database.journal().upsert(personalJournal)
             database.progressActions().insert(personalAction)
             database.settings().upsert(UserSettings(goalActivity = "My goal", goalSessionMinutes = 25))
@@ -54,6 +70,11 @@ class AccountDemoSeederTest {
             seeder.clear()
             assertFalse(seeder.isSeeded())
             assertEquals(personalEvent, database.patternEvents().find(personalEvent.id))
+            assertEquals(null, database.patternEvents().find(browserDemo.id))
+            assertEquals(null, database.patternEvents().find(sharedBrowserDemo.id))
+            assertFalse(database.apps().observeAll().first().any { it.app.id == browserApp.id })
+            assertEquals(personalBrowserEvent, database.patternEvents().find(personalBrowserEvent.id))
+            assertTrue(database.apps().observeAll().first().any { it.app.id == sharedBrowserApp.id })
             assertEquals("My goal", database.settings().observe().first()?.goalActivity)
             assertEquals(listOf(personalJournal), database.journal().observeAll().first())
             assertEquals(listOf(personalAction), database.progressActions().observeAll().first())
