@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
                                 onRemoveDevice = session::removeDevice,
                                 onDecidePairing = session::decideChromePairing,
                                 onAskHowAreYou = { askHowAreYou = true },
+                                onShowDemoNudge = ::deliverNudge,
                             )
                             CheckInHost(
                                 container = container,

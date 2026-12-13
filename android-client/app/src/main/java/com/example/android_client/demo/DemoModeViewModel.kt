@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.ClementineApplication
+import com.example.android_client.nudges.Nudge
+import com.example.android_client.nudges.nudgeTitle
 import com.example.android_client.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,10 +82,13 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
         "Sample account history removed. Your own records are still here."
     }
 
-    fun triggerAccount(userId: String, trigger: DemoTrigger) = runAccount(userId) { seeder ->
-        check(!demo.enabled.value) { "Switch off separate sample mode to show this account's nudge." }
-        seeder.trigger(trigger)
-        "${trigger.label} added. Watch for the nudge notification."
+    fun showAccountNudge(userId: String, trigger: DemoTrigger, onNudge: (Nudge) -> Unit) = runAccount(userId) { seeder ->
+        seeder.seed()
+        demo.turnOff()
+        val event = seeder.trigger(trigger)
+        onNudge(Nudge(userId, event.id, event.appId, trigger.app.app.displayName,
+            nudgeTitle(event, trigger.app.app.displayName)))
+        "${trigger.label} added. Allow notifications if asked, then pull down to see the nudge."
     }
 
     private fun runAccount(userId: String, action: suspend (AccountDemoSeeder) -> String) {

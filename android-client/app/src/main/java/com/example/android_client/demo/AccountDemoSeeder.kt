@@ -27,16 +27,17 @@ class AccountDemoSeeder(private val database: ClementineDatabase) {
             true
         }
 
-    suspend fun trigger(trigger: DemoTrigger) {
+    suspend fun trigger(trigger: DemoTrigger): PatternEvent =
         database.withTransaction {
             check(isSeeded()) { "Add the sample history first" }
             val app = accountDemoHistory(LocalDate.now(), ZoneId.systemDefault()).apps
                 .first { it.displayName == trigger.app.app.displayName }
-            dao.insertEvent(PatternEvent(appId = app.id, patternCode = trigger.code,
+            val event = PatternEvent(appId = app.id, patternCode = trigger.code,
                 occurredAt = Instant.now(), severity = trigger.severity,
-                ruleVersion = ACCOUNT_DEMO_RULE_VERSION, evidence = trigger.evidence))
+                ruleVersion = ACCOUNT_DEMO_RULE_VERSION, evidence = trigger.evidence)
+            dao.insertEvent(event)
+            event
         }
-    }
 
     suspend fun clear() {
         database.withTransaction {
