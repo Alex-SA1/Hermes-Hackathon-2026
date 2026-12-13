@@ -13,8 +13,11 @@ name: Dashboard and badges
 - assertVisible: "Time reclaimed this week"
 - assertVisible: "1h"
 - assertVisible: "Enough for 3 guitar practice sessions"
+- tapOn: "This week ›"
+- assertVisible: "Your tricky hours"
 - scroll
 - assertVisible: "Last two weeks"
+- tapOn: "Back"
 - tapOn: "Badges"
 - assertVisible: "Choices worth celebrating"
 - tapOn: "The Boomerang"

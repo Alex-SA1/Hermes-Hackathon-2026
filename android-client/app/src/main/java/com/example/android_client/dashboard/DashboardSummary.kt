@@ -61,6 +61,8 @@ data class DashboardSummary(
     val appsToWatch: List<WatchedAppInsight> = emptyList(),
     val tonightSwaps: List<SwapSuggestion> = emptyList(),
     val calmNightStreak: Int = 0,
+    val weekStart: LocalDate = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
+    val weekEnd: LocalDate = weekStart.plusDays(6),
 )
 
 enum class BadgeKind { BOUNCE, REFLECTION }
@@ -105,20 +107,22 @@ fun summarizeDashboard(
         TrendDay(date, recentEvents.count { it.occurredAt.date() == date })
     }
     val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val weekEnd = weekStart.plusDays(6)
     val previousStart = weekStart.minusWeeks(1)
-    val thisWeek = events.count { it.occurredAt.date() in weekStart..today }
-    val previousWeek = events.count { it.occurredAt.date() in previousStart..weekStart.minusDays(1) }
-    val sevenDayStart = today.minusDays(6)
-    val recentActions = actions.filter { it.occurredAt.date() in sevenDayStart..today }
-    val swaps = recentActions.filter { it.type == ProgressActionType.HABIT_SWAP }
+    val previousEnd = weekStart.minusDays(1)
+    val weekEvents = events.filter { it.occurredAt.date() in weekStart..weekEnd }
+    val thisWeek = weekEvents.size
+    val previousWeek = events.count { it.occurredAt.date() in previousStart..previousEnd }
+    val weekActions = actions.filter { it.occurredAt.date() in weekStart..weekEnd }
+    val swaps = weekActions.filter { it.type == ProgressActionType.HABIT_SWAP }
     val reclaimed = swaps.sumOf { it.minutes ?: 0 }
-    val peakHours = recentEvents
+    val peakHours = weekEvents
         .groupingBy { it.occurredAt.atZone(zone).hour }.eachCount().entries
         .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
         .take(3).map { it.key to it.value }
-    val trickyHeatmap = buildHeatmap(recentEvents, zone)
+    val trickyHeatmap = buildHeatmap(weekEvents, zone)
     val trickyHoursSummary = summarizeTrickyHours(trickyHeatmap)
-    val appsToWatch = buildAppsToWatch(recentEvents, apps, zone)
+    val appsToWatch = buildAppsToWatch(weekEvents, apps, zone)
     val tonightSwaps = buildTonightSwaps(settings, actions)
     val dailyResisted = actions.filter { it.type == ProgressActionType.URGE_RESISTED }
         .groupingBy { it.occurredAt.date() }.eachCount()
@@ -164,7 +168,7 @@ fun summarizeDashboard(
         .sortedByDescending { it.dailyMinutes.sum() }.take(3)
     return DashboardSummary(
         reclaimedMinutes = reclaimed,
-        urgesResisted = resisted.count { it.occurredAt.date() in sevenDayStart..today },
+        urgesResisted = resisted.count { it.occurredAt.date() in weekStart..weekEnd },
         swaps = swaps.size,
         goalEquivalent = settings.goalSessionMinutes?.let { reclaimed / it },
         trend = trend,
@@ -179,6 +183,8 @@ fun summarizeDashboard(
         appsToWatch = appsToWatch,
         tonightSwaps = tonightSwaps,
         calmNightStreak = calmNightStreak(recentEvents, today, zone),
+        weekStart = weekStart,
+        weekEnd = weekEnd,
     )
 }
 
@@ -276,6 +282,13 @@ private fun riskBadgeFor(classified: ClassifiedApp?): WatchRiskBadge {
     }
 }
 
+private val CURATED_SWAP_NAMES = setOf(
+    "guitar", "guitar practice", "play guitar", "reading", "read 10 pages",
+    "exercise", "drawing", "cooking", "board game", "walk", "short walk",
+    "walk around the block", "stretch", "drink water & stretch", "call someone",
+    "study", "meditation",
+)
+
 private fun buildTonightSwaps(settings: UserSettings, actions: List<ProgressAction>): List<SwapSuggestion> {
     val suggestions = mutableListOf<SwapSuggestion>()
     val seen = mutableSetOf<String>()
@@ -286,11 +299,15 @@ private fun buildTonightSwaps(settings: UserSettings, actions: List<ProgressActi
         }
     }
 
-    settings.goalActivity?.let { goal ->
+    settings.goalActivity?.trim()?.takeIf { it.lowercase() in CURATED_SWAP_NAMES }?.let { goal ->
         addUnique(goal, settings.goalSessionMinutes ?: 20)
     }
 
-    actions.filter { it.type == ProgressActionType.HABIT_SWAP && !it.activity.isNullOrBlank() }
+    actions.filter {
+        it.type == ProgressActionType.HABIT_SWAP &&
+            !it.activity.isNullOrBlank() &&
+            it.activity.trim().lowercase() in CURATED_SWAP_NAMES
+    }
         .groupBy { it.activity!!.trim().lowercase() }
         .values
         .sortedByDescending { it.size }

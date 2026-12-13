@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 
 data class DashboardUiState(
     val loading: Boolean = true,
+    val selectedDate: LocalDate = LocalDate.now(),
     val settings: UserSettings = UserSettings(),
     val summary: DashboardSummary? = null,
     val latestLoopId: String? = null,
@@ -49,6 +50,7 @@ private data class DashboardInputs(
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as ClementineApplication).container
     private val userId = MutableStateFlow<String?>(null)
+    private val selectedDate = MutableStateFlow(LocalDate.now())
     private val error = MutableStateFlow<String?>(null)
 
     val state = userId.filterNotNull().flatMapLatest { id ->
@@ -59,15 +61,20 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             ) { events, actions, checkIns, settings, message ->
                 DashboardInputs(events, actions, checkIns, settings, message)
             }
-            combine(inputs, data.appSessions.observeAll(), data.apps.observeAll()) { snapshot, sessions, apps ->
+            combine(inputs, data.appSessions.observeAll(), data.apps.observeAll(), selectedDate) { snapshot, sessions, apps, chosenDate ->
                 val (events, actions, checkIns, settings, message) = snapshot
-                val today = LocalDate.now()
                 val zone = ZoneId.systemDefault()
-                DashboardUiState(false, settings,
-                    summarizeDashboard(events, actions, checkIns, settings, today, zone, sessions, apps),
-                    events.firstOrNull { it.patternCode == com.example.android_client.patterns.PatternCodes.CHECK_AND_CLOSE &&
-                        it.occurredAt.atZone(zone).toLocalDate() == today }?.id, message,
-                    actions.filter { it.type == ProgressActionType.HABIT_SWAP }
+                DashboardUiState(
+                    loading = false,
+                    selectedDate = chosenDate,
+                    settings = settings,
+                    summary = summarizeDashboard(events, actions, checkIns, settings, chosenDate, zone, sessions, apps),
+                    latestLoopId = events.firstOrNull {
+                        it.patternCode == com.example.android_client.patterns.PatternCodes.CHECK_AND_CLOSE &&
+                            it.occurredAt.atZone(zone).toLocalDate() == chosenDate
+                    }?.id,
+                    error = message,
+                    recentSwaps = actions.filter { it.type == ProgressActionType.HABIT_SWAP }
                         .sortedByDescending { it.occurredAt }.take(20).map {
                             SwapRecord(
                                 activity = it.activity.orEmpty(),
@@ -76,16 +83,32 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                                 replacedAppName = it.replacedAppName,
                             )
                         },
-                    apps.sortedBy { it.appClass?.riskLevel ?: com.example.android_client.apps.RiskLevel.SAFE }
-                        .map { it.app.displayName }
-                        .distinct()
-                        .take(10),
+                    availableAppNames = run {
+                        val highest = apps.filter {
+                            val risk = it.appClass?.riskLevel
+                            risk == com.example.android_client.apps.RiskLevel.HIGH ||
+                                risk == com.example.android_client.apps.RiskLevel.MONEY
+                        }
+                        val pool = highest.ifEmpty {
+                            apps.filter {
+                                val risk = it.appClass?.riskLevel
+                                risk != null && risk != com.example.android_client.apps.RiskLevel.SAFE
+                            }
+                        }
+                        pool.sortedWith(
+                            compareBy<com.example.android_client.apps.ClassifiedApp> {
+                                it.appClass?.riskLevel ?: com.example.android_client.apps.RiskLevel.SAFE
+                            }.thenBy { it.app.displayName.lowercase() }
+                        ).map { it.app.displayName }.distinct().take(6)
+                    },
                 )
-            }.onStart { emit(DashboardUiState()) }
+            }.onStart { emit(DashboardUiState(selectedDate = selectedDate.value)) }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState())
 
     fun bind(id: String) { userId.value = id }
+
+    fun selectDate(date: LocalDate) { selectedDate.value = date }
 
     fun saveGoal(activity: String, sessionMinutes: Int) = write {
         require(activity.isNotBlank() && sessionMinutes in 1..240)

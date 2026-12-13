@@ -47,17 +47,20 @@ import com.example.android_client.device.ChromePairingRequest
 import com.example.android_client.friction.InterventionService
 import com.example.android_client.friction.OverlayPermissionScreen
 import com.example.android_client.friction.PauseScreenSettings
-import com.example.android_client.reflection.JournalScreen
+import com.example.android_client.reflection.DailyCheckInScheduler
+import com.example.android_client.reflection.DayReflectionSection
 import com.example.android_client.report.ReportScreen
 import com.example.android_client.report.ReportViewModel
 import com.example.android_client.settings.ScheduleScreen
 import com.example.android_client.settings.ScheduleViewModel
 import com.example.android_client.settings.SettingsScreen
 import com.example.android_client.swaps.SwapsScreen
+import com.example.android_client.today.ThisWeekScreen
 import com.example.android_client.today.TodayScreen
 import java.io.File
 
 private const val SETTINGS = "settings"
+private const val THIS_WEEK = "this-week"
 private const val ACCOUNT = "account"
 private const val DEMO_MODE = "demo-mode"
 private const val BADGE_DETAIL = "badge/{id}"
@@ -98,6 +101,7 @@ fun MainNavigation(
     LaunchedEffect(userId) {
         UsageCollectorService.startIfReady(context)
         InterventionService.startIfReady(context)
+        DailyCheckInScheduler.scheduleNext(context)
         val access = UsageAccess(context)
         if (access.shouldIntroduce()) {
             access.markIntroduced()
@@ -116,9 +120,36 @@ fun MainNavigation(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable(TopLevelDestination.TODAY.route) {
-                TodayScreen(dashboardState, onOpenSettings = { navController.openOnce(SETTINGS) },
-                    onSaveGoal = dashboard::saveGoal, onResisted = dashboard::recordResisted,
-                    onSwap = dashboard::recordSwap, onClearError = dashboard::clearError)
+                TodayScreen(
+                    state = dashboardState,
+                    onOpenSettings = { navController.openOnce(SETTINGS) },
+                    onOpenThisWeek = { navController.openOnce(THIS_WEEK) },
+                    onSelectDate = dashboard::selectDate,
+                    onSaveGoal = dashboard::saveGoal,
+                    onSwap = dashboard::recordSwap,
+                    onClearError = dashboard::clearError,
+                    dayReflectionSection = {
+                        visibleData?.let { data ->
+                            key(data, dashboardState.selectedDate) {
+                                DayReflectionSection(
+                                    selectedDate = dashboardState.selectedDate,
+                                    journal = data.journal,
+                                    checkIns = data.checkIns,
+                                    patternEvents = data.patternEvents,
+                                    apps = data.apps,
+                                    onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) },
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+            composable(THIS_WEEK) {
+                ThisWeekScreen(
+                    state = dashboardState,
+                    onBack = navController::navigateUp,
+                    onLogTimedSession = dashboard::recordSwap,
+                )
             }
             composable(TopLevelDestination.SWAPS.route) {
                 visibleData?.let { data ->
@@ -128,14 +159,6 @@ fun MainNavigation(
                             state = dashboardState,
                             onLogHobby = dashboard::recordSwap,
                         )
-                    }
-                }
-            }
-            composable(TopLevelDestination.JOURNAL.route) {
-                visibleData?.let { data ->
-                    key(data) {
-                        JournalScreen(data.journal, data.checkIns, data.patternEvents, data.apps,
-                            onOpenSwaps = { navController.openTab(TopLevelDestination.SWAPS) })
                     }
                 }
             }

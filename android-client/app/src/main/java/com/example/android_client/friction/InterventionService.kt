@@ -248,6 +248,21 @@ class InterventionService : Service() {
     }
 
     private fun leave() {
+        val current = intervention
+        val userId = activeUserId
+        if (current != null && userId != null) {
+            val container = (application as ClementineApplication).container
+            scope.launch {
+                val data = container.visibleData(userId).first()
+                data.progressActions.record(
+                    ProgressAction(
+                        type = ProgressActionType.URGE_RESISTED,
+                        occurredAt = Instant.now(),
+                        patternEventId = current.lastEventId.takeIf { it.isNotBlank() },
+                    )
+                )
+            }
+        }
         intervention = null
         changed()
         startActivity(

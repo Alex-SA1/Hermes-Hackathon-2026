@@ -38,6 +38,7 @@ import com.example.android_client.onboarding.ONBOARDING_DONE_FLAG
 import com.example.android_client.onboarding.OnboardingScreen
 import com.example.android_client.reflection.CheckInHost
 import com.example.android_client.reflection.CheckInRequest
+import com.example.android_client.reflection.DailyCheckInScheduler
 import com.example.android_client.ui.theme.ClemTheme
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private val nudges by lazy { PatternNudges(applicationContext) }
     private var pendingNudge: Nudge? = null
     private var checkInNudge by mutableStateOf<Nudge?>(null)
+    private var askHowAreYou by mutableStateOf(false)
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val nudge = pendingNudge
         pendingNudge = null
@@ -77,6 +79,8 @@ class MainActivity : ComponentActivity() {
         // After a rotation the old intent is still here, so only the saved state counts then.
         checkInNudge = if (savedInstanceState == null) Nudge.from(intent)
         else savedInstanceState.getBundle(CHECK_IN_NUDGE)?.let { Nudge.from(Intent().putExtras(it)) }
+        askHowAreYou = if (savedInstanceState == null) DailyCheckInScheduler.isFromNotification(intent)
+        else savedInstanceState.getBoolean(ASK_HOW_ARE_YOU, false)
         enableEdgeToEdge()
         setContent {
             val container = (application as ClementineApplication).container
@@ -93,7 +97,6 @@ class MainActivity : ComponentActivity() {
             ClemTheme(darkTheme = darkMode) {
                 when (val state = session.state) {
                     is SessionState.SignedIn -> {
-                        var askHowAreYou by remember { mutableStateOf(false) }
                         LaunchedEffect(state.user.id) {
                             nudges.observe(state.user.id, container.visibleData(state.user.id), ::deliverNudge)
                         }
@@ -108,7 +111,10 @@ class MainActivity : ComponentActivity() {
                             MainNavigation(
                                 session = state,
                                 devices = session.devices,
-                                onSignOut = session::signOut,
+                                onSignOut = {
+                                    DailyCheckInScheduler.cancel(applicationContext)
+                                    session.signOut()
+                                },
                                 onRefreshDevices = session::refreshDevices,
                                 onRemoveDevice = session::removeDevice,
                                 onDecidePairing = session::decideChromePairing,
@@ -147,11 +153,13 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         pendingNudge?.let { outState.putBundle(PENDING_NUDGE, it.writeTo(Intent()).extras) }
         checkInNudge?.let { outState.putBundle(CHECK_IN_NUDGE, it.writeTo(Intent()).extras) }
+        outState.putBoolean(ASK_HOW_ARE_YOU, askHowAreYou)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Nudge.from(intent)?.let { checkInNudge = it }
+        if (DailyCheckInScheduler.isFromNotification(intent)) askHowAreYou = true
     }
 
     private fun deliverNudge(nudge: Nudge) {
@@ -209,6 +217,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val PENDING_NUDGE = "pending_nudge"
         const val CHECK_IN_NUDGE = "check_in_nudge"
+        const val ASK_HOW_ARE_YOU = "ask_how_are_you"
         const val NEARBY_DEVICES_NEEDED = "Allow Nearby devices access to connect to the local development server."
     }
 }
