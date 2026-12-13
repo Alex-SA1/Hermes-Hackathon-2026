@@ -1,19 +1,21 @@
 package com.example.android_client.demo
 
 import android.app.Application
+import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.android_client.ClemenTimeApplication
+import com.example.android_client.friction.InterventionService
 import com.example.android_client.nudges.Nudge
 import com.example.android_client.nudges.nudgeTitle
 import com.example.android_client.sync.SyncScheduler
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 data class DemoUiState(
     val enabled: Boolean = false,
@@ -103,6 +105,15 @@ class DemoModeViewModel(application: Application) : AndroidViewModel(application
                 accountState.value = accountState.value.copy(busy = false)
             }
         }
+    }
+
+    /** False when "Pause over apps" isn't allowed, so there is nothing to draw the pause with. */
+    fun simulatePause(): Boolean {
+        val context = getApplication<Application>()
+        if (!Settings.canDrawOverlays(context)) return false
+        demo.requestPause()
+        InterventionService.startIfReady(context)
+        return true
     }
 
     private companion object {

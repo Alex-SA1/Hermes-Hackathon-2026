@@ -6,15 +6,15 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,13 +57,21 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReportScreen(model: ReportViewModel, onBack: () -> Unit) {
+fun ReportScreen(model: ReportViewModel, onBack: () -> Unit, openPreview: Boolean = false) {
     val context = LocalContext.current
     val state by model.state.collectAsStateWithLifecycle()
     val preview by model.preview.collectAsStateWithLifecycle()
     val failed by model.failed.collectAsStateWithLifecycle()
     val generating by model.generating.collectAsStateWithLifecycle()
     var pickingEntries by rememberSaveable { mutableStateOf(false) }
+
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state?.period) {
+        if (openPreview && !opened && state?.period != null) {
+            opened = true
+            model.openPreview()
+        }
+    }
 
     preview?.let { file ->
         BackHandler(onBack = model::closePreview)
