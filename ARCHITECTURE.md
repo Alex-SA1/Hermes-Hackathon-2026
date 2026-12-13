@@ -1,6 +1,6 @@
 # Application architecture
 
-ClemenTime is **local-first**. The user's data is stored and processed on their own devices. The Android phone is the source of truth: it collects usage, runs detection, shows interventions, and builds the dashboard, badges, journal, and therapist report. The Spring Boot backend only signs users in, keeps the device list, and relays end-to-end encrypted messages between the user's devices. It cannot read what it relays.
+ClemenTime is **local-first**. The user's data is stored and processed on their own devices. The Android phone is the source of truth: it collects usage, runs detection, shows interventions, and builds the dashboard, badges, journal, and therapist report. The Spring Boot backend only signs users in, keeps the device list, and relays end-to-end encrypted messages between the user's devices. It cannot read what it relays. The planned AI coach is the one exception: it runs on our own server and reads the minimal summary in each request.
 
 ```mermaid
 flowchart LR
@@ -13,8 +13,8 @@ flowchart LR
 
 ## Why local-first
 
-- **Privacy is the product.** Usage patterns, check-ins, and journal entries never leave the user's devices in readable form. There is nothing on our servers to sell, leak, or hand over.
-- **Simpler GDPR story.** The server holds only account data (internal user ID, Google identity, device list) and ciphertext it cannot decrypt. Detection and reports run on the device, so there is no server-side profiling of the user.
+- **Privacy is the product.** Usage patterns, check-ins, and journal entries are never stored on our servers in readable form. There is no stored history to sell, leak, or hand over. What leaves the phone: sign-in, encrypted device sync, and AI coach messages (processed, never stored).
+- **GDPR-friendly by design.** The server holds only account data (internal user ID, Google identity, device list) and ciphertext it cannot decrypt. Detection and reports run on the device, so there is no server-side profiling of the user.
 - **Works offline.** Detection and friction never wait for the network.
 
 Trade-offs we accept and plan for:
@@ -23,7 +23,7 @@ Trade-offs we accept and plan for:
 |---|---|
 | Losing the phone loses history | Optional encrypted backup, with the key held by the user. Later feature. |
 | Cross-device sync needs keys on each device | Devices exchange keys when a new device is paired from the phone. |
-| The AI coach needs a model | **Open decision:** a small on-device model, or a company-hosted model that processes and never stores. See master-prompt.md. |
+| The AI coach needs a model too big for a phone | An in-house open model on our own server that processes and never stores. See [AI coach](#ai-coach-planned). |
 
 ## Backend (relay)
 
@@ -44,6 +44,18 @@ Within `backend/src/main/java/system/backend/<feature>`, code is grouped by resp
 Devices follow the same structure under `backend/src/main/java/system/backend/devices`. A client installation has a random local identifier, while the backend owns the registered device ID. Removing a device revokes its sessions and drops its queued envelopes. See [DEVICES.md](DEVICES.md).
 
 Flyway V6 adds per-device encrypted relay queues; V7 removes the earlier readable wellbeing and change-stream tables. Android Room holds the readable records. See [DATA-MODEL.md](DATA-MODEL.md) and [SYNC.md](SYNC.md).
+
+## AI coach (planned)
+
+The coach is not built yet. The app has a scripted demo screen only.
+
+- **Where it runs.** An in-house open model on our own server. No third-party AI.
+- **Opt-in.** Nothing is sent unless the user turns the coach on. It is the paid tier.
+- **Payload.** Only minimal summaries, for example "3 late-night loops, mood: bored". Never raw app or usage data.
+- **Retention.** Each request is processed and never stored, logged or used for training. It goes only between the user and our agent.
+- **Safety.** Follows the OWASP Top 10 for LLM applications: input is untrusted (prompt-injection defense), output is filtered, and there is a crisis escalation path.
+
+Unlike the relay, the coach reads what it receives, so its messages are not end-to-end encrypted against our server.
 
 ## Android app
 
